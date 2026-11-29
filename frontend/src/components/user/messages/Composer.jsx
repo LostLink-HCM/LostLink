@@ -17,6 +17,7 @@ export default function Composer({
   busy = false,
   draft,
   error,
+  notice,
   inputRef,
   onDraftChange,
   onSend,
@@ -120,6 +121,15 @@ export default function Composer({
 
   return (
     <div className="border-t border-line px-4 pt-3 pb-4 sm:px-5">
+      {notice && (
+        <p
+          role="status"
+          className="m-0 mb-2.5 flex items-center gap-1.5 text-caption font-medium text-warning"
+        >
+          <Icon name="lock" size={14} className="shrink-0" />
+          {notice}
+        </p>
+      )}
       {!open && (
         <p className="m-0 mb-2.5 text-tiny text-ink-subtle">
           {pending ? 'Đã dùng 1/1 tin nhắn giới thiệu' : 'Còn 1/1 tin nhắn giới thiệu'}

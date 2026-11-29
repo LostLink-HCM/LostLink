@@ -49,19 +49,48 @@ const claimStatus = (claim, outgoing) => {
   return outgoing ? 'pending' : 'incoming'
 }
 
+// Hội thoại hỗ trợ
+const supportSide = (item) => (item.kind === 'support' ? (item.support ?? 'requester') : null)
+
+const threadPeer = (item, support) => {
+  if (support === 'requester') {
+    return {
+      ...peerNamed(item.peer?.username ?? 'Moderator', 'moderator'),
+      label: 'Hỗ trợ LostLink',
+    }
+  }
+  if (!item.peer) return { ...peerNamed(DELETED_ACCOUNT), deleted: true }
+  const role = support === 'internal' ? item.peer.role : 'user'
+  return peerNamed(item.peer.username, role, item.peer.avatarUrl ?? null)
+}
+
+const ROLE_NAMES = { admin: 'Admin', moderator: 'Moderator' }
+
+// Vai trò của người bên kia trong trao đổi nội bộ
+export const staffRoleName = (thread) => ROLE_NAMES[thread.peer.role] ?? 'Moderator'
+
+// Dòng phụ dưới tên trong danh sách khi hội thoại không gắn với bài đăng
+export function supportSubtitle(thread) {
+  if (thread.support === 'handler') return 'Yêu cầu hỗ trợ'
+  if (thread.support === 'internal') return `Trao đổi nội bộ · ${staffRoleName(thread)}`
+  return 'Khiếu nại, giao dịch bị treo, sự cố'
+}
+
 export function conversationThread(item) {
-  const support = item.kind === 'support'
+  const support = supportSide(item)
   return {
     id: item.id,
     type: 'conversation',
     conversationId: item.id,
     kind: item.kind,
-    peer: support
-      ? { ...peerNamed(item.peer?.username ?? 'Moderator', 'moderator'), label: 'Hỗ trợ LostLink' }
-      : item.peer
-        ? peerNamed(item.peer.username, 'user', item.peer.avatarUrl ?? null)
-        : { ...peerNamed(DELETED_ACCOUNT), deleted: true },
+    support,
+    peer: threadPeer(item, support),
     post: item.post ? { ...item.post, mine: ownsPost(item.post, item.receiver) } : null,
+    // Bài cùng món của người liên hệ (đi từ manh mối): luôn khác phía với bài chung
+    counterpart:
+      item.post && item.counterpart
+        ? { ...item.counterpart, mine: !ownsPost(item.post, item.receiver) }
+        : null,
     status: conversationStatus(item),
     receiver: item.receiver,
     closedBy: item.closedBy,

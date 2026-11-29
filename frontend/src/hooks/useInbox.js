@@ -4,16 +4,26 @@ import { listConversations } from '../api/conversations'
 import { applyIncoming, buildThreads } from '../lib/user/messages'
 import { disconnectSocket, onSocket } from '../lib/socket'
 
-const EMPTY = { conversations: [], claims: [], requests: [], drafts: {}, activeId: null }
+const EMPTY = {
+  conversations: [],
+  claims: [],
+  requests: [],
+  drafts: {},
+  activeId: null,
+}
 
 export function useInbox(user) {
   const [state, setState] = useState(EMPTY)
-  const activeRef = useRef(null)
+  // Hội thoại đang hiện trên trang Tin nhắn (null khi ở trang khác): tin mới của nó không tính chưa đọc
+  const viewingRef = useRef(null)
   const me = user?.username
 
+  // Hội thoại đã có trong danh sách, để biết tin mới thuộc hội thoại chưa tải
+  const knownRef = useRef(new Set())
+
   useEffect(() => {
-    activeRef.current = state.activeId
-  }, [state.activeId])
+    knownRef.current = new Set(state.conversations.map((item) => item.id))
+  }, [state.conversations])
 
   const reload = useCallback(async () => {
     const [conversations, claims] = await Promise.all([listConversations(), listClaims()])
@@ -40,18 +50,28 @@ export function useInbox(user) {
         )
         .catch(() => {})
     load()
+    const probed = new Set()
     const off = [
-      onSocket('message:new', (message) =>
+      onSocket('message:new', (message) => {
+        // Tin của hội thoại chưa có trong danh sách (vừa được mở ở nơi khác): tải lại để đếm đúng.
+        // Moderator còn nhận tin hỗ trợ không giao cho mình, nên mỗi hội thoại lạ chỉ tải lại một lần
+        if (!knownRef.current.has(message.conversationId)) {
+          if (!probed.has(message.conversationId)) {
+            probed.add(message.conversationId)
+            load()
+          }
+          return
+        }
         setState((prev) => ({
           ...prev,
           conversations: applyIncoming(
             prev.conversations,
             message,
             me,
-            activeRef.current === message.conversationId
+            viewingRef.current === message.conversationId
           ),
         }))
-      ),
+      }),
       // Hội thoại mới mở, đổi trạng thái hoặc yêu cầu liên hệ thay đổi thì tải lại danh sách
       onSocket('conversation:updated', load),
       onSocket('claim:updated', load),
@@ -120,6 +140,10 @@ export function useInbox(user) {
     })
   }, [])
 
+  const setViewing = useCallback((id) => {
+    viewingRef.current = id
+  }, [])
+
   return {
     threads,
     activeId: state.activeId,
@@ -130,5 +154,6 @@ export function useInbox(user) {
     setDraft,
     putConversation,
     putClaim,
+    setViewing,
   }
 }
