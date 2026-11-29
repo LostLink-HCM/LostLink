@@ -36,7 +36,7 @@ const remindOpenTrades = async (now = new Date()) => {
     $nor: [{ confirmedLost: true, confirmedFound: true }],
   })
     .populate('post', 'title status')
-    .populate('participants.user', 'email emailOptIn')
+    .populate('participants.user', 'username email emailOptIn')
     .lean()
 
   let reminded = 0
@@ -51,15 +51,15 @@ const remindOpenTrades = async (now = new Date()) => {
     if (!modifiedCount) continue
 
     const users = conversation.participants.map((item) => item.user).filter(Boolean)
-    await notify(
-      users.map((user) => user._id),
-      {
+    for (const user of users) {
+      const counterpart = users.find((candidate) => String(candidate._id) !== String(user._id))
+      await notify([user._id], {
         type: 'trade_reminder',
         refType: 'Post',
         refId: post._id,
-        text: `Hội thoại về bài "${post.title}" đã mở hơn ${days} ngày, hai bạn xác nhận trao trả hoặc đóng hội thoại nhé.`,
-      }
-    )
+        text: `Hội thoại với ${counterpart?.username || 'người dùng khác'} đã mở hơn ${days} ngày. Hãy xác nhận trao trả hoặc đóng hội thoại.`,
+      })
+    }
     await emailParticipants(users, post, days)
     reminded += 1
   }

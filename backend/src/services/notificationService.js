@@ -79,6 +79,8 @@ const toNotification = (item, posts) => {
   return {
     id: item._id,
     type: item.type,
+    preview: item.preview,
+    body: item.body || '',
     actor: item.actor
       ? { username: item.actor.username, avatarUrl: item.actor.avatarUrl || null }
       : null,

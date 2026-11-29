@@ -72,6 +72,8 @@ describe('Đẩy thông báo mới qua socket', () => {
     assert.equal(payload.notification.type, 'comment')
     assert.equal(payload.notification.actor.username, 'nguoikhac')
     assert.equal(payload.notification.text, 'Mình thấy ví này ở chợ')
+    assert.equal(payload.notification.preview, 'Mình thấy ví này ở chợ')
+    assert.equal(payload.notification.body, '')
     assert.deepEqual(payload.notification.post, {
       available: true,
       title: 'Ví da nâu',
@@ -81,10 +83,12 @@ describe('Đẩy thông báo mới qua socket', () => {
     // Không lộ dữ liệu ngoài những gì API danh sách trả về
     assert.deepEqual(Object.keys(payload.notification).sort(), [
       'actor',
+      'body',
       'createdAt',
       'id',
       'isRead',
       'post',
+      'preview',
       'text',
       'type',
     ])

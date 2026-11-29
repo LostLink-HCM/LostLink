@@ -8,7 +8,7 @@ const STATUSES = {
   returned: ['Đã trao trả', 'bg-success-soft text-success'],
   closed: ['Đã đóng', 'bg-line-subtle text-ink-secondary'],
   // Bài bị Moderator ẩn (không phải trạng thái bài)
-  hidden: ['Bị ẩn', 'bg-danger-soft text-danger-ink'],
+  hidden: ['Đã ẩn', 'bg-danger-soft text-danger-ink'],
 }
 
 export default function PostStatusTag({ status, className }) {

@@ -143,6 +143,7 @@ for (const manager of MANAGERS) {
       const detail = await detailPromise
       await expect(detail.getByRole('heading', { level: 1, name: post.title })).toBeVisible()
       const history = detail.getByRole('region', { name: 'Lịch sử trạng thái' })
+      await history.getByRole('button', { name: 'Mở rộng lịch sử trạng thái' }).click()
       await expect(history.getByText('Đã từ chối', { exact: true })).toBeVisible()
       await expect(history.getByText('Lý do: Ảnh không rõ món đồ', { exact: true })).toBeVisible()
       await detail.close()

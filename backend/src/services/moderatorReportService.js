@@ -6,6 +6,7 @@ const { endOfVnDay, startOfVnDay } = require('../utils/vnTime')
 const { notify } = require('./notificationService')
 const { suppressReportGroup } = require('./backofficeNotificationEvents')
 const { assertAvailableForMutation } = require('./backofficeActionLockService')
+const reputationService = require('./reputationService')
 
 const OPEN_STATUSES = ['pending', 'reviewing']
 const PROCESSED_STATUSES = ['resolved', 'dismissed']
@@ -292,9 +293,12 @@ const actionsOf = (report, moderator) => {
     targetUser.role === 'user' &&
     String(targetUser._id) !== String(moderator._id)
   const canHide = Boolean(targetPost) && !targetPost.isHidden
-  return ACTIONS.filter((action) =>
-    action === 'warn' || action === 'lock' ? canSanctionUser : action === 'hide' ? canHide : true
-  )
+  return ACTIONS.filter((action) => {
+    if (action === 'warn') return canSanctionUser
+    if (action === 'lock') return canSanctionUser && targetUser.status !== 'locked'
+    if (action === 'hide') return canHide
+    return true
+  })
 }
 
 const getReport = async (id, moderator) => {
@@ -364,7 +368,7 @@ const auditFor = ({
     },
   })
 
-const rollback = async ({ reports, actor, targetChange, logs }) => {
+const rollback = async ({ reports, actor, targetChange, reputationChange, logs }) => {
   if (targetChange?.type === 'user') {
     await User.updateOne(
       { _id: targetChange.id, status: 'locked', updatedAt: targetChange.changedAt },
@@ -388,6 +392,13 @@ const rollback = async ({ reports, actor, targetChange, logs }) => {
           updatedAt: targetChange.before.updatedAt,
         },
       },
+      { timestamps: false }
+    )
+  }
+  if (reputationChange?.pointsDelta) {
+    await User.updateOne(
+      { _id: reputationChange.userId },
+      { $inc: { reputationScore: -reputationChange.pointsDelta } },
       { timestamps: false }
     )
   }
@@ -464,6 +475,7 @@ const resolveReportUnsafe = async (id, moderator, action, reason) => {
   }
 
   let targetChange = null
+  let reputationChange = null
   const logs = []
   try {
     if (action === 'lock') {
@@ -557,6 +569,7 @@ const resolveReportUnsafe = async (id, moderator, action, reason) => {
     }).lean()
     const updatedReport = updatedReports.find((entry) => String(entry._id) === String(id))
     if (!updatedReport) throw reportProcessed()
+    reputationChange = await reputationService.applyReportPenalty(targetUser?._id, action)
     logs.unshift(
       auditFor({
         actor: moderator,
@@ -566,8 +579,21 @@ const resolveReportUnsafe = async (id, moderator, action, reason) => {
         displayCode: targetPost?.code || targetUser?.username || String(updatedReport._id),
         entityName: targetPost?.title || targetUser?.username || 'Báo cáo',
         reason,
-        before: { status: openReports[0].status, action: null, reportCount: openReports.length },
-        after: { status, action, reportCount: openReports.length },
+        before: {
+          status: openReports[0].status,
+          action: null,
+          reportCount: openReports.length,
+          ...(reputationChange && { reputationScore: reputationChange.previousScore }),
+        },
+        after: {
+          status,
+          action,
+          reportCount: openReports.length,
+          ...(reputationChange && {
+            reputationScore: reputationChange.currentScore,
+            pointsDeducted: reputationChange.pointsDeducted,
+          }),
+        },
       })
     )
     for (const log of logs) {
@@ -578,13 +604,14 @@ const resolveReportUnsafe = async (id, moderator, action, reason) => {
       updatedReport,
       targetUser,
       targetPost,
+      reputationChange,
       changedAt,
       logs,
       affectedCount: openReports.length,
       reporterIds: openReports.map((entry) => entry.reporter).filter(Boolean),
     }
   } catch (error) {
-    await rollback({ reports: openReports, actor: moderator, targetChange, logs })
+    await rollback({ reports: openReports, actor: moderator, targetChange, reputationChange, logs })
     throw error
   }
 }
@@ -618,7 +645,11 @@ const resolveReport = async (id, moderator, action, reason = '') => {
           actor: moderator._id,
           refType: 'User',
           refId: targetUser._id,
-          text: action === 'lock' ? `Tài khoản của bạn đã bị khóa. Lý do: ${reason}` : reason,
+          text:
+            action === 'lock'
+              ? `Tài khoản của bạn đã bị khóa. Lý do: ${reason}`
+              : 'Bạn nhận được cảnh cáo',
+          ...(action === 'warn' && { body: reason }),
         })
       }
       if (action === 'hide') {

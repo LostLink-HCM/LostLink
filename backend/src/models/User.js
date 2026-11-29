@@ -35,7 +35,7 @@ const userSchema = new Schema(
     avatarUrl: { type: String, default: '' },
     bio: { type: String, default: '', maxlength: 500 },
 
-    reputationScore: { type: Number, default: 0 },
+    reputationScore: { type: Number, default: 0, min: 0 },
     returnCount: { type: Number, default: 0, min: 0 },
     deletedPostReturns: { type: Number, default: 0, min: 0 },
 
