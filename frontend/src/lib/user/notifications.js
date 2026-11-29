@@ -53,7 +53,13 @@ const DESCRIBE = {
           title: 'Bài của bạn bị ẩn',
           body: item.text ? `Lý do: ${hiddenPostReason(item.text)}` : '',
         }
-      : { kind: 'report', title: item.text || 'Thông báo mới', body: '' },
+      : item.body
+        ? {
+            kind: 'report',
+            title: item.preview || 'Bạn nhận được cảnh cáo',
+            body: `Lý do: ${item.body}`,
+          }
+        : { kind: 'report', title: item.text || 'Thông báo mới', body: '' },
   moderator_granted: (item) => ({
     kind: 'report',
     title: 'Bạn đã được cấp quyền Moderator',

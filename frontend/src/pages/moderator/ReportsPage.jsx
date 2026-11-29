@@ -53,7 +53,7 @@ const actionAllowed = (report, action) => {
   if (action === 'hide') return report.targetType === 'post' && !report.target?.isHidden
   if (action === 'warn' || action === 'lock') {
     const target = report.targetType === 'post' ? report.target?.owner : report.target
-    return target?.role === 'user'
+    return target?.role === 'user' && (action !== 'lock' || target.status !== 'locked')
   }
   return true
 }

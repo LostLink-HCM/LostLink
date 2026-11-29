@@ -165,13 +165,11 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
       })
       expect(saved.status()).toBe(200)
       expect((await saved.json()).data.status).toBe(isApprove ? 'searching' : 'rejected')
-      await expect(page.getByRole('region', { name: 'Lịch sử trạng thái' })).toContainText(
-        isApprove ? 'Đang tìm' : 'Đã từ chối'
-      )
+      const history = page.getByRole('region', { name: 'Lịch sử trạng thái' })
+      await expect(history).toContainText(isApprove ? 'Đang tìm' : 'Đã từ chối')
       if (!isApprove) {
-        await expect(page.getByRole('region', { name: 'Lịch sử trạng thái' })).toContainText(
-          'Lý do: Ảnh chưa thể hiện rõ món đồ'
-        )
+        await history.getByRole('button', { name: 'Mở rộng lịch sử trạng thái' }).click()
+        await expect(history).toContainText('Lý do: Ảnh chưa thể hiện rõ món đồ')
       }
     })
   }

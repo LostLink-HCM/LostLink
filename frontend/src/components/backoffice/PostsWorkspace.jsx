@@ -45,6 +45,7 @@ const STATUS_TONES = {
   returned: 'success',
   closed: 'info',
 }
+const VISIBILITY_LOCKED_STATUSES = new Set(['pending', 'rejected', 'closed'])
 const TONE_TEXT_CLASSES = {
   primary: 'text-primary',
   success: 'text-success',
@@ -520,7 +521,8 @@ export default function PostsWorkspace() {
     }
   }
   const saveVisibility = async (reason) => {
-    if (!selected || actionPending || !canMutate) return
+    if (!selected || actionPending || !canMutate || VISIBILITY_LOCKED_STATUSES.has(selected.status))
+      return
     const hidden = !selected.hidden
     setActionPending(true)
     setActionError('')
@@ -830,6 +832,9 @@ export default function PostsWorkspace() {
                   tone={post.hidden ? 'success' : 'danger'}
                   colorOnly
                   label={`${post.hidden ? 'Hiện lại' : 'Ẩn'} bài đăng`}
+                  disabled={
+                    actionPending || !canMutate || VISIBILITY_LOCKED_STATUSES.has(post.status)
+                  }
                   onClick={() => {
                     setActionError('')
                     setModal({ kind: 'visibility', id: post.id })

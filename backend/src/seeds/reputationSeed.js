@@ -21,7 +21,12 @@ const recompute = async (usernames) => {
     )
     await User.updateOne(
       { _id: user._id },
-      { $set: { returnCount, reputationScore: returnCount * RETURN_POINTS + reviewPoints } }
+      {
+        $set: {
+          returnCount,
+          reputationScore: Math.max(0, returnCount * RETURN_POINTS + reviewPoints),
+        },
+      }
     )
   }
   console.log(`  ✓ tính lại điểm uy tín của ${users.length} tài khoản mẫu`)

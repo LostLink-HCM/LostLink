@@ -82,20 +82,20 @@ const sendResetLink = ({ to, resetUrl, minutes }) =>
 // Nhắc người nhặt lâu chưa vào LostLink rằng có người đã xác minh đúng và cần liên hệ
 const sendContactReminder = ({ to, postTitle, messagesUrl, reminderHours }) => {
   const reminderText = reminderHours
-    ? `Đã ${reminderHours} giờ kể từ khi có người trả lời đúng câu hỏi xác minh cho bài này. Bạn chưa truy cập LostLink trong thời gian đó; hãy mở Tin nhắn để liên hệ.`
-    : `Một người đã trả lời đúng câu hỏi xác minh cho bài này. Hãy mở Tin nhắn để liên hệ.`
+    ? `Đã ${reminderHours} giờ kể từ khi có người trả lời đúng câu hỏi xác minh cho bài đăng: ${postTitle}. Bạn chưa truy cập LostLink gần đây; hãy mở Tin nhắn để liên hệ ngay nhé.`
+    : `Có người đã trả lời đúng câu hỏi xác minh cho bài đăng: ${postTitle}. Hãy mở Tin nhắn để liên hệ nhé.`
   return sendMail({
     to,
     subject: reminderHours
       ? 'Nhắc nhở: Có người cần liên hệ với bạn trên LostLink'
       : 'Có người cần liên hệ với bạn trên LostLink',
-    text: `${reminderText} Bài đăng: "${postTitle}". Mở tin nhắn: ${messagesUrl}`,
+    text: `${reminderText}\n\nMở Tin nhắn: ${messagesUrl}`,
     html: `
-      <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">
-        <h2>${reminderHours ? 'Nhắc nhở liên hệ' : 'Có người cần liên hệ với bạn'}</h2>
-        <p>${escapeHtml(reminderText)} Bài đăng: <strong>${escapeHtml(postTitle)}</strong>.</p>
-        <p><a href="${messagesUrl}" style="display:inline-block;padding:12px 20px;background:#3B76D6;color:#fff;border-radius:8px;text-decoration:none">Mở tin nhắn</a></p>
-        <p style="color:#666">Bạn nhận email này vì đã bật nhận email từ LostLink.</p>
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:24px auto;padding:24px;color:#24344d;line-height:1.6">
+        <h2 style="margin:0 0 20px;color:#172b4d">${reminderHours ? 'Nhắc nhở liên hệ' : 'Có người cần liên hệ với bạn'}</h2>
+        <p style="margin:0 0 20px">${reminderHours ? `Đã ${reminderHours} giờ kể từ khi có người trả lời đúng câu hỏi xác minh cho bài đăng:` : 'Có người đã trả lời đúng câu hỏi xác minh cho bài đăng:'} <strong style="color:#245b9e">${escapeHtml(postTitle)}</strong>. ${reminderHours ? 'Bạn chưa truy cập LostLink gần đây; hãy mở Tin nhắn để liên hệ ngay nhé.' : 'Hãy mở Tin nhắn để liên hệ nhé.'}</p>
+        <p style="margin:0 0 20px"><a href="${messagesUrl}" style="display:inline-block;padding:12px 20px;background:#3B76D6;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">Mở Tin nhắn</a></p>
+        <p style="margin:0;color:#718096;font-size:14px">Bạn nhận email này vì đã bật nhận email từ LostLink.</p>
       </div>`,
   })
 }

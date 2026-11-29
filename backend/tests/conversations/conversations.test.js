@@ -422,8 +422,9 @@ describe('UC45 - Đánh giá và gửi lời cảm ơn', () => {
 
   test('đánh giá 1 sao thì trừ 3 điểm', async () => {
     await finish()
+    await User.updateOne({ _id: loser._id }, { $set: { reputationScore: 5 } })
     await finderApi.post(`${path()}/review`, { rating: 1 })
-    assert.equal((await User.findById(loser._id)).reputationScore, -3)
+    assert.equal((await User.findById(loser._id)).reputationScore, 2)
   })
 
   test('chưa trao trả, thiếu số sao hoặc điểm tốt lạ thì từ chối', async () => {

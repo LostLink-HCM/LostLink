@@ -180,6 +180,7 @@ function PostDetail({ post, onChanged }) {
   const [reviewError, setReviewError] = useState('')
   const [reviewActionError, setReviewActionError] = useState('')
   const [reviewLoading, setReviewLoading] = useState(false)
+  const [statusHistoryExpanded, setStatusHistoryExpanded] = useState(false)
 
   const { interactions } = ctx
   const {
@@ -213,6 +214,7 @@ function PostDetail({ post, onChanged }) {
             postId: post.id,
             matches: detail.matchingPosts,
             statusHistory: detail.statusHistory,
+            hidden: detail.hidden,
             error: false,
           })
         }
@@ -235,6 +237,7 @@ function PostDetail({ post, onChanged }) {
 
   const moderationMatches =
     moderationMatchesState?.postId === post.id ? moderationMatchesState : null
+  const isPostHidden = Boolean(post.viewer?.manage?.isHidden || moderationMatches?.hidden)
   const statusHistory = canViewModerationMatches
     ? moderationMatches?.statusHistory
     : post.statusHistory
@@ -478,6 +481,7 @@ function PostDetail({ post, onChanged }) {
               className={cx('mb-3 flex flex-wrap items-center gap-2 pr-10', isMine && 'lg:pr-0')}
             >
               <TypeTag type={post.type} className="py-1" />
+              {isPostHidden && <PostStatusTag status="hidden" className="py-1" />}
               <PostStatusTag status={post.status} className="py-1" />
               <span className="rounded-full bg-line-subtle px-2.5 py-1 text-tiny text-ink-secondary">
                 {post.category}
@@ -664,9 +668,32 @@ function PostDetail({ post, onChanged }) {
 
           {canViewStatusHistory && (
             <Card as="section" aria-labelledby="status-history-heading" className="p-5 lg:p-6">
-              <h2 id="status-history-heading" className="m-0 mb-4 text-lead font-bold text-ink">
-                Lịch sử trạng thái
-              </h2>
+              <div className="mb-4 flex items-center gap-2">
+                <h2 id="status-history-heading" className="m-0 text-lead font-bold text-ink">
+                  Lịch sử trạng thái
+                </h2>
+                <button
+                  type="button"
+                  aria-expanded={statusHistoryExpanded}
+                  aria-controls="post-status-history-content"
+                  aria-label={
+                    statusHistoryExpanded
+                      ? 'Thu gọn lịch sử trạng thái'
+                      : 'Mở rộng lịch sử trạng thái'
+                  }
+                  onClick={() => setStatusHistoryExpanded((expanded) => !expanded)}
+                  className={cx(
+                    'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-ink hover:bg-surface-muted hover:text-ink-secondary',
+                    focusRing
+                  )}
+                >
+                  <Icon
+                    name="back"
+                    size={16}
+                    className={`transition-transform ${statusHistoryExpanded ? 'rotate-90' : '-rotate-90'}`}
+                  />
+                </button>
+              </div>
               {canViewModerationMatches && !moderationMatches ? (
                 <p role="status" className="text-small text-ink-muted">
                   Đang tải lịch sử trạng thái…
@@ -675,38 +702,50 @@ function PostDetail({ post, onChanged }) {
                 <p role="status" className="text-small text-ink-muted">
                   Không tải được lịch sử trạng thái.
                 </p>
-              ) : statusHistory?.length ? (
-                <ol className="grid gap-3">
-                  {statusHistory.map((entry, index) => (
-                    <li
-                      key={`${entry.status}-${entry.dateTime}-${index}`}
-                      className="border-l-2 border-primary-soft pl-3"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <span className="inline-flex flex-wrap items-baseline gap-x-1 text-small">
-                          <span className="font-semibold text-primary">
-                            {STATUS_LABELS[entry.status] || entry.status}
-                          </span>
-                          <span className="text-ink-muted">- {entry.changedBy}</span>
-                        </span>
-                        {entry.dateTime && (
-                          <time className="text-caption text-ink-muted">{entry.dateTime}</time>
-                        )}
-                      </div>
-                      {entry.status === 'rejected' && (
-                        <p className="mt-1 whitespace-pre-wrap text-small leading-relaxed text-ink-secondary [overflow-wrap:anywhere]">
-                          Lý do: {entry.reason || 'Chưa có lý do được lưu.'}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ol>
               ) : (
-                <p className="text-small text-ink-muted">
-                  {post.status === 'rejected'
-                    ? 'Bài đăng đang bị từ chối nhưng chưa có lý do được lưu.'
-                    : 'Chưa có lịch sử trạng thái.'}
-                </p>
+                <div id="post-status-history-content">
+                  {statusHistoryExpanded ? (
+                    statusHistory?.length ? (
+                      <ol className="grid gap-3">
+                        {statusHistory.map((entry, index) => (
+                          <li
+                            key={`${entry.status}-${entry.dateTime}-${index}`}
+                            className="border-l-2 border-primary-soft pl-3"
+                          >
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                              <span className="text-small font-semibold text-primary">
+                                {STATUS_LABELS[entry.status] || entry.status}
+                              </span>
+                              <span className="inline-flex flex-wrap items-baseline justify-end gap-x-1 text-caption text-ink-muted">
+                                <span>{entry.changedBy}</span>
+                                {entry.dateTime && <span aria-hidden="true">-</span>}
+                                {entry.dateTime && <time>{entry.dateTime}</time>}
+                              </span>
+                            </div>
+                            {entry.status === 'rejected' && (
+                              <p className="mt-1 whitespace-pre-wrap text-small leading-relaxed text-ink-secondary [overflow-wrap:anywhere]">
+                                Lý do: {entry.reason || 'Chưa có lý do được lưu.'}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="text-small text-ink-muted">
+                        {post.status === 'rejected'
+                          ? 'Bài đăng đang bị từ chối nhưng chưa có lý do được lưu.'
+                          : 'Chưa có lịch sử trạng thái.'}
+                      </p>
+                    )
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2 text-small">
+                      <span className="text-ink-muted">Trạng thái hiện tại:</span>
+                      <span className="font-semibold text-primary">
+                        {STATUS_LABELS[post.status] || post.status}
+                      </span>
+                    </div>
+                  )}
+                </div>
               )}
             </Card>
           )}
