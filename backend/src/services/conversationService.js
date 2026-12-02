@@ -10,7 +10,7 @@ const {
 const { notify } = require('./notificationService')
 const { notifyUserSupportMessage } = require('./backofficeNotificationEvents')
 const { afterPostEnded } = require('./postManageService')
-const { CLOSABLE_STATUSES, invalidField, toAuthor } = require('./postService')
+const { CLOSABLE_STATUSES, invalidField, isPublic, toAuthor } = require('./postService')
 const { rejectBetween } = require('./matchingService')
 const reputationService = require('./reputationService')
 const returnService = require('./returnService')
@@ -18,7 +18,7 @@ const ApiError = require('../utils/ApiError')
 
 const LIST_MAX = 100
 const PAGE_SIZE = 50
-const POST_FIELDS = 'owner type status title slug category area images'
+const POST_FIELDS = 'owner type status isHidden statusHistory title slug category area images'
 
 // Điểm tốt chọn được khi đánh giá, gồm cả hai vai (người trả đồ, người nhận lại đồ)
 const PRAISES = [
@@ -83,7 +83,11 @@ const closedBy = (conversation, user) => {
   return idOf(closer.user) === String(user._id) ? 'me' : 'peer'
 }
 
-const toPostSnapshot = (post) =>
+// Người xem mở được trang chi tiết bài không: chủ bài luôn mở được, người khác chỉ bài công khai
+const detailAvailableOf = (post, user) =>
+  idOf(post.owner) === String(user._id) || isPublic(post, Date.now())
+
+const toPostSnapshot = (post, user) =>
   post
     ? {
         id: post._id,
@@ -97,6 +101,7 @@ const toPostSnapshot = (post) =>
         area: post.area,
         image: [...(post.images ?? [])].sort((a, b) => a.order - b.order)[0]?.url ?? null,
         author: post.owner?.username ?? null,
+        detailAvailable: detailAvailableOf(post, user),
       }
     : null
 
@@ -144,9 +149,9 @@ const toConversation = (conversation, user, extra = {}) => {
     kind: conversation.kind,
     support: supportSideOf(conversation, user),
     status: conversation.status,
-    post: toPostSnapshot(post),
+    post: toPostSnapshot(post, user),
     // Bài của người liên hệ cùng món (đi từ manh mối), null nếu chỉ có bài chung
-    counterpart: toPostSnapshot(conversation.counterpart),
+    counterpart: toPostSnapshot(conversation.counterpart, user),
     peer: peer ? { ...toAuthor(peer), role: peer.role } : null,
     receiver,
     closedBy: closedBy(conversation, user),

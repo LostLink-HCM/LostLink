@@ -165,10 +165,10 @@ describe('UC34 - Theo dõi / bỏ theo dõi bài đăng', () => {
     assert.equal(await PostFollow.countDocuments({ post: post._id }), 0)
   })
 
-  test('bài đã đóng vẫn theo dõi được, bài bị ẩn thì không', async () => {
+  test('bài đã đóng hoặc bị ẩn thì không theo dõi được', async () => {
     const closed = await makePost(owner, wallet.category, { title: 'Đã đóng', status: 'closed' })
     const hidden = await makePost(owner, wallet.category, { title: 'Ẩn', isHidden: true })
-    assert.equal((await put(`/api/posts/${closed._id}/follow`)).status, 200)
+    assert.equal((await put(`/api/posts/${closed._id}/follow`)).status, 404)
     assert.equal((await put(`/api/posts/${hidden._id}/follow`)).status, 404)
   })
 })

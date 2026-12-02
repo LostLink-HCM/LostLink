@@ -32,12 +32,13 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('UC04 - Xem chi tiết bài đăng', () => {
-  test('bấm vào card mở bài theo slug, hiện đủ thông tin và tính một lượt xem', async ({
+  test('bấm vào card mở bài theo slug, hiện đủ thông tin; Guest không tính lượt xem, thành viên thì có', async ({
     page,
     api,
   }) => {
     // Danh sách không tính lượt xem nên lấy số lượt xem hiện tại từ card
     const card = await findCard(api, TITLE)
+    const member = await createAccount(api)
 
     await page.goto('/')
     const search = page.getByRole('searchbox', { name: 'Tìm bài đăng' }).filter({ visible: true })
@@ -53,14 +54,18 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
     await expect(author.getByText('Điểm uy tín')).toBeVisible()
     await expect(author.getByText('Đã trao trả')).toBeVisible()
 
-    await expect(page.getByText(`${card.counts.views + 1} lượt xem`)).toBeVisible()
+    // Guest mở bài không tính lượt xem
+    await expect(page.getByText(`${card.counts.views} lượt xem`)).toBeVisible()
     await expect(
       page.getByRole('heading', { name: `Bình luận · ${card.counts.comments}` })
     ).toBeVisible()
 
-    // Guest bấm Thích thì được đưa sang Đăng nhập
+    // Guest bấm Thích thì được đưa sang Đăng nhập, đăng nhập xong quay lại bài và được tính một lượt xem
     await page.getByRole('button', { name: /Thích/ }).first().click()
     await expect(page).toHaveURL(/\/login$/)
+    await loginThroughUi(page, member)
+    await expect(page).toHaveURL(new RegExp(`/mat-do/${card.slug}$`))
+    await expect(page.getByText(`${card.counts.views + 1} lượt xem`)).toBeVisible()
   })
 
   test('mở thẳng liên kết bài không tồn tại thì báo bài không tồn tại hoặc đã bị ẩn', async ({

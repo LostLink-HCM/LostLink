@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useOutletContext,
+  useParams,
+} from 'react-router-dom'
 import { answerQuestion, getClaimState } from '../../api/claims'
 import Icon from '../../components/common/Icon'
 import Button from '../../components/user/Button'
@@ -29,10 +36,12 @@ function Unavailable({ post, title, description, children }) {
   )
 }
 
-// Từ trang chi tiết đã có sẵn câu hỏi (state.claim), mở thẳng link thì tải lại
+// Từ trang chi tiết đã có sẵn câu hỏi (state.claim), mở thẳng link thì tải lại.
+// Back/Forward thì state.claim có thể đã cũ (vd đã trả lời xong) nên cũng tải lại
 function useClaimState(id) {
   const { state } = useLocation()
-  const initial = state?.claim?.post?.id === id ? state.claim : null
+  const navigationType = useNavigationType()
+  const initial = navigationType !== 'POP' && state?.claim?.post?.id === id ? state.claim : null
   const [result, setResult] = useState({ claim: initial, error: null })
 
   useEffect(() => {
@@ -125,10 +134,23 @@ export default function VerifyPage() {
       const { data } = await answerQuestion(id, choice)
       setAnswer(data)
     } catch (err) {
-      if (err.code === 'ALREADY_ANSWERED') setAnswer({ correct: false })
+      if (err.code === 'ALREADY_ANSWERED') await resolveAnswered()
       else setSubmitError(err.message)
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // Đã trả lời trước đó (quay lại trang, tab khác): hỏi lại server kết quả lần đó.
+  // Đúng thì server trả kênh trò chuyện, sai thì trả VERIFICATION_FAILED
+  const resolveAnswered = async () => {
+    try {
+      const { data } = await getClaimState(id)
+      if (data.conversationId) setAnswer({ correct: true, conversationId: data.conversationId })
+      else setSubmitError('Bạn đã trả lời câu hỏi này.')
+    } catch (err) {
+      if (err.code === 'VERIFICATION_FAILED') setAnswer({ correct: false })
+      else setSubmitError(err.message)
     }
   }
 

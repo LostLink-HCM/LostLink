@@ -161,6 +161,32 @@ describe('UC47 - Xem trung tâm thông báo', () => {
     assert.deepEqual(item.post, { available: false, title: 'Bài bị ẩn' })
   })
 
+  test('bài Đã đóng hoặc trao trả quá 7 ngày của người khác thì không còn khả dụng, bài của mình vẫn mở được', async () => {
+    const closed = await makePost(other, wallet.category, { title: 'Đã đóng', status: 'closed' })
+    const oldReturn = await makePost(other, wallet.category, {
+      title: 'Trao trả lâu rồi',
+      status: 'returned',
+      statusHistory: [{ status: 'returned', changedAt: new Date(Date.now() - 8 * 24 * HOUR) }],
+    })
+    const mine = await makePost(me, wallet.category, {
+      title: 'Bài mình đã đóng',
+      status: 'closed',
+    })
+    await make({ type: 'post_closed', refType: 'Post', refId: closed._id }, 2)
+    await make({ type: 'comment', refType: 'Post', refId: oldReturn._id }, 1)
+    await make({ type: 'like', refType: 'Post', refId: mine._id })
+
+    const items = (await api.get('/api/notifications')).body.data.items
+    assert.deepEqual(
+      items.map((item) => [item.post.title, item.post.available]),
+      [
+        ['Bài mình đã đóng', true],
+        ['Trao trả lâu rồi', false],
+        ['Đã đóng', false],
+      ]
+    )
+  })
+
   test('chỉ thấy thông báo của mình, phân trang', async () => {
     for (let i = 0; i < 3; i += 1) await make({ type: 'tip' }, i)
     await Notification.create({ user: other._id, type: 'tip' })

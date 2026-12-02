@@ -58,10 +58,10 @@ describe('UC27 - Đóng bài', () => {
     assert.deepEqual(notices.map((item) => item.type).sort(), ['post_closed', 'trade_ended'])
     assert.ok(notices.every((item) => String(item.refId) === String(post._id)))
 
-    // Ẩn khỏi danh sách công khai nhưng liên kết đã chia sẻ vẫn mở được
+    // Ẩn khỏi danh sách công khai, người khác mở liên kết cũng không xem được
     const list = await newClient().get('/api/posts?range=30d')
     assert.ok(!list.body.data.items.some((item) => item.id === String(post._id)))
-    assert.equal((await newClient().get(`/api/posts/lost/${post.slug}`)).status, 200)
+    assert.equal((await newClient().get(`/api/posts/lost/${post.slug}`)).status, 404)
   })
 
   test('bài Đã liên hệ cũng đóng được', async () => {

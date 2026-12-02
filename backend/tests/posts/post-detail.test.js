@@ -104,6 +104,7 @@ describe('UC04 - Xem chi tiết bài đăng', () => {
       'description',
       'id',
       'images',
+      'isPublic',
       'locType',
       'location',
       'placeName',
@@ -135,11 +136,11 @@ describe('UC04 - Xem chi tiết bài đăng', () => {
       /CCCD\/CMND|10\.7725|email|statusHistory|searchText|hiddenReason/
     )
 
-    // Mỗi lần mở tăng 1 lượt xem và cập nhật hotScore
-    assert.deepEqual(data.counts, { likes: 2, comments: 0, views: 11 })
+    // Guest mở bài không tính lượt xem, hotScore giữ nguyên
+    assert.deepEqual(data.counts, { likes: 2, comments: 0, views: 10 })
     const saved = await Post.findById(post._id)
-    assert.equal(saved.viewCount, 11)
-    assert.equal(saved.hotScore, 11 + 2 * 20)
+    assert.equal(saved.viewCount, 10)
+    assert.equal(saved.hotScore, 10 + 2 * 20)
   })
 
   test('bài không ảnh trả danh sách ảnh rỗng, thuộc tính đã bị xoá thì bỏ qua, biết bài đã lưu', async () => {
@@ -278,16 +279,26 @@ describe('UC04 - Xem chi tiết bài đăng', () => {
     }
   })
 
-  test('bài Đã đóng và bài vừa trao trả vẫn xem được qua liên kết', async () => {
+  test('bài Đã đóng chỉ chủ bài xem được, bài vừa trao trả vẫn xem được qua liên kết', async () => {
     const closed = await makePost({ title: 'Đã đóng', status: 'closed' })
     const returned = await makePost({
       title: 'Vừa trao trả',
       status: 'returned',
       statusHistory: [{ status: 'returned', changedAt: new Date(Date.now() - 2 * HOUR) }],
     })
+    await createMember('nguoixem')
+    const asViewer = await asUser('nguoixem@example.com')
+    const asOwner = await asUser('nguoidang@example.com')
 
-    assert.equal((await detail(closed)).body.data.status, 'closed')
-    assert.equal((await detail(returned)).body.data.status, 'returned')
+    notFound(await detail(closed))
+    notFound(await asViewer(`/api/posts/lost/${closed.slug}`))
+    // Chủ bài mở được nhưng bài không còn công khai nên giao diện khoá ô bình luận
+    const own = (await asOwner(`/api/posts/lost/${closed.slug}`)).body.data
+    assert.equal(own.status, 'closed')
+    assert.equal(own.isPublic, false)
+    const shared = (await detail(returned)).body.data
+    assert.equal(shared.status, 'returned')
+    assert.equal(shared.isPublic, true)
   })
 
   test('chủ bài tự xem không tăng lượt xem; người khác thấy trạng thái Thích, Theo dõi của mình', async () => {
@@ -313,7 +324,7 @@ describe('UC04 - Xem chi tiết bài đăng', () => {
     assert.equal((await Post.findById(post._id)).viewCount, 6)
   })
 
-  test('người dùng mở lại bài trong 24 giờ chỉ tính một lượt xem, Guest lần nào cũng tính', async () => {
+  test('người dùng mở lại bài trong 24 giờ chỉ tính một lượt xem, Guest không tính', async () => {
     const post = await makePost({ viewCount: 0 })
     const viewer = await createMember('nguoixem')
     const asViewer = await asUser('nguoixem@example.com')
@@ -336,7 +347,7 @@ describe('UC04 - Xem chi tiết bài đăng', () => {
 
     await detail(post)
     await detail(post)
-    assert.equal(await views(), 4)
+    assert.equal(await views(), 2)
   })
 
   test('bình luận cũ trước; người đã chặn người đăng thì không xem được bài', async () => {

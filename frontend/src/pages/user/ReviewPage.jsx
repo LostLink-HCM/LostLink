@@ -169,8 +169,8 @@ export default function ReviewPage() {
 
           <AttachedPost
             post={post}
-            linkable={Boolean(post?.slug)}
-            to={post?.slug ? postPath(post) : undefined}
+            linkable={Boolean(post?.slug) && post.detailAvailable !== false}
+            to={post?.slug && post.detailAvailable !== false ? postPath(post) : undefined}
           />
           <p className="m-0 mt-2.5 mb-6 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-muted">
             <span className="inline-flex items-center gap-1.5">
