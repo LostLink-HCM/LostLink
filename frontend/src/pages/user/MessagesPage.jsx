@@ -256,10 +256,11 @@ function useConversationDetail(thread, me, putConversation) {
 
 // Bài đính kèm: claim đơn phương chỉ có bài chung; đi từ manh mối thì hiện cả hai bài, bài của mình trước
 function AttachedPosts({ thread }) {
-  const linkOf = (post) => ({
-    linkable: Boolean(post?.slug),
-    to: post?.slug ? postPath(post) : undefined,
-  })
+  // Bài đã đóng, trao trả quá 7 ngày hoặc bị ẩn thì người kia không mở được trang chi tiết
+  const linkOf = (post) => {
+    const linkable = Boolean(post?.slug) && post.detailAvailable !== false
+    return { linkable, to: linkable ? postPath(post) : undefined }
+  }
   if (!thread.counterpart) return <AttachedPost post={thread.post} {...linkOf(thread.post)} />
   const posts = [thread.post, thread.counterpart].sort((a, b) => Number(b?.mine) - Number(a?.mine))
   return (

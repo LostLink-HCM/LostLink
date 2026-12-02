@@ -156,8 +156,17 @@ function CommentItem({ comment, mine, now, onEdit, onDelete }) {
   )
 }
 
-// Guest chỉ đọc bình luận; User được thêm, sửa và xoá bình luận của mình
-export default function CommentSection({ comments, user, now, onAdd, onEdit, onDelete }) {
+// Guest chỉ đọc bình luận; User được thêm, sửa và xoá bình luận của mình.
+// lockedReason: bài không nhận bình luận mới (chưa công khai, đã đóng)
+export default function CommentSection({
+  comments,
+  user,
+  now,
+  onAdd,
+  onEdit,
+  onDelete,
+  lockedReason = '',
+}) {
   const location = useLocation()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -183,7 +192,11 @@ export default function CommentSection({ comments, user, now, onAdd, onEdit, onD
         Bình luận · {comments.length}
       </h2>
 
-      {user ? (
+      {user && lockedReason ? (
+        <p className="m-0 mb-6 rounded-xl bg-line-subtle px-4 py-3.5 text-caption text-ink-secondary">
+          {lockedReason}
+        </p>
+      ) : user ? (
         <form noValidate onSubmit={submit} className="mb-6 flex gap-3">
           <Avatar name={user.username} src={user.avatarUrl} size="md" />
           <div className="min-w-0 flex-1">

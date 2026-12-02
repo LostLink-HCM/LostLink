@@ -314,6 +314,13 @@ describe('Bài đính kèm trong hội thoại: đi từ manh mối hoặc claim
     assert.equal(data.post.categorySlug, category.slug)
   })
 
+  test('bài đã đóng: chủ bài vẫn mở được trang chi tiết, người kia thì không', async () => {
+    assert.equal((await loserApi.get(path())).body.data.post.detailAvailable, true)
+    await Post.updateOne({ _id: post._id }, { status: 'closed' })
+    assert.equal((await loserApi.get(path())).body.data.post.detailAvailable, false)
+    assert.equal((await finderApi.get(path())).body.data.post.detailAvailable, true)
+  })
+
   test('hội thoại cũ có manh mối với đúng một bài: hai bên cùng thấy cả hai bài', async () => {
     const lost = await makePost(loser, wallet.category, { title: 'Mất ví' })
     await makePost(loser, wallet.category, { title: 'Mất ví không có manh mối' })

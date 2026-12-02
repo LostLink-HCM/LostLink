@@ -33,8 +33,9 @@ const claimHandled = () => ApiError.conflict('Yêu cầu này đã được xử
 
 const POST_FIELDS = 'owner type status isHidden statusHistory title slug category area images'
 
-// Bài đính kèm yêu cầu/hội thoại: không có vị trí, mô tả hay đồ bên trong
-const toPostSnapshot = (post) => ({
+// Bài đính kèm yêu cầu/hội thoại: không có vị trí, mô tả hay đồ bên trong.
+// detailAvailable: người xem mở được trang chi tiết (chủ bài luôn được, người khác chỉ bài công khai)
+const toPostSnapshot = (post, viewer) => ({
   id: post._id,
   slug: post.slug,
   type: post.type,
@@ -45,6 +46,8 @@ const toPostSnapshot = (post) => ({
   area: post.area,
   image: [...(post.images ?? [])].sort((a, b) => a.order - b.order)[0]?.url ?? null,
   author: post.owner?.username ?? null,
+  detailAvailable:
+    String(post.owner?._id ?? post.owner) === String(viewer._id) || isPublic(post, Date.now()),
 })
 
 const blockedEither = (a, b) =>
@@ -106,7 +109,7 @@ const verificationFailed = () =>
 // Bước tiếp theo khi bấm "Đây là đồ của tôi" / "Tôi đang giữ món này":
 const getClaimState = async (postId, user) => {
   const post = await loadClaimablePost(postId, user)
-  const snapshot = toPostSnapshot(post)
+  const snapshot = toPostSnapshot(post, user)
 
   const [conversation, claim, challenge] = await Promise.all([
     tradeOf(post._id, post.owner._id, user._id),
@@ -276,7 +279,7 @@ const toClaimItem = (claim, viewer) => {
     respondedAt: claim.respondedAt,
     conversationId: claim.conversation ?? null,
     peer: toAuthor(outgoing ? claim.post.owner : claim.claimant),
-    post: toPostSnapshot(claim.post),
+    post: toPostSnapshot(claim.post, viewer),
   }
 }
 

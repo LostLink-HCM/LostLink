@@ -58,6 +58,8 @@ const mapUrl = (place) =>
 const pageFrame = 'mx-auto max-w-360 px-4 pt-5 sm:px-6 lg:px-10 lg:pt-7'
 const pageClass = `${pageFrame} pb-10`
 const LOAD_ERROR = 'Không thể tải bài đăng, vui lòng thử lại.'
+// Chỉ nhận đồ được khi bài còn Đang tìm hoặc Đã liên hệ
+const CLAIMABLE_STATUSES = ['searching', 'contacted']
 // Nút trên thanh duyệt bài nổi, màu gradient thêm ở từng nút
 const reviewButton = cx(
   'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-linear-to-b px-5 text-caption font-semibold whitespace-nowrap transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45',
@@ -65,6 +67,15 @@ const reviewButton = cx(
 )
 
 // Lưu ý trạng thái bài cho chủ bài
+// Chủ bài, Moderator mở được bài chưa công khai nhưng server chỉ nhận bình luận ở bài công khai
+function commentLockedReason(post) {
+  if (post.isPublic) return ''
+  if (['pending', 'rejected'].includes(post.status))
+    return 'Bài chưa được duyệt nên chưa nhận bình luận.'
+  if (post.status === 'closed') return 'Bài đã đóng nên không nhận thêm bình luận.'
+  return 'Bài không còn hiển thị công khai nên không nhận thêm bình luận.'
+}
+
 function ownerNotice(post) {
   const { manage } = post.viewer
   if (manage.isHidden) return ['lock', 'warning', 'Bài đã bị LostLink ẩn khỏi danh sách công khai.']
@@ -78,7 +89,7 @@ function ownerNotice(post) {
         `Bài bị từ chối${manage.rejectReason ? `: ${manage.rejectReason}` : ''}. Sửa bài để gửi duyệt lại.`,
       ]
     case 'closed':
-      return ['lock', 'info', 'Bạn đã đóng bài, bài không còn hiện trên danh sách công khai.']
+      return ['lock', 'info', 'Bạn đã đóng bài, chỉ bạn và LostLink xem được bài này.']
     case 'returned':
       return ['check', 'success', 'Bài đã được đánh dấu Đã trao trả và tự ẩn sau 7 ngày.']
     default:
@@ -253,7 +264,7 @@ function PostDetail({ post, onChanged }) {
     : post.statusHistory
 
   const lost = post.type === 'lost'
-  const canClaim = !isMine && post.status !== 'returned'
+  const canClaim = !isMine && CLAIMABLE_STATUSES.includes(post.status)
 
   useEffect(() => {
     if (!isMine && !canViewModerationMatches) markFeedPostViewed(post.id, post.views)
@@ -479,9 +490,24 @@ function PostDetail({ post, onChanged }) {
                 <Icon name="more" size={20} />
               </button>
             )}
-            {/* Desktop: Sửa, Đóng, Xóa của chủ bài; Lưu, Theo dõi, Báo cáo của người khác */}
+            {/* Desktop: chủ bài có menu ⋯ Sửa, Đóng, Xóa; người khác có sẵn nút Báo cáo */}
             <div className="absolute top-3.5 right-3.5 hidden lg:block">
-              <PostMenu title={post.title} actions={isMine ? ownerActions : viewerActions} />
+              {isMine ? (
+                <PostMenu title={post.title} actions={ownerActions} />
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Báo cáo bài đăng này"
+                  onClick={report}
+                  className={cx(
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-caption font-semibold text-ink-secondary transition-colors hover:border-danger/40 hover:bg-danger-soft hover:text-danger-ink',
+                    focusRing
+                  )}
+                >
+                  <Icon name="flag" size={15} />
+                  Báo cáo
+                </button>
+              )}
             </div>
             {notice && (
               <Note icon={notice[0]} tone={notice[1]} className="mb-4">
@@ -489,7 +515,10 @@ function PostDetail({ post, onChanged }) {
               </Note>
             )}
             <div
-              className={cx('mb-3 flex flex-wrap items-center gap-2 pr-10', isMine && 'lg:pr-0')}
+              className={cx(
+                'mb-3 flex flex-wrap items-center gap-2 pr-10',
+                isMine ? 'lg:pr-0' : 'lg:pr-28'
+              )}
             >
               <TypeTag type={post.type} className="py-1" />
               {isPostHidden && <PostStatusTag status="hidden" className="py-1" />}
@@ -890,6 +919,7 @@ function PostDetail({ post, onChanged }) {
             onAdd={submitComment}
             onEdit={saveComment}
             onDelete={removeComment}
+            lockedReason={commentLockedReason(post)}
           />
         </div>
       </main>

@@ -188,6 +188,7 @@ export const toDetailPost = (detail, now = Date.now()) => ({
   slug: detail.slug,
   type: detail.type,
   status: detail.status,
+  isPublic: detail.isPublic !== false,
   category: detail.category?.name ?? 'Khác',
   categorySlug: detail.category?.slug ?? 'khac',
   title: detail.title,

@@ -23,7 +23,7 @@ export default function BackofficeLayout({
 }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   // Lấy ngày một lần lúc mở trang để render thuần
@@ -186,18 +186,6 @@ export default function BackofficeLayout({
           >
             {user?.username || 'admin'}
           </strong>
-          <button
-            type="button"
-            aria-label="Đăng xuất"
-            title="Đăng xuất"
-            className={cx(sidebarButton, 'size-8.5 hover:bg-white/5 hover:text-red-400', focusRing)}
-            onClick={async () => {
-              await signOut()
-              navigate('/login', { replace: true })
-            }}
-          >
-            <Icon name="logout" size={20} />
-          </button>
         </div>
       </aside>
 

@@ -109,8 +109,14 @@ describe('UC37 - Nhận đồ từ bài đăng', () => {
   })
 
   test('bài không còn Đang tìm/Đã liên hệ thì không nhận đồ được', async () => {
-    const post = await makePost(owner, wallet.category, { status: 'closed' })
-    expectError(await api.get(`/api/posts/${post._id}/claim`), 409, 'POST_NOT_CLAIMABLE')
+    const returned = await makePost(owner, wallet.category, {
+      status: 'returned',
+      statusHistory: [{ status: 'returned', changedAt: new Date() }],
+    })
+    expectError(await api.get(`/api/posts/${returned._id}/claim`), 409, 'POST_NOT_CLAIMABLE')
+    // Bài Đã đóng chỉ chủ bài xem được nên coi như không tồn tại
+    const closed = await makePost(owner, wallet.category, { status: 'closed' })
+    expectError(await api.get(`/api/posts/${closed._id}/claim`), 404, 'POST_NOT_FOUND')
   })
 
   test('bài của chính mình, bài chưa duyệt, id sai thì bị từ chối', async () => {
@@ -292,6 +298,16 @@ describe('UC40 - Duyệt yêu cầu liên hệ', () => {
     assert.equal(incoming[0].peer.username, 'tranthib')
     const outgoing = (await api.get('/api/claims')).body.data.items
     assert.equal(outgoing[0].direction, 'outgoing')
+    assert.equal(outgoing[0].post.detailAvailable, true)
+  })
+
+  test('bài đã đóng: người gửi yêu cầu không mở được trang chi tiết, chủ bài vẫn mở được', async () => {
+    const { post } = await sendRequest()
+    await Post.updateOne({ _id: post._id }, { status: 'closed' })
+    const [outgoing] = (await api.get('/api/claims')).body.data.items
+    assert.equal(outgoing.post.detailAvailable, false)
+    const [incoming] = (await ownerApi.get('/api/claims')).body.data.items
+    assert.equal(incoming.post.detailAvailable, true)
   })
 
   test('đồng ý: mở hội thoại với tin giới thiệu, bài sang Đã liên hệ, báo cho người gửi', async () => {

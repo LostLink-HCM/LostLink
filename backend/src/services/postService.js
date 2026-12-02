@@ -38,11 +38,9 @@ const POST_NOT_FOUND = 'Bài đăng không tồn tại hoặc đã bị ẩn.'
 // Gợi ý ghép cặp còn chờ người dùng phản hồi
 const ACTIVE_MATCH_STATES = ['pending', 'confirmed_one']
 
-// Danh sách công khai chỉ có bài đang tìm, đã liên hệ (và đã trao trả trong 7 ngày).
-// Trang chi tiết mở thêm được bài Đã đóng: bị loại khỏi danh sách nhưng không bị ẩn,
-// nên liên kết đã chia sẻ vẫn xem được
+// Bài công khai chỉ có bài đang tìm, đã liên hệ (và đã trao trả trong 7 ngày).
+// Bài Đã đóng chỉ chủ bài, Moderator, Admin xem được
 const LISTED_STATUSES = ['searching', 'contacted']
-const DETAIL_STATUSES = ['searching', 'contacted', 'closed']
 // Trạng thái chủ bài được sửa bài; được đóng bài hoặc đánh dấu đã trao trả
 const EDITABLE_STATUSES = ['pending', 'rejected', 'searching']
 const CLOSABLE_STATUSES = ['searching', 'contacted']
@@ -69,7 +67,7 @@ const publicCondition = (now, statuses = LISTED_STATUSES) => ({
 })
 
 // Như publicCondition nhưng kiểm tra trên bài đã tải
-const isPublic = (post, now, statuses = DETAIL_STATUSES) => {
+const isPublic = (post, now, statuses = LISTED_STATUSES) => {
   if (post.isHidden) return false
   if (statuses.includes(post.status)) return true
   const returnedAt = post.statusHistory?.findLast((item) => item.status === 'returned')?.changedAt
@@ -365,8 +363,9 @@ const viewerState = async (post, viewer, isOwner) => {
   }
 }
 
+// Chỉ tính lượt xem của thành viên, mỗi người tối đa một lượt trong 24 giờ
 const recordView = async (postId, viewer) => {
-  if (!viewer) return true
+  if (!viewer) return false
   const now = new Date()
   const key = { viewer: viewer._id, post: postId }
   try {
@@ -427,6 +426,8 @@ const getPostDetail = async ({ type, slug }, viewer = null) => {
   ])
 
   const detail = toPostDetail(post, comments, viewerInfo)
+  // Chủ bài và Moderator xem được cả bài chưa công khai, nhưng chỉ bài công khai mới bình luận được
+  detail.isPublic = isPublic(post, Date.now())
   if (isOwner || isBackofficeViewer) {
     detail.statusHistory = (post.statusHistory || []).map(
       ({ status, note, changedAt, changedBy }) => ({

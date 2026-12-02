@@ -1,6 +1,7 @@
 const { Notification, Post, User } = require('../models')
 const socket = require('../socket')
 const ApiError = require('../utils/ApiError')
+const { isPublic } = require('./postService')
 
 // Nhóm thông báo theo tab
 const GROUPS = {
@@ -49,12 +50,11 @@ const PREVIEW_MAX = 120
 const preview = (text = '') =>
   text.length > PREVIEW_MAX ? `${text.slice(0, PREVIEW_MAX).trimEnd()}…` : text
 
-const POST_REF_FIELDS = 'title type slug status isHidden owner'
+const POST_REF_FIELDS = 'title type slug status isHidden owner statusHistory'
 
-// Bài liên quan, kèm việc người nhận còn xem được hay không
 const toPostRef = (post, viewerId) => {
   const isOwner = String(post.owner) === String(viewerId)
-  const visible = isOwner || (!post.isHidden && !['pending', 'rejected'].includes(post.status))
+  const visible = isOwner || isPublic(post, Date.now())
   return {
     id: post._id,
     title: post.title,
