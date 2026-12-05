@@ -118,7 +118,7 @@ Read the [coding convention](docs/coding-convention.md) and the [contributing gu
 
 ## Staging
 
-Deployed on Render from `main` (config in [`render.yaml`](render.yaml)): https://lostlink-web.onrender.com
+Deployed on Render from `main` (config in [`render.yaml`](render.yaml)): https://lostlink.website
 
 - The test accounts below are **local only**. Staging accounts use different passwords and are not published; ask the team if you need one.
 - The backend sleeps after 15 minutes idle, so the first request can take up to a minute.

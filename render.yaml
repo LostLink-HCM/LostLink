@@ -17,7 +17,7 @@ projects:
               - key: NODE_ENV
                 value: production
               - key: CLIENT_URL
-                value: https://lostlink-web.onrender.com
+                value: https://lostlink.website
               - key: TRUST_PROXY
                 sync: false
               - key: MONGO_URI
@@ -33,6 +33,8 @@ projects:
               - key: BREVO_API_KEY
                 sync: false
               - key: EMAIL_FROM
+                sync: false
+              - key: SENTRY_DSN
                 sync: false
 
           - type: web

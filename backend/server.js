@@ -1,5 +1,6 @@
 // Sentry phải khởi tạo trước khi nạp Express để theo dõi được request
 require('./src/config/sentry')
+const Sentry = require('@sentry/node')
 const env = require('./src/config/env')
 const app = require('./src/app')
 const { connectDatabase, disconnectDatabase } = require('./src/config/database')
@@ -29,7 +30,10 @@ async function start() {
   process.on('SIGTERM', () => shutdown('SIGTERM'))
 }
 
-start().catch((err) => {
+start().catch(async (err) => {
   console.error('Failed to start server:', err)
+  // Chờ Sentry gửi lỗi xong rồi mới thoát
+  Sentry.captureException(err)
+  await Sentry.flush(2000)
   process.exit(1)
 })
