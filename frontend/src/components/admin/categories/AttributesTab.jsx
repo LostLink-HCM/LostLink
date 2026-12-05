@@ -61,7 +61,16 @@ function ValueSummary({ values }) {
   )
 }
 
-function AttributeForm({ value, category, editing, uFloor, uFloorReady, onSubmit, onClose }) {
+function AttributeForm({
+  value,
+  category,
+  editing,
+  uFloor,
+  uFloorReady,
+  onSubmit,
+  onClose,
+  onDirtyChange,
+}) {
   const [form, setForm] = useState(() => ({
     ...value,
     values: value.values.map((v) => ({ ...v })),
@@ -73,6 +82,7 @@ function AttributeForm({ value, category, editing, uFloor, uFloorReady, onSubmit
   const valueHighlightTimer = useRef(null)
   const valueInputRefs = useRef([])
   const pendingValueScrollIndex = useRef(null)
+  const dirty = !isSame(form, value)
   const otherAttributeAliases = category.attributes
     .filter((attribute) => attribute.id !== value.id)
     .flatMap((attribute) => [
@@ -94,6 +104,7 @@ function AttributeForm({ value, category, editing, uFloor, uFloorReady, onSubmit
     DUPLICATE_ATTRIBUTE_VALUE_MESSAGE
   )
   const hasDuplicateAttributeValues = attributeValueErrors.some(Boolean)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   const valuesNotContributing =
     uFloorReady && isValidMProb(form.mProb) && form.matchRole === 'score'
       ? form.values
@@ -517,7 +528,7 @@ function AttributeDetailDialog({ attribute, onClose, onEdit }) {
   )
 }
 
-function ContentsPanel({ category, onSave }) {
+function ContentsPanel({ category, onSave, onDirtyChange }) {
   const saved = category.contents.map((item) => item.label)
   const [enabled, setEnabled] = useState(saved.length > 0)
   const [items, setItems] = useState(saved)
@@ -525,6 +536,7 @@ function ContentsPanel({ category, onSave }) {
   const [saving, setSaving] = useState(false)
   const next = enabled ? cleanList(items) : []
   const dirty = !isSame(enabled ? items : [], saved)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   const itemErrors = enabled
     ? duplicateTermErrors(items, saved, DUPLICATE_CONTENT_ITEM_MESSAGE)
     : []
@@ -612,8 +624,19 @@ export default function AttributesTab({
   onSaveAttribute,
   onRemoveAttribute,
   onSaveContents,
+  onDirtyChange,
 }) {
   const [modal, setModal] = useState(null)
+  const [contentsDirty, setContentsDirty] = useState(false)
+  const [attributeDraftDirty, setAttributeDraftDirty] = useState(false)
+  useEffect(
+    () => onDirtyChange?.(contentsDirty || attributeDraftDirty),
+    [contentsDirty, attributeDraftDirty, onDirtyChange]
+  )
+  const closeModal = () => {
+    setModal(null)
+    setAttributeDraftDirty(false)
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -623,7 +646,10 @@ export default function AttributesTab({
           <Button
             className="text-caption"
             icon="plus"
-            onClick={() => setModal({ kind: 'form', value: { ...EMPTY_ATTRIBUTE, id: null } })}
+            onClick={() => {
+              setAttributeDraftDirty(false)
+              setModal({ kind: 'form', value: { ...EMPTY_ATTRIBUTE, id: null } })
+            }}
           >
             Thêm thuộc tính
           </Button>
@@ -717,7 +743,7 @@ export default function AttributesTab({
         </p>
       </Panel>
 
-      <ContentsPanel category={category} onSave={onSaveContents} />
+      <ContentsPanel category={category} onSave={onSaveContents} onDirtyChange={setContentsDirty} />
 
       {modal?.kind === 'form' && (
         <AttributeForm
@@ -726,22 +752,26 @@ export default function AttributesTab({
           editing={modal.editing}
           uFloor={uFloor}
           uFloorReady={uFloorReady}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
+          onDirtyChange={setAttributeDraftDirty}
           onSubmit={(value) => onSaveAttribute({ id: modal.value.id, ...value })}
         />
       )}
       {modal?.kind === 'detail' && (
         <AttributeDetailDialog
           attribute={modal.attribute}
-          onClose={() => setModal(null)}
-          onEdit={() => setModal({ kind: 'form', value: modal.attribute, editing: true })}
+          onClose={closeModal}
+          onEdit={() => {
+            setAttributeDraftDirty(false)
+            setModal({ kind: 'form', value: modal.attribute, editing: true })
+          }}
         />
       )}
       {modal?.kind === 'delete' && (
         <ConfirmDeleteDialog
           title="Xóa thuộc tính"
           confirmLabel="Xóa"
-          onClose={() => setModal(null)}
+          onClose={closeModal}
           onConfirm={() => onRemoveAttribute(modal.attribute.id)}
         >
           <p className="m-0">

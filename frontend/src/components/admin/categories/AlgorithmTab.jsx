@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from '../../common/Icon'
 import { isSame, validateAlgorithm } from '../../../lib/admin/categories'
 import {
@@ -80,7 +80,7 @@ function Preview({ form, valid, frequency, sMin }) {
   )
 }
 
-export default function AlgorithmTab({ category, onSave, matchingConfig }) {
+export default function AlgorithmTab({ category, onSave, matchingConfig, onDirtyChange }) {
   const saved = pick(category)
   const { systemSettings, settingsLoading, settingsError, reloadSystemSettings } = matchingConfig
   const sMin = systemSettings?.values.sMin
@@ -90,6 +90,7 @@ export default function AlgorithmTab({ category, onSave, matchingConfig }) {
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
   const dirty = !isSame(toNumbers(form), saved)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   const valid = !Object.keys(validateAlgorithm(form)).length
   const change = (key, value) => {
     setErrors({})

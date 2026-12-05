@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import useSystemSettings from '../../hooks/useSystemSettings'
 import Icon from '../../components/common/Icon'
 import Button from '../../components/backoffice/Button'
+import Dialog from '../../components/backoffice/Dialog'
 import AlgorithmTab from '../../components/admin/categories/AlgorithmTab'
 import AttributesTab from '../../components/admin/categories/AttributesTab'
 import CategoryAvatar from '../../components/admin/categories/CategoryAvatar'
@@ -30,6 +31,13 @@ import { DEFAULT_SETTINGS } from '../../lib/admin/settings'
 import { withoutCategory } from '../../lib/admin/categories'
 
 const byOrder = (a, b) => a.order - b.order || a.name.localeCompare(b.name, 'vi')
+const CATEGORY_TAB_LABELS = {
+  general: 'Thông tin chung',
+  attributes: 'Thuộc tính',
+  relations: 'Quan hệ',
+  algorithm: 'Cấu hình thuật toán',
+  questions: 'Câu hỏi xác minh',
+}
 
 export default function Categories() {
   const [categoryState, setCategoryState] = useState({
@@ -72,6 +80,9 @@ export default function Categories() {
   })
   const { systemSettings: matchingSettings } = matchingConfig
   const uFloor = matchingSettings?.values?.uFloor ?? DEFAULT_SETTINGS.uFloor
+  const [activeTabDirty, setActiveTabDirty] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState(null)
+  const [panelRevision, setPanelRevision] = useState(0)
   const selectCategory = (id, nextTab = tab) =>
     setSearchParams(
       (current) => {
@@ -85,8 +96,6 @@ export default function Categories() {
       },
       { replace: true }
     )
-  const setSelectedId = (id) => selectCategory(id)
-  const setTab = (nextTab) => selectCategory(selected?.slug || selected?.id, nextTab)
   const [modal, setModal] = useState(null)
   const [recentCategoryId, setRecentCategoryId] = useState(null)
   const missing = searchParams.get('missing') === '1'
@@ -95,6 +104,53 @@ export default function Categories() {
     : selectedId
       ? categories.find((category) => category.id === selectedId || category.slug === selectedId)
       : categories[0]
+  const setSelectedId = (id) => {
+    if (id === selected?.id) return true
+    if (activeTabDirty) {
+      setPendingNavigation({
+        kind: 'category',
+        fromTab: tab,
+        targetCategoryId: id,
+        targetCategoryName: categories.find((category) => category.id === id)?.name || '',
+      })
+      return false
+    }
+    selectCategory(id)
+    return true
+  }
+  const openCreateCategory = () => {
+    if (activeTabDirty) {
+      setPendingNavigation({ kind: 'create', fromTab: tab })
+      return
+    }
+    setModal('create')
+  }
+  const openDeleteCategory = () => {
+    if (activeTabDirty) {
+      setPendingNavigation({ kind: 'delete', fromTab: tab })
+      return
+    }
+    setModal('delete')
+  }
+  const setTab = (nextTab) => {
+    if (nextTab === tab) return true
+    if (activeTabDirty) {
+      setPendingNavigation({ kind: 'tab', fromTab: tab, targetTab: nextTab })
+      return false
+    }
+    selectCategory(selected?.slug || selected?.id, nextTab)
+    return true
+  }
+  const continueNavigation = () => {
+    if (!pendingNavigation) return
+    const target = pendingNavigation
+    setPendingNavigation(null)
+    setActiveTabDirty(false)
+    setPanelRevision((current) => current + 1)
+    if (target.kind === 'tab') selectCategory(selected?.slug || selected?.id, target.targetTab)
+    else if (target.kind === 'category') selectCategory(target.targetCategoryId, tab)
+    else setModal(target.kind)
+  }
   const applyCategoryUpdate = (updated) =>
     setCategoryState((current) => {
       const previous = current.items.find((category) => category.id === updated.id)
@@ -260,7 +316,7 @@ export default function Categories() {
             className="max-[640px]:w-full"
             variant="primary"
             icon="compose"
-            onClick={() => setModal('create')}
+            onClick={openCreateCategory}
           >
             Thêm danh mục
           </Button>
@@ -294,7 +350,7 @@ export default function Categories() {
                   variant="danger-subtle"
                   icon="trash"
                   disabled={categories.length <= 1}
-                  onClick={() => setModal('delete')}
+                  onClick={openDeleteCategory}
                 >
                   Xóa danh mục
                 </Button>
@@ -304,11 +360,16 @@ export default function Categories() {
             </header>
 
             <div
-              key={selected.id}
+              key={`${selected.id}-${tab}-${panelRevision}`}
               className="px-6 pb-6 max-[1100px]:px-4.5 max-[1100px]:pb-4.5 max-sm:px-4 max-sm:pb-4"
             >
               <div {...panelProps('general')}>
-                <GeneralTab category={selected} categories={categories} onSave={saveGeneral} />
+                <GeneralTab
+                  category={selected}
+                  categories={categories}
+                  onSave={saveGeneral}
+                  onDirtyChange={setActiveTabDirty}
+                />
               </div>
               <div {...panelProps('attributes')}>
                 <AttributesTab
@@ -318,16 +379,23 @@ export default function Categories() {
                   onSaveAttribute={saveAttribute}
                   onRemoveAttribute={removeAttribute}
                   onSaveContents={saveContents}
+                  onDirtyChange={setActiveTabDirty}
                 />
               </div>
               <div {...panelProps('relations')}>
-                <RelationsTab category={selected} categories={categories} onSave={saveRelations} />
+                <RelationsTab
+                  category={selected}
+                  categories={categories}
+                  onSave={saveRelations}
+                  onDirtyChange={setActiveTabDirty}
+                />
               </div>
               <div {...panelProps('algorithm')}>
                 <AlgorithmTab
                   category={selected}
                   onSave={saveAlgorithm}
                   matchingConfig={matchingConfig}
+                  onDirtyChange={setActiveTabDirty}
                 />
               </div>
               <div {...panelProps('questions')}>
@@ -335,6 +403,7 @@ export default function Categories() {
                   category={selected}
                   onSaveQuestion={saveQuestion}
                   onRemoveQuestion={removeQuestion}
+                  onDirtyChange={setActiveTabDirty}
                 />
               </div>
             </div>
@@ -356,6 +425,31 @@ export default function Categories() {
           onConfirm={removeCategory}
           onClose={() => setModal(null)}
         />
+      )}
+      {pendingNavigation && (
+        <Dialog
+          size="sm"
+          title="Có thay đổi chưa lưu"
+          onClose={() => setPendingNavigation(null)}
+          footer={
+            <>
+              <Button data-autofocus onClick={() => setPendingNavigation(null)}>
+                Hủy
+              </Button>
+              <Button variant="primary" onClick={continueNavigation}>
+                Tiếp tục
+              </Button>
+            </>
+          }
+        >
+          <p className="text-body leading-relaxed text-ink-secondary">
+            {pendingNavigation.kind === 'tab'
+              ? `Bạn có thay đổi chưa lưu trong tab “${CATEGORY_TAB_LABELS[pendingNavigation.fromTab]}”. Nếu tiếp tục, các thay đổi sẽ bị mất. Bạn có muốn tiếp tục không?`
+              : pendingNavigation.kind === 'category'
+                ? `Bạn có thay đổi chưa lưu trong tab “${CATEGORY_TAB_LABELS[pendingNavigation.fromTab]}”. Nếu chuyển sang danh mục “${pendingNavigation.targetCategoryName}”, các thay đổi sẽ bị mất. Bạn có muốn tiếp tục không?`
+                : `Bạn có thay đổi chưa lưu trong tab “${CATEGORY_TAB_LABELS[pendingNavigation.fromTab]}”. Nếu tiếp tục, các thay đổi sẽ bị mất. Bạn có muốn tiếp tục không?`}
+          </p>
+        </Dialog>
       )}
     </div>
   )
