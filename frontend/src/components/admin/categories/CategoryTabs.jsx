@@ -18,8 +18,7 @@ export default function CategoryTabs({ value, onChange }) {
     if (!step) return
     event.preventDefault()
     const next = (index + step + CATEGORY_TABS.length) % CATEGORY_TABS.length
-    onChange(CATEGORY_TABS[next].key)
-    refs.current[next]?.focus()
+    if (onChange(CATEGORY_TABS[next].key) !== false) refs.current[next]?.focus()
   }
 
   return (

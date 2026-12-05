@@ -15,7 +15,12 @@ const normalizeQuestion = (text) =>
     .trim()
     .normalize('NFC')
 
-export default function QuestionsTab({ category, onSaveQuestion, onRemoveQuestion }) {
+export default function QuestionsTab({
+  category,
+  onSaveQuestion,
+  onRemoveQuestion,
+  onDirtyChange,
+}) {
   const [savedQuestions, setSavedQuestions] = useState(() => copyQuestions(category.questions))
   const [questions, setQuestions] = useState(() => copyQuestions(category.questions))
   const [showValidation, setShowValidation] = useState(false)
@@ -27,6 +32,7 @@ export default function QuestionsTab({ category, onSaveQuestion, onRemoveQuestio
   const questionRefs = useRef(new Map())
   const pendingScrollId = useRef(null)
   const dirty = !isSame(questions, savedQuestions)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
 
   const normalizedQuestions = questions.map((question) => normalizeQuestion(question.text))
   const questionCounts = new Map()

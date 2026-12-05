@@ -143,7 +143,7 @@ function RelationGroup({
   )
 }
 
-export default function RelationsTab({ category, categories, onSave }) {
+export default function RelationsTab({ category, categories, onSave, onDirtyChange }) {
   const saved = toForm(category.relations)
   const [relations, setRelations] = useState(saved)
   const [error, setError] = useState('')
@@ -153,6 +153,7 @@ export default function RelationsTab({ category, categories, onSave }) {
   const relationRefs = useRef(new Map())
   const pendingRelationScrollId = useRef(null)
   const dirty = !isSame(fromForm(relations, category.id), category.relations)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   const candidates = categories.filter((item) => item.id !== category.id)
   const takenIds = new Set(relations.flatMap((relation) => relation.memberCategoryIds))
   const change = (next) => {

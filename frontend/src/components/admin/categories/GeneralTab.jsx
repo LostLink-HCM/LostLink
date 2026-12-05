@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   cleanList,
   duplicateAliasErrors,
@@ -16,7 +16,7 @@ const pick = (category) => ({
   aliases: category.aliases,
 })
 
-export default function GeneralTab({ category, categories, onSave }) {
+export default function GeneralTab({ category, categories, onSave, onDirtyChange }) {
   const saved = pick(category)
   const [form, setForm] = useState(saved)
   const [errors, setErrors] = useState({})
@@ -30,6 +30,7 @@ export default function GeneralTab({ category, categories, onSave }) {
   const [aliasErrors] = duplicateAliasErrors([form.aliases], attributeAliases, [saved.aliases])
   const hasAliasDuplicates = aliasErrors.some(Boolean)
   const dirty = !isSame({ ...form, order: Number(form.order) }, saved)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   const change = (key, value) => {
     setErrors({})
     setForm((current) => ({ ...current, [key]: value }))
