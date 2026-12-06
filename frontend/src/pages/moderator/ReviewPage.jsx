@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import Badge from '../../components/backoffice/Badge'
 import Button from '../../components/backoffice/Button'
 import DataTable, { cell } from '../../components/backoffice/DataTable'
@@ -28,6 +29,7 @@ import useBackofficePageSize from '../../hooks/useBackofficePageSize'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'
 import useBackofficeActionLock from '../../hooks/useBackofficeActionLock'
 import { cx, linkedHighlight } from '../../components/backoffice/classes'
+import { onSocket } from '../../lib/socket'
 
 const EMPTY_FILTERS = { category: '', type: '', district: '', from: '', to: '', query: '' }
 
@@ -60,6 +62,8 @@ function Meta({ icon, children }) {
 }
 
 export default function Review() {
+  const { user } = useAuth()
+  const currentUserId = user?.id ? String(user.id) : ''
   const pageSize = useBackofficePageSize()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -160,6 +164,44 @@ export default function Review() {
       if (requestId === filterRequestId.current) filterRequestId.current += 1
     }
   }, [filters, filterAttempt, hasActiveFilters, invalidDateRange])
+
+  useEffect(
+    () =>
+      onSocket('moderator:review-queue:changed', ({ postId, status, actorId }) => {
+        if (status === 'pending') {
+          if (hasActiveFilters) {
+            setApiPosts([])
+            setFilterLoading(!invalidDateRange)
+            setFilterError('')
+            setFilterAttempt((attempt) => attempt + 1)
+          }
+          return
+        }
+
+        if (postId) {
+          const resolvedId = String(postId)
+          setReviewPosts((previous) => previous.filter((post) => post.id !== resolvedId))
+          setApiPosts((previous) =>
+            previous ? previous.filter((post) => post.id !== resolvedId) : null
+          )
+          if (modal?.id === resolvedId) {
+            setModal(null)
+            setDetailPost(null)
+            setActionError('')
+            if (actorId !== currentUserId) {
+              setNotice('Bài đăng không còn chờ duyệt. Hàng đợi đã được cập nhật.')
+            }
+          }
+        }
+
+        if (hasActiveFilters && actorId !== currentUserId) {
+          setFilterLoading(!invalidDateRange)
+          setFilterError('')
+          setFilterAttempt((attempt) => attempt + 1)
+        }
+      }),
+    [currentUserId, hasActiveFilters, invalidDateRange, modal?.id, setReviewPosts]
+  )
   const listSelected =
     modal && posts.find((post) => post.id === modal.id && post.status === 'pending')
   const selected =
@@ -229,7 +271,16 @@ export default function Review() {
       setModal(null)
       setNotice(`Đã duyệt bài đăng ${postCode}.`)
     } catch (decisionError) {
-      setActionError(decisionError.message)
+      if (decisionError.code === 'POST_NOT_PENDING') {
+        removeFromReviewQueue(id)
+        void reloadReviewPosts()
+        setModal(null)
+        setDetailPost(null)
+        setActionError('')
+        setNotice('Bài đăng không còn chờ duyệt. Hàng đợi đã được cập nhật.')
+      } else {
+        setActionError(decisionError.message)
+      }
     } finally {
       setDecisionLoading(false)
     }
@@ -252,7 +303,16 @@ export default function Review() {
       setNotice(`Đã từ chối bài đăng ${selected.postCode || selected.id}.`)
       setModal(null)
     } catch (decisionError) {
-      setActionError(decisionError.message)
+      if (decisionError.code === 'POST_NOT_PENDING') {
+        removeFromReviewQueue(selected.id)
+        void reloadReviewPosts()
+        setModal(null)
+        setDetailPost(null)
+        setActionError('')
+        setNotice('Bài đăng không còn chờ duyệt. Hàng đợi đã được cập nhật.')
+      } else {
+        setActionError(decisionError.message)
+      }
     } finally {
       setDecisionLoading(false)
     }

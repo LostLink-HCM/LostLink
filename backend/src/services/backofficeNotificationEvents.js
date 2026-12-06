@@ -1,6 +1,7 @@
 const { Notification, Post, Report, User } = require('../models')
 const { TYPES_BY_ROLE } = require('../config/backofficeNotifications')
 const { emitToUsers } = require('../socket')
+const { emitReviewQueueChanged } = require('./moderatorReviewQueueEvents')
 
 const OPEN_REPORT_STATUSES = ['pending', 'reviewing']
 const SEVERITY_RANK = { low: 1, medium: 2, high: 3 }
@@ -67,6 +68,7 @@ const notifyPendingPost = async (postId) => {
       .select('_id code title owner createdAt')
       .lean()
     if (!post) return
+    emitReviewQueueChanged({ postId: post._id, status: 'pending' })
     const moderators = await activeUsers('moderator')
     await upsertForUsers(moderators, {
       type: 'post_pending',
