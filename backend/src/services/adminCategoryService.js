@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const mongoose = require('mongoose')
 const {
   Alias,
@@ -980,7 +981,7 @@ const archiveCategory = async (id, actor) => {
   try {
     await notifyCategoryArchived(result)
   } catch (error) {
-    console.error('Không gửi được thông báo sau khi lưu trữ danh mục', error)
+    logError('category-archive-notification', error)
   }
   return result
 }

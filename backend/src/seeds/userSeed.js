@@ -250,7 +250,7 @@ const seedUsers = async () => {
   for (const u of SEED_USERS) {
     const passwordHash = await bcrypt.hash(u.password, BCRYPT_ROUNDS)
     await upsertUser(u.email, { username: u.username, role: u.role, passwordHash })
-    console.log(`  ✓ ${u.role.padEnd(9)} ${u.email}  (mật khẩu: ${u.password})`)
+    console.log(`  ✓ ${u.role.padEnd(9)} ${u.email}`)
   }
 
   const passwordHash = await bcrypt.hash(MEMBER_PASSWORD, BCRYPT_ROUNDS)
@@ -263,7 +263,7 @@ const seedUsers = async () => {
       status: m.status,
       lockReason: m.lockReason,
     })
-    console.log(`  ✓ ${'user'.padEnd(9)} ${m.email}  (mật khẩu: ${MEMBER_PASSWORD})`)
+    console.log(`  ✓ ${'user'.padEnd(9)} ${m.email}`)
     await replaceStatusLogs(user, m, actor)
   }
 

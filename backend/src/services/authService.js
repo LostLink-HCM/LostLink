@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const bcrypt = require('bcryptjs')
 const mongoose = require('mongoose')
 
@@ -96,7 +97,7 @@ const issueVerificationOtp = async (user) => {
 
   emailService
     .sendVerificationCode({ to: user.email, code, minutes: OTP_TTL_MINUTES })
-    .catch((err) => console.error('Failed to send verification email:', err.message))
+    .catch((err) => logError('verification-email', err))
 }
 
 // Kiểm tra OTP xác thực email. Tăng số lần thử trước khi so mã, trong cùng một lệnh với
@@ -294,7 +295,7 @@ const issueResetLink = async (user) => {
   const resetUrl = `${env.clientUrl}/reset-password?token=${token}`
   emailService
     .sendResetLink({ to: user.email, resetUrl, minutes: RESET_TTL_MINUTES })
-    .catch((err) => console.error('Failed to send reset password email:', err.message))
+    .catch((err) => logError('password-reset-email', err))
 }
 
 // Luôn trả cùng một kết quả để không lộ email nào đã đăng ký
@@ -404,7 +405,7 @@ const requestEmailChange = async (user, { email, password, currentEmail }) => {
 
   emailService
     .sendEmailChangeCode({ to: email, code, minutes: OTP_TTL_MINUTES })
-    .catch((err) => console.error('Failed to send email change code:', err.message))
+    .catch((err) => logError('email-change-code', err))
 
   return codeTiming(email)
 }

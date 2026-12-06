@@ -1,3 +1,4 @@
+const { logWarning } = require('../utils/safeErrorLog')
 const { AREAS } = require('../config/areas')
 const env = require('../config/env')
 const { HCM_CENTER, HCM_CITY_ID, isInHcmBounds } = require('../config/hcm')
@@ -204,7 +205,7 @@ const ensureInHcm = async (lat, lng) => {
     return { area, place, detail }
   } catch (error) {
     if (error.errorCode !== 'MAP_UNAVAILABLE') throw error
-    console.warn('VietMap gián đoạn, chỉ kiểm tra toạ độ theo khung TP.HCM:', error.cause?.message)
+    logWarning('vietmap-fallback', error)
     return null
   }
 }

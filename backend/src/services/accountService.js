@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const {
   Claim,
   Comment,
@@ -52,7 +53,7 @@ const requestDeletion = async (user, confirmation) => {
   if (account.emailOptIn) {
     emailService
       .sendAccountDeletionNotice({ to: account.email, username: account.username, deleteAt })
-      .catch((err) => console.error('Failed to send account deletion email:', err.message))
+      .catch((err) => logError('account-deletion-email', err))
   }
   return { deleteAt }
 }
@@ -183,7 +184,7 @@ const purgeDueAccounts = async (now = Date.now()) => {
     try {
       if (await purgeAccount(_id)) purged += 1
     } catch (err) {
-      console.error(`Failed to purge account ${_id}:`, err)
+      logError('account-purge-item', err)
     }
   }
   return purged

@@ -29,7 +29,8 @@ const sendViaBrevo = async ({ to, subject, text, html }) => {
     }),
     signal: AbortSignal.timeout(10_000),
   })
-  if (!res.ok) throw new Error(`Brevo API ${res.status}: ${await res.text()}`)
+  // Phản hồi lỗi từ nhà cung cấp có thể chứa lại nội dung email hoặc mã xác thực.
+  if (!res.ok) throw new Error(`Brevo API ${res.status}`)
 }
 
 const sendMail = async ({ to, subject, text, html }) => {
@@ -38,7 +39,7 @@ const sendMail = async ({ to, subject, text, html }) => {
   const tx = getTransporter()
   if (!tx) {
     if (env.nodeEnv === 'production') throw new Error('Email is not configured')
-    console.log(`[email:dev] to=${to} subject="${subject}"\n${text}`)
+    console.log('[email:dev] Email not sent: SMTP is not configured')
     return
   }
   await tx.sendMail({ from: `LostLink <${env.email.from}>`, to, subject, text, html })

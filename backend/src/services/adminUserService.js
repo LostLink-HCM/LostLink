@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { AuditLog, Notification, Session, User } = require('../models')
 const ApiError = require('../utils/ApiError')
 const { escapeRegex, normalizeText } = require('../utils/text')
@@ -258,7 +259,7 @@ const manageUser = async (id, actor, action, reason = '') => {
         body: reason,
       })
     } catch (error) {
-      console.error('Không lưu được thông báo thay đổi quyền Moderator', error)
+      logError('moderator-role-notification', error)
     }
   }
   return getUser(id)
