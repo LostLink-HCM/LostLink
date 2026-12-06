@@ -22,4 +22,7 @@ if (env.sentryDsn) {
     sendDefaultPii: false,
     beforeSend: scrubRequest,
   })
+  console.log(`Sentry enabled (${env.nodeEnv})`)
+} else if (env.nodeEnv === 'production') {
+  console.warn('SENTRY_DSN is not set, errors will not be reported')
 }

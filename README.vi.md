@@ -118,7 +118,7 @@ docker compose exec backend node src/seeds/index.js   # chỉ cần lần đầu
 
 ## Staging
 
-Deploy trên Render từ nhánh `main` (cấu hình trong [`render.yaml`](render.yaml)): https://lostlink-web.onrender.com
+Deploy trên Render từ nhánh `main` (cấu hình trong [`render.yaml`](render.yaml)): https://lostlink.website
 
 - Các tài khoản thử nghiệm bên dưới **chỉ dùng ở local**. Tài khoản trên staging dùng mật khẩu khác và không công khai, cần thì liên hệ nhóm.
 - Backend sẽ ngủ sau 15 phút không có request, nên lần truy cập đầu có thể mất khoảng một phút.
