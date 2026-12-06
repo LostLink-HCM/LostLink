@@ -17,6 +17,7 @@ const { endTradesOf } = require('./postManageService')
 const { ACTIVE_MATCH_STATES } = require('./postService')
 const { updatePostWithAudit } = require('./postAuditService')
 const { assertAvailableForMutation } = require('./backofficeActionLockService')
+const { emitReviewQueueChanged } = require('./moderatorReviewQueueEvents')
 
 const MATCHABLE_STATUSES = ['searching', 'contacted']
 const FINAL_STATUSES = ['closed', 'returned']
@@ -353,6 +354,10 @@ const updateStatus = async (id, actor, status, reason = '') => {
     },
   })
   if (!updated) throw statusChanged()
+
+  if (previousStatus === 'pending') {
+    emitReviewQueueChanged({ postId: updated._id, status, actorId: actor._id })
+  }
 
   if (status === 'rejected') {
     await notify([updated.owner], {

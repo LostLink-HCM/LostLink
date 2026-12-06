@@ -4,6 +4,7 @@ const { notifyAreaSubscribers } = require('./areaService')
 const { runMatching } = require('./matchingService')
 const { notify } = require('./notificationService')
 const { suppressPendingPost } = require('./backofficeNotificationEvents')
+const { emitReviewQueueChanged } = require('./moderatorReviewQueueEvents')
 const { escapeRegex, lowercaseText, normalizeText } = require('../utils/text')
 const { endOfVnDay, startOfVnDay } = require('../utils/vnTime')
 const { updatePostWithAudit } = require('./postAuditService')
@@ -170,6 +171,7 @@ const changePendingPostStatus = async ({ id, moderator, status, note = '' }) => 
     throw ApiError.conflict('Bài đăng không còn ở trạng thái chờ duyệt.', 'POST_NOT_PENDING')
   }
 
+  emitReviewQueueChanged({ postId: post._id, status, actorId: moderatorId })
   await suppressPendingPost(post._id)
 
   // Báo kết quả duyệt cho chủ bài, bị từ chối thì kèm lý do
