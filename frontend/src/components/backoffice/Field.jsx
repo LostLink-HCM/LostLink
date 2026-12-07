@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import Icon from '../common/Icon'
 import { cx, focusRing } from './classes'
 
 const control =
@@ -37,11 +38,27 @@ export function Input({ className, ...props }) {
   return <input className={cx(control, 'h-9 px-3', focusRing, className)} {...props} />
 }
 
+// Mũi tên của trình duyệt mỗi ô lệch một kiểu nên vẽ mũi tên riêng, luôn cách mép phải 12px
 export function Select({ className, children, ...props }) {
   return (
-    <select className={cx(control, 'h-9 cursor-pointer px-3', focusRing, className)} {...props}>
-      {children}
-    </select>
+    <span className="relative block min-w-0">
+      <select
+        className={cx(
+          control,
+          'ui-select ui-select-own-icon h-9 cursor-pointer appearance-none pr-9 pl-3',
+          focusRing,
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </select>
+      <Icon
+        name="next"
+        size={14}
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rotate-90 text-ink-muted"
+      />
+    </span>
   )
 }
 

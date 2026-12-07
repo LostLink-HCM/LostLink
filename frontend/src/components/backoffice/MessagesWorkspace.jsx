@@ -59,7 +59,7 @@ function Avatar({ contact, small = false, moderator = false, label }) {
     <span
       aria-hidden="true"
       className={cx(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] text-caption font-bold',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl text-caption font-bold',
         small ? 'size-7.5 rounded-lg text-[10px]' : 'size-10',
         moderator
           ? 'bg-primary text-white'

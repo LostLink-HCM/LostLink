@@ -3,6 +3,10 @@ import { useId } from 'react'
 // Hình vẽ theo toạ độ gốc 1024px của logo, đưa về khung 64x64 để dùng chung keyframe logo-*
 const FIT = 'scale(0.07683) translate(-119 -103)'
 const CENTER = { transformBox: 'view-box', transformOrigin: '32px 32px' }
+// Logo nằm trên nền xanh đậm (header trang người dùng, sidebar quản trị) nên vành kính và tay
+// cầm có viền sáng bao ngoài để không chìm, cùng màu với logo ở khu auth
+const EDGE = '#eaf1fb'
+const RING = '#1b3358'
 
 export default function Logo({ size = 40, animated = false, className = '' }) {
   // Mỗi logo một id gradient, tránh trùng khi trang có nhiều logo
@@ -19,7 +23,7 @@ export default function Logo({ size = 40, animated = false, className = '' }) {
           className="pointer-events-none absolute rounded-full motion-safe:animate-logo-glow"
           style={{
             inset: -size * 0.3,
-            background: 'radial-gradient(circle, rgba(46,109,180,0.24), rgba(46,109,180,0) 68%)',
+            background: 'radial-gradient(circle, rgba(143,179,220,0.32), rgba(143,179,220,0) 68%)',
           }}
         />
       )}
@@ -28,6 +32,7 @@ export default function Logo({ size = 40, animated = false, className = '' }) {
         width={size}
         height={size}
         viewBox="0 0 64 64"
+        overflow="visible"
         fill="none"
         aria-hidden="true"
         className="relative block"
@@ -35,14 +40,14 @@ export default function Logo({ size = 40, animated = false, className = '' }) {
         <defs>
           <linearGradient
             id={gradientId}
-            x1="312"
+            x1="463"
             y1="233"
-            x2="614"
+            x2="463"
             y2="643"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#3E86D6" />
-            <stop offset="1" stopColor="#2F6FB8" />
+            <stop stopColor="#4fa8f5" />
+            <stop offset="1" stopColor="#2563c9" />
           </linearGradient>
         </defs>
 
@@ -51,14 +56,14 @@ export default function Logo({ size = 40, animated = false, className = '' }) {
           style={animated ? CENTER : undefined}
         >
           <g transform={FIT}>
-            <path
-              d="M682.2 667.2 L879 863"
-              stroke="#1B3358"
-              strokeWidth="112"
-              strokeLinecap="round"
-            />
-            <circle cx="463" cy="448" r="288" stroke="#1B3358" strokeWidth="80" />
-            <path d="M556.8 175.7 A288 288 0 0 1 722.9 572" stroke="#9AA7BA" strokeWidth="80" />
+            {/* Viền sáng vẽ trước, dày hơn vành và tay cầm để lộ ra cả mép trong lẫn mép ngoài */}
+            <g stroke={EDGE}>
+              <path d="M682.2 667.2 L879 863" strokeWidth="162" strokeLinecap="round" />
+              <circle cx="463" cy="448" r="288" strokeWidth="134" />
+            </g>
+            <path d="M682.2 667.2 L879 863" stroke={RING} strokeWidth="112" strokeLinecap="round" />
+            <circle cx="463" cy="448" r="288" stroke={RING} strokeWidth="80" />
+            <path d="M556.8 175.7 A288 288 0 0 1 722.9 572" stroke="#8fb3dc" strokeWidth="80" />
           </g>
         </g>
 

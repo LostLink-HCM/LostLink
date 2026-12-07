@@ -7,8 +7,13 @@ import DateRange from '../../components/backoffice/DateRange'
 import EmptyState from '../../components/backoffice/EmptyState'
 import Field, { Input, Select } from '../../components/backoffice/Field'
 import Icon from '../../components/common/Icon'
-import IconButton from '../../components/backoffice/IconButton'
 import Pagination from '../../components/backoffice/Pagination'
+import useStickyToolbar, {
+  activeFilterLabels,
+  scrollPageToTop,
+} from '../../components/backoffice/stickyToolbar'
+import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
+import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
 import useBackofficePageSize from '../../hooks/useBackofficePageSize'
 import {
   AUDIT_ACTIONS,
@@ -147,6 +152,7 @@ export default function AuditLog() {
     setCsvNotice('')
     setCsvError('')
     if (key === 'query' && !value.trim()) setDebouncedQuery('')
+    scrollPageToTop()
   }
 
   const resetFilters = () => {
@@ -156,6 +162,7 @@ export default function AuditLog() {
     setRetryCount((count) => count + 1)
     setCsvNotice('')
     setCsvError('')
+    scrollPageToTop()
   }
 
   const exportLogs = async () => {
@@ -172,137 +179,169 @@ export default function AuditLog() {
     }
   }
 
+  const {
+    rootClassName: stickyRootClassName,
+    rootStyle: stickyRootStyle,
+    toolbarRef,
+    toolbarClassName,
+    toolbarHidden,
+    revealToolbar,
+  } = useStickyToolbar()
+  // Bộ lọc đang bật, cho nhãn "Đang lọc" và số trên nút đặt lại
+  const activeFilters = activeFilterLabels(filters, AUDIT_FILTERS, {
+    actorRole: (value) => AUDIT_ROLES[value],
+    action: (value) => AUDIT_ACTIONS[value],
+    entityType: (value) => AUDIT_ENTITY_TYPES[value],
+  })
+
   return (
-    <div className="px-6 py-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:py-4">
-      <section
-        aria-label="Bộ lọc nhật ký thao tác"
-        className="rounded-xl border border-line bg-surface p-4 shadow-card"
-      >
-        <div className="grid grid-cols-[minmax(220px,1.35fr)_repeat(3,minmax(0,1fr))] gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
-          <Field label="Tìm kiếm" error={fieldErrors.q}>
-            {(props) => (
-              <Input
-                {...props}
-                type="search"
-                maxLength={100}
-                value={filters.query}
-                onChange={(event) => changeFilter('query', event.target.value)}
-                placeholder="Tên hoặc nội dung thao tác…"
-              />
-            )}
-          </Field>
-          <Field label="Vai trò" error={fieldErrors.actorRole}>
-            {(props) => (
-              <Select
-                {...props}
-                value={filters.actorRole}
-                onChange={(event) => changeFilter('actorRole', event.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {Object.entries(AUDIT_ROLES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Hành động" error={fieldErrors.action}>
-            {(props) => (
-              <Select
-                {...props}
-                value={filters.action}
-                onChange={(event) => changeFilter('action', event.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {Object.entries(AUDIT_ACTIONS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Đối tượng" error={fieldErrors.entityType}>
-            {(props) => (
-              <Select
-                {...props}
-                value={filters.entityType}
-                onChange={(event) => changeFilter('entityType', event.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {Object.entries(AUDIT_ENTITY_TYPES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-        <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-          <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
-            <IconButton
-              icon="reset"
-              label="Đặt lại bộ lọc nhật ký"
-              tone="view"
-              colored
-              size={36}
-              onClick={resetFilters}
-            />
-            <Button
-              variant="primary"
-              onClick={exportLogs}
-              disabled={loading || csvExporting || !data?.total}
-            >
-              {csvExporting ? (
-                'Đang xuất…'
-              ) : (
-                <>
-                  <Icon name="download" size={16} />
-                  Xuất CSV
-                </>
+    <div
+      className={`px-6 pt-2 pb-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:pb-4 ${stickyRootClassName}`}
+      style={stickyRootStyle}
+    >
+      <ActiveFiltersBadge
+        visible={toolbarHidden}
+        items={activeFilters}
+        onReveal={revealToolbar}
+        onClear={resetFilters}
+      />
+      <div ref={toolbarRef} className={toolbarClassName}>
+        <section
+          aria-label="Bộ lọc nhật ký thao tác"
+          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+        >
+          <div className="grid grid-cols-[minmax(220px,1.35fr)_repeat(3,minmax(0,1fr))] gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
+            <Field label="Tìm kiếm" error={fieldErrors.q}>
+              {(props) => (
+                <Input
+                  {...props}
+                  type="search"
+                  maxLength={100}
+                  value={filters.query}
+                  onChange={(event) => changeFilter('query', event.target.value)}
+                  placeholder="Tên hoặc nội dung thao tác…"
+                />
               )}
-            </Button>
+            </Field>
+            <Field label="Vai trò" error={fieldErrors.actorRole}>
+              {(props) => (
+                <Select
+                  {...props}
+                  value={filters.actorRole}
+                  onChange={(event) => changeFilter('actorRole', event.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {Object.entries(AUDIT_ROLES).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Hành động" error={fieldErrors.action}>
+              {(props) => (
+                <Select
+                  {...props}
+                  value={filters.action}
+                  onChange={(event) => changeFilter('action', event.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {Object.entries(AUDIT_ACTIONS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Đối tượng" error={fieldErrors.entityType}>
+              {(props) => (
+                <Select
+                  {...props}
+                  value={filters.entityType}
+                  onChange={(event) => changeFilter('entityType', event.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {Object.entries(AUDIT_ENTITY_TYPES).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
           </div>
-        </DateRange>
-      </section>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
+            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
+              <ResetFiltersButton
+                label="Đặt lại bộ lọc nhật ký"
+                count={activeFilters.length}
+                onClick={resetFilters}
+              />
+              <Button onClick={exportLogs} disabled={loading || csvExporting || !data?.total}>
+                {csvExporting ? (
+                  'Đang xuất…'
+                ) : (
+                  <>
+                    <Icon name="download" size={16} />
+                    Xuất CSV
+                  </>
+                )}
+              </Button>
+            </div>
+          </DateRange>
+        </section>
 
-      {csvError && (
-        <p
-          className="my-3 rounded-lg border border-danger-soft bg-danger-soft px-3 py-2 text-caption text-danger-ink"
-          role="alert"
-        >
-          Không thể xuất CSV. {csvError}
-        </p>
-      )}
-      {csvNotice && (
-        <p
-          className="my-3 rounded-lg border border-[#acd8c4] bg-[#edf9f2] px-3 py-2 text-caption text-[#287c5e]"
-          role="status"
-        >
-          {csvNotice}
-        </p>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="my-4 flex flex-wrap items-center gap-3 rounded-lg border border-danger-soft bg-danger-soft p-3 text-small text-danger-ink"
-        >
-          <p className="min-w-0 flex-1">
-            Không tải được nhật ký thao tác. {error}{' '}
-            {[fieldErrors.from, fieldErrors.to, fieldErrors.page].filter(Boolean).join(' ')}
+        {csvError && (
+          <p
+            className="my-3 rounded-lg border border-danger-soft bg-danger-soft px-3 py-2 text-caption text-danger-ink"
+            role="alert"
+          >
+            Không thể xuất CSV. {csvError}
           </p>
-          <Button onClick={() => setRetryCount((count) => count + 1)}>Thử lại</Button>
-        </div>
-      )}
-      {data && (
-        <p className="mt-4 mb-2.5 text-small text-ink-subtle" aria-live="polite">
-          Hiển thị {data.total ? (currentPage - 1) * pageSize + 1 : 0}–
-          {Math.min(currentPage * pageSize, data.total)} trong số {data.total} bản ghi
-        </p>
-      )}
+        )}
+        {csvNotice && (
+          <p
+            className="my-3 rounded-lg border border-[#acd8c4] bg-[#edf9f2] px-3 py-2 text-caption text-[#287c5e]"
+            role="status"
+          >
+            {csvNotice}
+          </p>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="my-4 flex flex-wrap items-center gap-3 rounded-lg border border-danger-soft bg-danger-soft p-3 text-small text-danger-ink"
+          >
+            <p className="min-w-0 flex-1">
+              Không tải được nhật ký thao tác. {error}{' '}
+              {[fieldErrors.from, fieldErrors.to, fieldErrors.page].filter(Boolean).join(' ')}
+            </p>
+            <Button onClick={() => setRetryCount((count) => count + 1)}>Thử lại</Button>
+          </div>
+        )}
+        {/* Tổng số và phân trang chung một hàng phía trên bảng */}
+        {data && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-small text-ink-muted" aria-live="polite">
+              Hiển thị {data.total ? (currentPage - 1) * pageSize + 1 : 0}–
+              {Math.min(currentPage * pageSize, data.total)} trong số {data.total} bản ghi
+            </p>
+            <Pagination
+              page={currentPage}
+              total={data.total}
+              pageSize={pageSize}
+              onChange={setPage}
+              noun="bản ghi"
+              showSummary={false}
+              compact
+              scrollToTop
+            />
+          </div>
+        )}
+      </div>
 
       <div className="mt-3" aria-busy={loading}>
         <DataTable
@@ -310,8 +349,6 @@ export default function AuditLog() {
           ariaLabel="Bảng nhật ký thao tác, cuộn ngang để xem thêm"
           minWidth="min-w-[900px]"
           variant="admin"
-          containerClassName="!border-[#b3c7df] !shadow-[0_10px_26px_rgba(34,65,100,0.14)]"
-          headingClassName="!border-b-2 !border-b-[#c5d5e7] !bg-[#edf3fa] !text-[#244d78] !text-small"
           columns={[
             ['Thời gian', 'w-[17%]'],
             ['Người thực hiện', 'w-[17%]'],
@@ -376,18 +413,22 @@ export default function AuditLog() {
             </tr>
           ))}
         </DataTable>
+        {data && data.total > 0 && (
+          <div className="mt-3 flex justify-end">
+            <Pagination
+              page={currentPage}
+              total={data.total}
+              pageSize={pageSize}
+              onChange={setPage}
+              noun="bản ghi"
+              showSummary={false}
+              compact
+              scrollToTop
+              label="Phân trang cuối bảng"
+            />
+          </div>
+        )}
       </div>
-
-      {data && (
-        <Pagination
-          page={currentPage}
-          total={data.total}
-          pageSize={pageSize}
-          onChange={setPage}
-          noun="bản ghi"
-          showSummary={false}
-        />
-      )}
     </div>
   )
 }

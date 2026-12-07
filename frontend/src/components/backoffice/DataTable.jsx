@@ -2,17 +2,9 @@ import { cx } from './classes'
 
 export const cell = 'border-b border-line px-2.5 py-3 align-middle [overflow-wrap:anywhere]'
 
-const variants = {
-  default: {
-    container: 'rounded-xl border-line-strong shadow-card',
-    table: 'table-fixed',
-    heading: 'border-line-strong bg-surface-muted px-2.5 py-3 text-caption text-ink-muted',
-  },
-  admin: {
-    container: 'border-[#b4c6db] shadow-[0_3px_10px_#16233a05]',
-    table: '',
-    heading: 'border-line-strong bg-[#eaf1f9] px-4 py-[17px] text-small text-[#4d6785]',
-  },
+const tableLayouts = {
+  default: 'table-fixed',
+  admin: '',
 }
 
 export default function DataTable({
@@ -21,25 +13,23 @@ export default function DataTable({
   minWidth,
   ariaLabel,
   variant = 'default',
-  containerClassName,
-  headingClassName,
   empty,
   children,
 }) {
-  const styles = variants[variant] || variants.default
-
   return (
     <div
-      className={cx(
-        'overflow-x-auto rounded-xl border bg-surface',
-        styles.container,
-        containerClassName
-      )}
+      className="overflow-x-auto rounded-xl border border-line-strong bg-surface shadow-card lg:overflow-clip"
       tabIndex={ariaLabel ? 0 : undefined}
       role={ariaLabel ? 'region' : undefined}
       aria-label={ariaLabel}
     >
-      <table className={cx('w-full border-collapse text-left', styles.table, minWidth)}>
+      <table
+        className={cx(
+          'w-full border-collapse text-left',
+          tableLayouts[variant] ?? tableLayouts.default,
+          minWidth
+        )}
+      >
         <caption className="sr-only">{caption}</caption>
         <colgroup>
           {columns.map(([label, width]) => (
@@ -53,9 +43,7 @@ export default function DataTable({
                 key={label}
                 scope="col"
                 className={cx(
-                  'border-b font-semibold',
-                  styles.heading,
-                  headingClassName,
+                  'sticky top-(--sticky-offset,0px) z-10 bg-primary-soft transition-[top] duration-200 px-2.5 py-2.5 text-caption font-bold tracking-wide whitespace-nowrap text-tone uppercase shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--color-tone)_30%,transparent)]',
                   headingClass
                 )}
               >

@@ -1,4 +1,6 @@
+import Icon from '../common/Icon'
 import IconButton from './IconButton'
+import { scrollPageToTop } from './stickyToolbar'
 import { cx, focusRing } from './classes'
 
 export default function Pagination({
@@ -8,7 +10,41 @@ export default function Pagination({
   onChange,
   noun = 'mục',
   showSummary = true,
+  // compact: nút nhỏ hơn, trang trước/sau chỉ còn mũi tên
+  compact = false,
+  label = 'Phân trang',
+  // Bộ phân trang dưới bảng: đổi trang thì cuộn lên đầu để thấy dòng đầu tiên
+  scrollToTop = false,
 }) {
+  const go = (target) => {
+    onChange(target)
+    if (scrollToTop) scrollPageToTop()
+  }
+  const arrow = (icon, text, disabled, target) =>
+    compact ? (
+      <button
+        type="button"
+        aria-label={text}
+        title={text}
+        disabled={disabled}
+        onClick={() => go(target)}
+        className={cx(
+          'inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:text-tone disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-ink-muted',
+          focusRing
+        )}
+      >
+        <Icon name={icon} size={16} />
+      </button>
+    ) : (
+      <IconButton
+        icon={icon}
+        label={text}
+        bordered
+        disabled={disabled}
+        onClick={() => go(target)}
+      />
+    )
+
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const first = total ? (page - 1) * pageSize + 1 : 0
   const pageNumbers = new Set([1, pages])
@@ -30,9 +66,9 @@ export default function Pagination({
 
   return (
     <nav
-      aria-label="Phân trang"
+      aria-label={label}
       className={cx(
-        'mt-4 flex flex-wrap items-center gap-4 text-small text-ink-subtle',
+        'flex flex-wrap items-center gap-4 text-small text-ink-subtle',
         showSummary ? 'justify-between' : 'justify-end'
       )}
     >
@@ -41,14 +77,8 @@ export default function Pagination({
           Hiển thị {first}–{Math.min(page * pageSize, total)} trong số {total} {noun}
         </span>
       )}
-      <div className="flex gap-1.5">
-        <IconButton
-          icon="back"
-          label="Trang trước"
-          bordered
-          disabled={page === 1}
-          onClick={() => onChange(page - 1)}
-        />
+      <div className={cx('flex items-center', compact ? 'gap-1' : 'gap-1.5')}>
+        {arrow('back', 'Trang trước', page === 1, page - 1)}
         {pageItems.map((item) =>
           typeof item === 'number' ? (
             <button
@@ -56,12 +86,13 @@ export default function Pagination({
               type="button"
               aria-label={`Trang ${item}`}
               aria-current={page === item ? 'page' : undefined}
-              onClick={() => onChange(item)}
+              onClick={() => go(item)}
               className={cx(
-                'size-8 cursor-pointer rounded-md border text-small font-semibold',
+                'cursor-pointer rounded-md border font-semibold',
+                compact ? 'size-7 text-caption' : 'size-8 text-small',
                 page === item
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-line bg-surface text-ink-muted hover:bg-primary-subtle hover:text-primary',
+                  ? 'border-tone bg-tone text-white'
+                  : 'border-line bg-surface text-ink-muted hover:border-tone/30 hover:bg-tone/6 hover:text-tone',
                 focusRing
               )}
             >
@@ -71,19 +102,16 @@ export default function Pagination({
             <span
               key={item}
               aria-hidden="true"
-              className="inline-flex size-8 items-center justify-center text-small text-ink-muted"
+              className={cx(
+                'inline-flex items-center justify-center text-ink-muted',
+                compact ? 'size-7 text-caption' : 'size-8 text-small'
+              )}
             >
               …
             </span>
           )
         )}
-        <IconButton
-          icon="next"
-          label="Trang sau"
-          bordered
-          disabled={page === pages}
-          onClick={() => onChange(page + 1)}
-        />
+        {arrow('next', 'Trang sau', page === pages, page + 1)}
       </div>
     </nav>
   )

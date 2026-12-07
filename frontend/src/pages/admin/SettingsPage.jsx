@@ -50,7 +50,7 @@ function SettingsCard({ id, icon, title, description, children, tone = 'blue', c
   return (
     <section
       className={cx(
-        'min-w-0 overflow-hidden rounded-[10px] border border-[#8fa7c2] bg-white shadow-[0_4px_14px_#16233a12]',
+        'min-w-0 overflow-hidden rounded-xl border border-[#8fa7c2] bg-white shadow-[0_4px_14px_#16233a12]',
         className
       )}
       aria-labelledby={id}
@@ -62,7 +62,7 @@ function SettingsCard({ id, icon, title, description, children, tone = 'blue', c
         )}
       >
         <span
-          className={cx('grid size-[43px] shrink-0 place-items-center rounded-[9px]', colors.icon)}
+          className={cx('grid size-[43px] shrink-0 place-items-center rounded-lg', colors.icon)}
         >
           <Icon name={icon} size={21} />
         </span>
@@ -134,7 +134,7 @@ function SettingField({
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy || undefined}
             required
-            className="h-full w-full min-w-0 cursor-pointer border-0 bg-transparent px-3 text-small font-semibold text-ink outline-none"
+            className="ui-select h-full w-full min-w-0 cursor-pointer border-0 bg-transparent px-3 text-small font-semibold text-ink outline-none"
           >
             {options.map((option) => (
               <option key={option} value={option}>
@@ -388,13 +388,8 @@ function QuickReplyManager({
                 : 'border-line-strong bg-surface'
             )}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            className="h-10 border-[#c7d9ef] bg-[#eaf3fc] text-primary hover:bg-[#dcecfb] max-sm:w-full"
-            onClick={addReply}
-          >
-            Lưu
+          <Button type="button" icon="plus" className="h-10 max-sm:w-full" onClick={addReply}>
+            Thêm
           </Button>
         </div>
         <p className="text-caption leading-relaxed text-ink-muted">
@@ -856,7 +851,7 @@ function SettingsEditor({ initialSettings, onSaved, registerNavigationGuard, rea
         <SettingsNotice notice={notice} />
 
         <div className="mb-[2px] flex items-center gap-[18px] max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
-          <div className="flex w-fit min-w-0 items-center gap-2.5 rounded-[7px] border border-[#d2dfeb] bg-[#f7fafd] px-3.5 py-[11px] text-caption text-[#71839a]">
+          <div className="flex w-fit min-w-0 items-center gap-2.5 rounded-lg border border-[#d2dfeb] bg-[#f7fafd] px-3.5 py-[11px] text-caption text-[#71839a]">
             <Icon name="history" size={18} />
             <span>
               Cập nhật lần cuối
@@ -1068,7 +1063,7 @@ function SettingsEditor({ initialSettings, onSaved, registerNavigationGuard, rea
                   type="submit"
                   variant="primary"
                   disabled={saveDisabled}
-                  icon="check"
+                  icon="save"
                 >
                   {saving ? 'Đang lưu…' : 'Lưu cấu hình'}
                 </Button>
@@ -1116,8 +1111,8 @@ function SettingsEditor({ initialSettings, onSaved, registerNavigationGuard, rea
                   type="button"
                   onClick={confirmAction}
                 >
-                  <Icon name={confirmation.action === 'save' ? 'check' : 'reset'} size={16} />
-                  {confirmation.action === 'save' ? 'Lưu' : 'Hủy'}
+                  <Icon name={confirmation.action === 'save' ? 'save' : 'reset'} size={16} />
+                  {confirmation.action === 'save' ? 'Lưu' : 'Hủy thay đổi'}
                 </Button>
               </>
             }

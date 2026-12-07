@@ -17,13 +17,18 @@ const coloredTones = {
   danger: 'bg-danger-soft text-danger-ink',
   success: 'bg-success-soft text-success',
 }
-const colorOnlyTones = {
-  neutral: 'text-primary',
-  view: 'text-primary',
-  edit: 'text-warning',
-  warning: 'text-warning',
-  danger: 'text-danger-ink',
-  success: 'text-success',
+// Nút ở cột thao tác của bảng
+const tintedTones = {
+  neutral:
+    'border-primary/15 bg-primary-soft text-primary enabled:hover:border-primary enabled:hover:bg-primary enabled:hover:text-white',
+  view: 'border-primary/15 bg-primary-soft text-primary enabled:hover:border-primary enabled:hover:bg-primary enabled:hover:text-white',
+  edit: 'border-warning/25 bg-warning-soft text-warning-ink enabled:hover:border-warning enabled:hover:bg-warning enabled:hover:text-white',
+  warning:
+    'border-warning/25 bg-warning-soft text-warning-ink enabled:hover:border-warning enabled:hover:bg-warning enabled:hover:text-white',
+  danger:
+    'border-danger/20 bg-danger-soft text-danger-ink enabled:hover:border-danger enabled:hover:bg-danger enabled:hover:text-white',
+  success:
+    'border-success/20 bg-success-soft text-success-ink enabled:hover:border-success enabled:hover:bg-success enabled:hover:text-white',
 }
 
 const sizes = {
@@ -38,7 +43,7 @@ export default function IconButton({
   danger = false,
   tone = 'neutral',
   colored = false,
-  colorOnly = false,
+  tinted = false,
   size = 32,
   bordered = false,
   className,
@@ -53,18 +58,18 @@ export default function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-45',
-        !colored && !colorOnly && 'text-ink-subtle',
+        'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        !colored && !tinted && 'text-ink-subtle',
         sizeClass,
-        colored || colorOnly
-          ? 'border-transparent'
-          : bordered
-            ? 'border-line bg-surface'
-            : 'border-transparent bg-transparent',
-        !colorOnly && tones[resolvedTone],
-        colored && !colorOnly && coloredTones[resolvedTone],
-        colorOnly && colorOnlyTones[resolvedTone],
-        colorOnly && 'hover:opacity-75',
+        tinted
+          ? tintedTones[resolvedTone]
+          : colored
+            ? 'border-transparent'
+            : bordered
+              ? 'border-line bg-surface'
+              : 'border-transparent bg-transparent',
+        !tinted && tones[resolvedTone],
+        colored && !tinted && coloredTones[resolvedTone],
         focusRing,
         className
       )}

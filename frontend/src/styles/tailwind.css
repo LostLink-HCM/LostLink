@@ -95,8 +95,11 @@
   --color-danger-ink: #bd2a49;
   --color-danger-soft: #fdecef;
   --color-success: #078361;
+  /* Bản đậm cho chữ nhỏ trên nền -soft, đạt 4.5:1 như danger-ink */
+  --color-success-ink: #066f53;
   --color-success-soft: #dff7ed;
   --color-warning: #b76a05;
+  --color-warning-ink: #985705;
   --color-warning-soft: #fff4da;
   --color-info: #6051cc;
   --color-info-soft: #eeebff;
@@ -104,8 +107,12 @@
   --color-neutral-soft: #e9edf3;
 
   --color-sidebar: #0b1930;
-  --color-sidebar-ink: #a3b2c8;
-  --color-brand: #2e6db4;
+  /* Màu chủ đạo theo role cho nút chính, phân trang, tiêu đề bảng: cùng họ xanh với nền sidebar
+     nhưng sáng hơn để mảng nhỏ vẫn ra màu xanh, không thành đen.
+     Giá trị ở đây là của moderator, layout gắn data-backoffice-tone để đổi sang admin */
+  --color-tone: #1a3a78;
+  --color-tone-hover: #224a94;
+  --color-sidebar-ink: #dce8f7;
 
   /* Thang cỡ chữ, nhỏ nhất 12px để bảng vẫn dễ đọc */
   --text-caption: 12px;
@@ -151,10 +158,18 @@
   /* Thả tim: tim nảy và chùm chấm bung ra */
   --animate-ll-heart-pop: ll-heart-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
   --animate-ll-heart-burst: ll-heart-burst 0.6s ease-out;
-  --animate-logo-glow: logo-glow 5s ease-in-out infinite;
-  --animate-logo-mag: logo-mag 3s cubic-bezier(0.16, 0.84, 0.28, 1) infinite;
-  --animate-logo-pin: logo-pin 3s cubic-bezier(0.16, 0.84, 0.28, 1) infinite;
-  --animate-logo-snap: logo-snap 3s ease-out infinite;
+  /* Chuỗi danh mục ở banner: sợi len trải sang phải qua các hạt, cùng lúc cuộn len lăn khỏi hạt
+     đầu tiên sang trái, nhả ra đoạn sợi xoắn rồi nằm yên */
+  --animate-ll-thread-draw: ll-thread-draw 1.1s ease-out both;
+  --animate-ll-yarn-unwind: ll-yarn-unwind 1.1s cubic-bezier(0.25, 0.8, 0.4, 1) both;
+  --animate-ll-yarn-roll: ll-yarn-roll 1.1s cubic-bezier(0.25, 0.8, 0.4, 1) both;
+  /* Hai đầu sợi nối tới mèo và cún trải ra tiếp sau, đầu mèo trải từ cuộn len sang trái */
+  --animate-ll-leash: ll-thread-draw 0.8s ease-out 0.9s both;
+  --animate-ll-leash-back: ll-thread-draw-back 0.8s ease-out 0.9s both;
+  --animate-logo-glow: logo-glow 6.5s ease-in-out infinite;
+  --animate-logo-mag: logo-mag 4s cubic-bezier(0.16, 0.84, 0.28, 1) infinite;
+  --animate-logo-pin: logo-pin 4s cubic-bezier(0.16, 0.84, 0.28, 1) infinite;
+  --animate-logo-snap: logo-snap 4s ease-out infinite;
 
   /* Cảnh mèo và cún theo nhịp (scene/story.js), keyframes ở cuối file. arrive (7s) */
   --animate-auth-dog-in: auth-dog-in 7s both;
@@ -199,6 +214,45 @@
   --animate-auth-land: auth-land 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
   --animate-auth-drift: auth-drift 120s linear infinite;
 
+  @keyframes ll-thread-draw {
+    from {
+      clip-path: inset(-4px 100% -4px 0);
+    }
+    to {
+      clip-path: inset(-4px 0 -4px 0);
+    }
+  }
+  @keyframes ll-thread-draw-back {
+    from {
+      clip-path: inset(-4px 0 -4px 100%);
+    }
+    to {
+      clip-path: inset(-4px 0 -4px 0);
+    }
+  }
+  /* Đoạn sợi xoắn có pathLength 1 và dasharray 1 1: offset -1 là ẩn hết, về 0 thì hiện dần từ
+     đầu dính hạt về phía cuộn len */
+  @keyframes ll-yarn-unwind {
+    from {
+      stroke-dashoffset: -1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  /* Đơn vị theo toạ độ hình cuộn len (viewBox 120 x 80): xuất phát từ tâm hạt đầu tiên */
+  @keyframes ll-yarn-roll {
+    from {
+      opacity: 0;
+      transform: translate(96px, -46px) rotate(540deg);
+    }
+    15% {
+      opacity: 1;
+    }
+    to {
+      transform: none;
+    }
+  }
   @keyframes ll-twinkle {
     0%,
     100% {
@@ -472,6 +526,123 @@
   --color-primary-faint: #f5f8ff;
   --color-primary-muted: #8aa8ee;
   --color-focus: #3b82f6;
+}
+
+/* Admin xanh gần đen, moderator navy */
+[data-backoffice-tone='admin'] {
+  --color-tone: #13285a;
+  --color-tone-hover: #1d3874;
+}
+
+/* Sidebar khu quản trị đậm để nổi trên nền trang sáng: admin xanh gần đen, moderator navy */
+.backoffice-sidebar {
+  /* Viền focus xanh nhạt bị chìm trên nền xanh nên đổi sang trắng */
+  --color-focus: #ffffff;
+  background: #0b1f45;
+  /* Bóng đổ sang vùng nội dung và đường sáng mảnh ở mép phải để tách sidebar khỏi nền trang */
+  box-shadow:
+    6px 0 24px -10px rgb(11 25 48 / 0.55),
+    inset -1px 0 0 rgb(255 255 255 / 0.14);
+}
+
+[data-backoffice-tone='admin'] .backoffice-sidebar {
+  background: #060c1a;
+}
+
+/* Danh sách sổ xuống của ô chọn (.ui-select) cùng kiểu với giao diện: bo góc, bóng đổ, lựa chọn
+   thẳng lề (không ăn theo lề trái của ô), rê vào nền navy nhạt, lựa chọn đang chọn có dấu ✓.
+   Chỉ trình duyệt hỗ trợ ô chọn tùy biến (Chrome, Edge) mới áp dụng, nơi khác giữ danh sách gốc.
+   .ui-select-own-icon: ô đã có mũi tên riêng (Icon ngay sau ô) nên ẩn mũi tên mặc định */
+@supports (appearance: base-select) {
+  .ui-select,
+  .ui-select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* Ô chọn tùy biến không tự canh giữa chữ theo chiều dọc như ô gốc */
+  .ui-select {
+    display: flex;
+    align-items: center;
+  }
+
+  .ui-select::picker(select) {
+    margin-block: 6px;
+    padding: 0.3rem;
+    min-inline-size: anchor-size(self-inline);
+    max-block-size: 18rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    box-shadow:
+      0 14px 32px -12px rgb(11 25 48 / 0.35),
+      0 2px 6px -2px rgb(11 25 48 / 0.12);
+    transition:
+      opacity 120ms ease,
+      translate 120ms ease,
+      overlay 120ms allow-discrete,
+      display 120ms allow-discrete;
+  }
+
+  .ui-select:not(:open)::picker(select) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+
+  @starting-style {
+    .ui-select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  .ui-select option {
+    gap: 0.75rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.5rem;
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-secondary);
+    cursor: pointer;
+  }
+
+  .ui-select option:hover,
+  .ui-select option:focus-visible {
+    outline: none;
+    background: color-mix(in srgb, var(--color-tone) 8%, transparent);
+    color: var(--color-tone);
+  }
+
+  .ui-select option:checked {
+    font-weight: 700;
+    color: var(--color-tone);
+  }
+
+  .ui-select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--color-tone);
+  }
+
+  .ui-select::picker-icon {
+    color: var(--color-ink-muted);
+    transition: rotate 150ms ease;
+  }
+
+  .ui-select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .ui-select-own-icon::picker-icon {
+    display: none;
+  }
+
+  .ui-select-own-icon ~ svg {
+    transition: rotate 150ms ease;
+  }
+
+  .ui-select-own-icon:open ~ svg {
+    rotate: -90deg;
+  }
 }
 
 /* Nhịp arrive (7s). --run: quãng đường tới mép phải màn hình, AuthScene tính */
