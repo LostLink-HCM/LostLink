@@ -179,3 +179,147 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
     })
   }
 })
+
+test.describe('U07 - Ghép cặp và xác minh', () => {
+  const date = new Date().toISOString()
+  const card = (id, title, type) => ({
+    id,
+    slug: `${type}-${id}`,
+    type,
+    status: 'searching',
+    title,
+    category: { name: 'Ví & tiền', slug: 'vi-tien' },
+    area: 'Quận 1',
+    placeName: 'Chợ Bến Thành',
+    timeFrom: date,
+    createdAt: date,
+    author: { username: type === 'lost' ? 'owner' : 'finder' },
+    traits: [{ name: 'Màu sắc', value: 'Nâu' }],
+  })
+  const found = card('found-1', 'Ví da được nhặt', 'found')
+  const mine = card('lost-1', 'Ví da của tôi', 'lost')
+  const evidence = [
+    { key: 'category', w: 0.9, detail: { name: 'Ví & tiền' } },
+    { key: 'time', w: 0.7, detail: { gapDays: 0 } },
+    { key: 'location', w: 0.5, detail: { within: 500 } },
+    { key: 'attribute', w: 0.3, detail: { name: 'Màu sắc', value: 'Nâu' } },
+  ]
+
+  async function signIn(page, api) {
+    const account = await createAccount(api)
+    await page.goto('/login')
+    await loginThroughUi(page, account)
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'))
+  }
+
+  test('xem manh mối, từ chối một gợi ý và xác nhận gợi ý khác để xác minh', async ({
+    page,
+    api,
+  }) => {
+    await signIn(page, api)
+    const rejected = []
+    await page.route('**/api/matches', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            groups: [
+              {
+                post: mine,
+                items: [
+                  {
+                    id: 'match-no',
+                    post: card('found-2', 'Ví khác', 'found'),
+                    strong: false,
+                    score: 0.52,
+                    createdAt: date,
+                    evidence,
+                  },
+                  {
+                    id: 'match-yes',
+                    post: found,
+                    strong: true,
+                    score: 0.91,
+                    createdAt: date,
+                    evidence,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      })
+    )
+    await page.route('**/api/matches/match-no/reject', (route) => {
+      rejected.push(route.request().method())
+      return route.fulfill({ json: { data: { id: 'match-no' } } })
+    })
+    await page.route('**/api/matches/match-yes/confirm', (route) =>
+      route.fulfill({ json: { data: { state: 'confirmed', post: found } } })
+    )
+    await page.route('**/api/posts/found-1/claim', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            step: 'verify',
+            post: { ...found, author: 'finder', category: 'Ví & tiền' },
+            question: {
+              text: 'Trong ví có gì?',
+              options: [
+                { id: 'correct', text: 'Thẻ sinh viên' },
+                { id: 'wrong', text: 'Chìa khóa' },
+              ],
+            },
+          },
+        },
+      })
+    )
+    await page.goto('/matches')
+    await expect(page.getByRole('heading', { name: 'Có thể đây là đồ của bạn?' })).toBeVisible()
+    const other = page.getByRole('article', { name: 'Ví khác' })
+    await other.getByRole('button', { name: 'Không phải' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Manh mối sẽ được làm mờ')
+    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận không phải' }).click()
+    await expect(other).toContainText('Bạn đã xác nhận không phải')
+    expect(rejected).toEqual(['POST'])
+    const matched = page.getByRole('article', { name: 'Ví da được nhặt' })
+    await matched.getByRole('button', { name: 'Đúng là đồ của tôi' }).click()
+    await expect(page).toHaveURL(/\/posts\/found-1\/verify$/)
+    await expect(page.getByText('Trong ví có gì?')).toBeVisible()
+    await page.getByLabel('Thẻ sinh viên').check()
+    await page.route('**/api/posts/found-1/claim/answer', (route) =>
+      route.fulfill({ json: { data: { correct: true, conversationId: 'chat-1' } } })
+    )
+    await page.getByRole('button', { name: 'Gửi câu trả lời' }).click()
+    await expect(page.getByText('Chính xác rồi')).toBeVisible()
+  })
+
+  test('xác minh sai hiển thị kết quả và không cho trả lời lại', async ({ page, api }) => {
+    await signIn(page, api)
+    await page.route('**/api/posts/found-1/claim', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            step: 'verify',
+            post: { ...found, author: 'finder', category: 'Ví & tiền' },
+            question: {
+              text: 'Màu gì?',
+              options: [
+                { id: 'wrong', text: 'Đỏ' },
+                { id: 'right', text: 'Nâu' },
+              ],
+            },
+          },
+        },
+      })
+    )
+    await page.route('**/api/posts/found-1/claim/answer', (route) =>
+      route.fulfill({ json: { data: { correct: false } } })
+    )
+    await page.goto('/posts/found-1/verify')
+    await expect(page.getByText('Màu gì?')).toBeVisible()
+    await page.getByLabel('Đỏ').check()
+    await page.getByRole('button', { name: 'Gửi câu trả lời' }).click()
+    await expect(page.getByText('Xác minh không thành công').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Gửi câu trả lời' })).toHaveCount(0)
+  })
+})

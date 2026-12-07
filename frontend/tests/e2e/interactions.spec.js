@@ -183,3 +183,78 @@ test.describe('UC47 - Trung tâm thông báo', () => {
     await expect(page.getByText('2 thông báo · 0 chưa đọc')).toBeVisible()
   })
 })
+
+test.describe('U09 - Thiết lập thông báo và cảnh báo khu vực', () => {
+  async function signIn(page, api) {
+    const account = await createAccount(api)
+    const token = await tokenOf(api, account)
+    await page.goto('/login')
+    await loginThroughUi(page, account)
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'))
+    return token
+  }
+
+  test('thay đổi kênh và loại thông báo được lưu ngay', async ({ page, api }) => {
+    const token = await signIn(page, api)
+    await page.goto('/settings/notifications')
+    const email = page.getByRole('switch', { name: 'Nhận email' })
+    await expect(email).toHaveAttribute('aria-checked', 'true')
+    const emailSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/notifications/settings') &&
+        response.request().method() === 'PATCH'
+    )
+    await email.click()
+    expect((await emailSaved).status()).toBe(200)
+    await expect(email).toHaveAttribute('aria-checked', 'false')
+    const post = page.getByRole('switch', { name: 'Bài đăng' })
+    const groupSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/notifications/settings') &&
+        response.request().method() === 'PATCH'
+    )
+    await post.click()
+    expect((await groupSaved).status()).toBe(200)
+    await expect(post).toHaveAttribute('aria-checked', 'false')
+    const saved = await api.get('notifications/settings', { headers: bearer(token) })
+    expect((await saved.json()).data).toMatchObject({
+      email: false,
+      groups: { post: false, trade: true },
+    })
+    await page.reload()
+    await expect(email).toHaveAttribute('aria-checked', 'false')
+    await expect(post).toHaveAttribute('aria-checked', 'false')
+  })
+
+  test('thêm, tắt và xóa khu vực theo dõi qua giao diện', async ({ page, api }) => {
+    const token = await signIn(page, api)
+    await page.goto('/settings/areas')
+    await expect(page.getByText('Bạn chưa theo dõi khu vực nào.')).toBeVisible()
+    await page.getByRole('button', { name: 'Thêm khu vực' }).click()
+    await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
+    await expect(page.getByRole('alert')).toContainText('Vui lòng chọn vị trí trên bản đồ.')
+    await page.getByRole('button', { name: 'Chợ Bến Thành' }).click()
+    await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
+    const area = page.getByRole('switch', { name: /Chợ Bến Thành/ })
+    await expect(area).toHaveAttribute('aria-checked', 'true')
+    let saved = await api.get('users/me/areas', { headers: bearer(token) })
+    expect((await saved.json()).data.items).toHaveLength(1)
+    await area.click()
+    const areaSaved = page.waitForResponse(
+      (response) =>
+        /\/api\/users\/me\/areas\/[^/]+$/.test(response.url()) &&
+        response.request().method() === 'PATCH'
+    )
+    await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
+    expect((await areaSaved).status()).toBe(200)
+    await expect(area).toHaveAttribute('aria-checked', 'false')
+    saved = await api.get('users/me/areas', { headers: bearer(token) })
+    expect((await saved.json()).data.items[0].active).toBe(false)
+    await page.getByRole('button', { name: 'Xóa khu vực Chợ Bến Thành' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Chợ Bến Thành')
+    await page.getByRole('dialog').getByRole('button', { name: 'Xóa khu vực' }).click()
+    await expect(page.getByText('Bạn chưa theo dõi khu vực nào.')).toBeVisible()
+    saved = await api.get('users/me/areas', { headers: bearer(token) })
+    expect((await saved.json()).data.items).toHaveLength(0)
+  })
+})

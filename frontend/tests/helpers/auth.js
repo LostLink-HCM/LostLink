@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
 import { test as base, expect } from '@playwright/test'
 import { API_PORT, MAILBOX_PORT } from '../setup/ports.js'
 
@@ -23,7 +24,48 @@ export const test = base.extend({
     await context.addInitScript(() =>
       localStorage.setItem('ll-feedback-hidden-at', String(Date.now()))
     )
+    if (process.env.FRONTEND_COMBINED_COVERAGE === '1') {
+      await context.addInitScript(() => {
+        const key = '__frontend_coverage_lines__'
+        window.__frontendCoverageLines__ = () => {
+          const result = {}
+          for (const [file, coverage] of Object.entries(window.__coverage__ || {})) {
+            const lines = {}
+            for (const [id, count] of Object.entries(coverage.s || {})) {
+              const line = coverage.statementMap[id]?.start?.line
+              if (line) lines[line] = Math.max(lines[line] || 0, count)
+            }
+            result[file] = lines
+          }
+          return result
+        }
+        window.addEventListener('pagehide', () => {
+          try {
+            const saved = JSON.parse(localStorage.getItem(key) || '{}')
+            for (const [file, lines] of Object.entries(window.__frontendCoverageLines__())) {
+              const previous = saved[file] || {}
+              for (const [line, count] of Object.entries(lines)) {
+                previous[line] = Math.max(previous[line] || 0, count)
+              }
+              saved[file] = previous
+            }
+            localStorage.setItem(key, JSON.stringify(saved))
+          } catch {
+            // Browser storage can be unavailable on a page outside the app origin.
+          }
+        })
+      })
+    }
     await provide(context)
+  },
+  page: async ({ page }, provide, testInfo) => {
+    await provide(page)
+    if (process.env.FRONTEND_COMBINED_COVERAGE !== '1' || page.isClosed()) return
+    const coverage = await page.evaluate(() => ({
+      beforeNavigation: JSON.parse(localStorage.getItem('__frontend_coverage_lines__') || '{}'),
+      currentPage: window.__frontendCoverageLines__?.() || {},
+    }))
+    await writeFile(testInfo.outputPath('coverage-lines.json'), JSON.stringify(coverage))
   },
   // Gọi thẳng API để chuẩn bị dữ liệu nhanh, không phải đi qua giao diện
   api: async ({ playwright }, provide, testInfo) => {
