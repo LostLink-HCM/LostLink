@@ -3,6 +3,7 @@
 // Chạy một lần sau khi đổi index: npm run db:sync-indexes
 const { connectDatabase, disconnectDatabase } = require('../config/database')
 const models = require('../models')
+const { logError } = require('../utils/safeErrorLog')
 
 async function run() {
   await connectDatabase()
@@ -14,7 +15,7 @@ async function run() {
 
 run()
   .catch((err) => {
-    console.error('Sync indexes failed:', err)
+    logError('sync-indexes', err)
     process.exitCode = 1
   })
   .finally(() => disconnectDatabase())

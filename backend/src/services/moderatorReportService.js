@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { AuditLog, Post, Report, SystemConfig, User } = require('../models')
 const { DEFAULT_SETTINGS } = require('../config/systemSettings')
 const ApiError = require('../utils/ApiError')
@@ -670,7 +671,7 @@ const resolveReport = async (id, moderator, action, reason = '') => {
         text: 'Báo cáo của bạn đã được Moderator xử lý.',
       })
     } catch (error) {
-      console.error('Không lưu được thông báo xử lý báo cáo', error)
+      logError('report-resolution-notification', error)
     }
     return {
       id: String(updatedReport._id),

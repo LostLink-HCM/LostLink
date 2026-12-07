@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { Category, Post, User, UserFollow } = require('../models')
 const ApiError = require('../utils/ApiError')
 const { notifyAreaSubscribers } = require('./areaService')
@@ -135,7 +136,7 @@ const getPendingPostDetails = async (id) => {
 const afterApproved = async (postId) => {
   const results = await Promise.allSettled([runMatching(postId), notifyAreaSubscribers(postId)])
   for (const result of results) {
-    if (result.status === 'rejected') console.error('Lỗi sau khi duyệt bài', result.reason)
+    if (result.status === 'rejected') logError('post-approval-followup', result.reason)
   }
 }
 

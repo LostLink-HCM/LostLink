@@ -6,6 +6,7 @@ const app = require('./src/app')
 const { connectDatabase, disconnectDatabase } = require('./src/config/database')
 const { attachSocket, closeSocket } = require('./src/socket')
 const { startJobs, stopJobs } = require('./src/jobs')
+const { logError } = require('./src/utils/safeErrorLog')
 
 async function start() {
   await connectDatabase()
@@ -31,7 +32,7 @@ async function start() {
 }
 
 start().catch(async (err) => {
-  console.error('Failed to start server:', err)
+  logError('server-startup', err)
   // Chờ Sentry gửi lỗi xong rồi mới thoát
   Sentry.captureException(err)
   await Sentry.flush(2000)

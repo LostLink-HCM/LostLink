@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { Claim, User } = require('../models')
 const env = require('../config/env')
 const emailService = require('./emailService')
@@ -75,7 +76,7 @@ const remindInactiveOwners = async (now = new Date()) => {
           reminderHours: hours,
         })
       } catch (error) {
-        console.error('Không gửi được email nhắc liên hệ', error)
+        logError('contact-reminder-email', error)
       }
     }
     reminded += 1

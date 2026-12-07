@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const {
   Claim,
   Conversation,
@@ -160,7 +161,7 @@ const remindOwnerAfterContact = async (post, claimant) => {
       body: `Có người đã trả lời đúng câu hỏi xác minh cho bài "${post.title}". Bạn đã không hoạt động trong ít nhất ${hours} giờ; hãy mở Tin nhắn để liên hệ.`,
     })
   } catch (error) {
-    console.error('Không gửi được thông báo nhắc liên hệ', error)
+    logError('claim-contact-notification', error)
   }
 
   if (!owner.emailOptIn || !owner.email) return
@@ -171,7 +172,7 @@ const remindOwnerAfterContact = async (post, claimant) => {
       messagesUrl: `${env.clientUrl}/messages`,
     })
   } catch (error) {
-    console.error('Không gửi được email nhắc liên hệ', error)
+    logError('claim-contact-email', error)
   }
 }
 
