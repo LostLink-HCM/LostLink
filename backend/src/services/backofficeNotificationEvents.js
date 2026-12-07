@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { Notification, Post, Report, User } = require('../models')
 const { TYPES_BY_ROLE } = require('../config/backofficeNotifications')
 const { emitToUsers } = require('../socket')
@@ -13,8 +14,7 @@ const previewOf = (value) => {
   return text.length > PREVIEW_MAX ? `${text.slice(0, PREVIEW_MAX).trimEnd()}…` : text
 }
 
-const logFailure = (event, error) =>
-  console.error(`Không tạo được thông báo backoffice (${event})`, error)
+const logFailure = (_event, error) => logError('backoffice-notification', error)
 
 const activeUsers = (role) =>
   User.find({ role, status: 'active', deleteRequestedAt: null }).select('_id role').lean()

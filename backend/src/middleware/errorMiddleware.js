@@ -1,5 +1,6 @@
 const Sentry = require('@sentry/node')
 const ApiError = require('../utils/ApiError')
+const { logError } = require('../utils/safeErrorLog')
 const env = require('../config/env')
 
 function notFound(req, res, next) {
@@ -26,7 +27,7 @@ function errorHandler(err, req, res, _next) {
 
   // Chỉ báo lỗi server lên Sentry, lỗi 4xx là lỗi của người dùng
   if (statusCode >= 500) {
-    console.error(err)
+    logError('api-request', err)
     Sentry.captureException(err)
   }
 

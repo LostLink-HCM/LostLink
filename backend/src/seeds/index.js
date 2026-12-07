@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 const env = require('../config/env')
 const { connectDatabase, disconnectDatabase } = require('../config/database')
+const { logError } = require('../utils/safeErrorLog')
 const { User } = require('../models')
 const { seedAuditLogs } = require('./auditLogSeed')
 const { seedAdminDashboard } = require('./adminDashboardSeed')
@@ -250,7 +251,7 @@ async function run() {
 
 run()
   .catch((err) => {
-    console.error('Seeding failed:', err.message)
+    logError('seeding', err)
     process.exitCode = 1
   })
   .finally(() => disconnectDatabase())

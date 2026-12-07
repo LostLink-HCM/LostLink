@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const {
   AttributeValue,
   Category,
@@ -629,7 +630,7 @@ const createPost = async (input, owner, files = []) => {
   try {
     await PostDraft.deleteOne({ user: owner._id })
   } catch (error) {
-    console.error('Không xoá được bản nháp sau khi đăng bài', error)
+    logError('post-draft-delete', error)
   }
 
   await notifyPendingPost(post._id)

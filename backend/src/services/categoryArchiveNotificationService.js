@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { Post, User } = require('../models')
 const { categoryArchiveMessage } = require('../utils/categoryArchiveNotice')
 const notificationService = require('./notificationService')
@@ -50,7 +51,7 @@ const notifyCategoryArchived = async (category) => {
   const results = await Promise.allSettled(tasks)
   for (const result of results) {
     if (result.status === 'rejected') {
-      console.error('Không gửi được thông báo danh mục ngừng sử dụng', result.reason)
+      logError('category-archive-notification', result.reason)
     }
   }
 }

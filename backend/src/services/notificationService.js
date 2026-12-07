@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { Notification, Post, User } = require('../models')
 const socket = require('../socket')
 const ApiError = require('../utils/ApiError')
@@ -169,7 +170,7 @@ const notify = async (
       new Map(settings.map((user) => [String(user._id), user.pushOptIn !== false]))
     )
   } catch (error) {
-    console.error('Không đẩy được thông báo qua socket', error)
+    logError('socket-notification', error)
   }
 }
 

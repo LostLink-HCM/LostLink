@@ -15,7 +15,11 @@ app.use(helmet())
 app.use(cors({ origin: env.clientUrl, credentials: true }))
 app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
-if (env.nodeEnv !== 'test') app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'))
+// Chỉ ghi mẫu route, không ghi URL thật vì query string có thể chứa token.
+morgan.token('route', (req) => (typeof req.route?.path === 'string' ? req.route.path : '-'))
+if (env.nodeEnv !== 'test') {
+  app.use(morgan(':remote-addr :method :route :status :response-time ms'))
+}
 
 app.use('/api', apiLimiter, routes)
 

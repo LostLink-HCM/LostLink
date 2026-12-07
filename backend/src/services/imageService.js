@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const cloudinary = require('../config/cloudinary')
 const ApiError = require('../utils/ApiError')
 
@@ -25,7 +26,7 @@ const deleteImages = async (publicIds) => {
   )
   results
     .filter((result) => result.status === 'rejected')
-    .forEach((result) => console.error('Không xoá được ảnh trên Cloudinary', result.reason))
+    .forEach((result) => logError('cloudinary-delete', result.reason))
 }
 
 const uploadFailed = (message, cause) => {

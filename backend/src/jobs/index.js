@@ -4,6 +4,7 @@ const contactReminderService = require('../services/contactReminderService')
 const reportOverdueService = require('../services/reportOverdueService')
 const tradeReminderService = require('../services/tradeReminderService')
 const { onFrequencyInputsChanged, offFrequencyInputsChanged } = require('../utils/frequencyEvents')
+const { logError } = require('../utils/safeErrorLog')
 const PURGE_INTERVAL_MS = 15 * 60 * 1000
 const TRADE_REMINDER_INTERVAL_MS = 60 * 60 * 1000
 const REPORT_OVERDUE_INTERVAL_MS = 60 * 60 * 1000
@@ -32,7 +33,7 @@ const purgeAccounts = async () => {
     const purged = await accountService.purgeDueAccounts()
     if (purged) console.log(`Purged ${purged} deleted account(s)`)
   } catch (err) {
-    console.error('Account purge failed:', err)
+    logError('account-purge', err)
   } finally {
     running = false
   }
@@ -45,7 +46,7 @@ const remindOpenTrades = async () => {
     const reminded = await tradeReminderService.remindOpenTrades()
     if (reminded) console.log(`Sent reminders for ${reminded} open conversation(s)`)
   } catch (err) {
-    console.error('Trade reminder failed:', err)
+    logError('trade-reminder', err)
   } finally {
     reminderRunning = false
   }
@@ -59,7 +60,7 @@ const remindOverdueReports = async () => {
     if (notifiedGroups)
       console.log(`Synced overdue report notifications for ${notifiedGroups} target(s)`)
   } catch (err) {
-    console.error('Overdue report notification failed:', err)
+    logError('overdue-report-reminder', err)
   } finally {
     reportOverdueRunning = false
   }
@@ -72,7 +73,7 @@ const remindInactiveContactOwners = async () => {
     const reminded = await contactReminderService.remindInactiveOwners()
     if (reminded) console.log(`Sent delayed contact reminders for ${reminded} claim(s)`)
   } catch (err) {
-    console.error('Delayed contact reminder failed:', err)
+    logError('delayed-contact-reminder', err)
   } finally {
     contactReminderRunning = false
   }
@@ -93,7 +94,7 @@ const recalculateCategoryFrequencies = async () => {
       )
     }
   } catch (err) {
-    console.error('Category rarity recalculation failed:', err)
+    logError('category-frequency-recalculation', err)
   } finally {
     frequencyRunning = false
     if (frequencyRequestedWhileRunning && jobsStarted) {

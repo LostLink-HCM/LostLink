@@ -6,10 +6,8 @@ function scrubRequest(event) {
     delete event.request.data
     delete event.request.cookies
     delete event.request.query_string
-    if (event.request.headers) {
-      delete event.request.headers.authorization
-      delete event.request.headers.cookie
-    }
+    delete event.request.url
+    delete event.request.headers
   }
   return event
 }

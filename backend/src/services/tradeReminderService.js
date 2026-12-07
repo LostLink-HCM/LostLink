@@ -1,3 +1,4 @@
+const { logError } = require('../utils/safeErrorLog')
 const { Conversation, SystemConfig } = require('../models')
 const env = require('../config/env')
 const { DEFAULT_SETTINGS } = require('../config/systemSettings')
@@ -20,7 +21,7 @@ const emailParticipants = async (users, post, days) => {
       .map((user) =>
         emailService
           .sendTradeReminder({ to: user.email, postTitle: post.title, days, messagesUrl })
-          .catch((error) => console.error('Không gửi được email nhắc trao trả', error))
+          .catch((error) => logError('trade-reminder-email', error))
       )
   )
 }
