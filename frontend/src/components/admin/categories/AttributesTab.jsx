@@ -51,9 +51,12 @@ function ValueSummary({ values }) {
           <span className="min-w-0 truncate text-ink-secondary" title={attributeValue.value}>
             {attributeValue.value}
           </span>
-          <span className="shrink-0 text-caption text-ink-muted tabular-nums">
-            u ={' '}
-            {attributeValue.frequency == null ? '—' : formatPercent(attributeValue.frequency, 2)}
+          {/* Ô rộng cố định: "u =" canh trái, số canh phải, nên cả cột thẳng hàng ở hai đầu */}
+          <span className="flex w-21 shrink-0 justify-between gap-1 text-caption text-ink-muted tabular-nums">
+            <span>u =</span>
+            <span>
+              {attributeValue.frequency == null ? '—' : formatPercent(attributeValue.frequency, 2)}
+            </span>
           </span>
         </li>
       ))}
@@ -242,7 +245,7 @@ function AttributeForm({
             type="submit"
             form="admin-attribute-form"
             variant="primary"
-            icon="check"
+            icon="save"
             disabled={saving || hasAliasDuplicates || hasDuplicateAttributeValues}
           >
             {saving ? 'Đang lưu…' : 'Lưu thuộc tính'}
@@ -306,7 +309,7 @@ function AttributeForm({
               />
             ) : (
               <select
-                className={cx(inputClass, 'cursor-pointer')}
+                className={cx(inputClass, 'ui-select cursor-pointer')}
                 value={form.mProb}
                 onChange={(event) => change('mProb', Number(event.target.value))}
               >
@@ -325,7 +328,7 @@ function AttributeForm({
           <label className="flex cursor-pointer items-center gap-2.5 self-start pt-8 text-small font-semibold text-ink-secondary max-sm:pt-0">
             <input
               type="checkbox"
-              className="size-4 accent-primary"
+              className="size-4 accent-tone"
               checked={form.isRequired}
               onChange={(event) => change('isRequired', event.target.checked)}
             />
@@ -353,7 +356,7 @@ function AttributeForm({
         )}
 
         {editing && (
-          <div className="rounded-lg border border-[#d5e0ec] bg-[#edf3fa] px-3.5 py-3 text-small">
+          <div className="rounded-lg border border-tone/12 bg-tone/4 px-3.5 py-3 text-small">
             {value.mRecommendation ? (
               <>
                 <p className="m-0 font-semibold text-ink-secondary">
@@ -395,10 +398,7 @@ function AttributeForm({
             <IconButton label="Thêm giá trị" icon="plus" bordered onClick={addValue} />
           </div>
           {form.values.map((attributeValue, index) => (
-            <article
-              key={attributeValue.id}
-              className="rounded-[10px] border border-[#8fa7c2] bg-white p-4 shadow-[0_4px_14px_#16233a12]"
-            >
+            <article key={attributeValue.id} className="rounded-xl border border-line bg-white p-4">
               <div className="flex items-start gap-2">
                 <div className={cx(labelClass, 'min-w-0 flex-1')}>
                   <label htmlFor={`attribute-value-input-${index}`} className="flex flex-col gap-2">
@@ -420,8 +420,7 @@ function AttributeForm({
                         inputClass,
                         attributeValueErrors[index]
                           ? 'border-danger/35 focus:border-danger/50 focus:ring-danger/10'
-                          : highlightedValueIndex === index &&
-                              'border-[#3976bd] ring-2 ring-[#3976bd]/20'
+                          : highlightedValueIndex === index && 'border-tone ring-2 ring-tone/15'
                       )}
                       value={attributeValue.value}
                       aria-invalid={attributeValueErrors[index] ? true : undefined}
@@ -475,7 +474,7 @@ function AttributeDetailDialog({ attribute, onClose, onEdit }) {
       footer={
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Đóng</Button>
-          <Button variant="primary" onClick={onEdit}>
+          <Button variant="primary" icon="edit" onClick={onEdit}>
             Sửa thuộc tính
           </Button>
         </div>
@@ -488,7 +487,7 @@ function AttributeDetailDialog({ attribute, onClose, onEdit }) {
             ['Độ tin cậy', `m = ${formatNumber(attribute.mProb, 4)}`],
             ['Bắt buộc khi đăng', attribute.isRequired ? 'Có' : 'Không'],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-[#d5e0ec] bg-[#edf3fa] p-3">
+            <div key={label} className="rounded-lg border border-tone/12 bg-tone/4 p-3">
               <dt className="text-caption text-ink-muted">{label}</dt>
               <dd className="m-0 mt-1 text-body font-semibold text-ink-secondary">{value}</dd>
             </div>
@@ -498,7 +497,7 @@ function AttributeDetailDialog({ attribute, onClose, onEdit }) {
         <div className="overflow-x-auto rounded-xl border border-line-soft">
           <table className="w-full min-w-[460px] border-collapse text-left text-small">
             <thead>
-              <tr className="bg-[#edf3fa] text-caption text-[#526a83]">
+              <tr className="bg-tone/4 text-caption text-ink-muted">
                 <th className="px-3 py-2.5 font-bold">Giá trị</th>
                 <th className="px-3 py-2.5 font-bold">Alias</th>
                 <th className="px-3 py-2.5 text-right font-bold">Độ hiếm u</th>
@@ -669,12 +668,12 @@ export default function AttributesTab({
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className="border-b-2 border-[#c5d5e7] bg-[#edf3fa] px-3.5 py-3 text-small font-semibold whitespace-nowrap text-[#244d78]"
+                      className="border-b-2 border-tone/20 bg-tone/4 px-3.5 py-3 text-small font-semibold whitespace-nowrap text-tone"
                     >
                       {heading}
                     </th>
                   ))}
-                  <th className="w-28 border-b-2 border-[#c5d5e7] bg-[#edf3fa] px-1 py-3">
+                  <th className="w-28 border-b-2 border-tone/20 bg-tone/4 px-1 py-3">
                     <span className="sr-only">Thao tác</span>
                   </th>
                 </tr>
@@ -683,10 +682,10 @@ export default function AttributesTab({
                 {category.attributes.map((attribute) => (
                   <tr
                     key={attribute.id}
-                    className="border-b border-line-subtle transition-colors last:border-b-0 hover:bg-[#f7fafd]"
+                    className="border-b border-line-subtle transition-colors last:border-b-0 hover:bg-tone/3"
                   >
                     <td className="w-[17%] px-3.5 py-3.5 align-top">
-                      <strong className="block break-words text-body font-semibold text-primary">
+                      <strong className="block break-words text-body font-semibold text-tone">
                         {attribute.name}
                       </strong>
                     </td>
@@ -703,19 +702,19 @@ export default function AttributesTab({
                       {attribute.isRequired ? 'Có' : 'Không'}
                     </td>
                     <td className="px-1 py-3 align-top">
-                      <div className="flex justify-end gap-0.5">
+                      <div className="flex justify-end gap-1.5">
                         <IconButton
                           label={`Xem ${attribute.name}`}
                           icon="eye"
                           tone="view"
-                          colorOnly
+                          tinted
                           onClick={() => setModal({ kind: 'detail', attribute })}
                         />
                         <IconButton
                           label={`Sửa ${attribute.name}`}
                           icon="edit"
                           tone="edit"
-                          colorOnly
+                          tinted
                           onClick={() =>
                             setModal({ kind: 'form', value: attribute, editing: true })
                           }
@@ -724,7 +723,7 @@ export default function AttributesTab({
                           label={`Xóa ${attribute.name}`}
                           icon="close"
                           tone="danger"
-                          colorOnly
+                          tinted
                           onClick={() => setModal({ kind: 'delete', attribute })}
                         />
                       </div>

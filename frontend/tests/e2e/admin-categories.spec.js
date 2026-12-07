@@ -4,7 +4,7 @@ import { bearer } from '../helpers/posts.js'
 const ADMIN = { email: 'admin@lostlink.vn', password: 'Admin@123' }
 const uniqueName = (prefix) =>
   `${prefix} ${Date.now().toString(36)} ${Math.random().toString(36).slice(2, 6)}`
-const categorySearch = (page) => page.getByPlaceholder('Tìm hoặc chọn danh mục')
+const categorySearch = (page) => page.getByPlaceholder('Tìm danh mục', { exact: true })
 const categoryTabs = (page) => page.getByRole('tablist', { name: 'Nhóm cấu hình danh mục' })
 
 async function adminToken(api) {
@@ -71,7 +71,10 @@ test('tạo danh mục từ giao diện và hiển thị ngay sau khi API xác n
   await dialog.getByRole('button', { name: 'Tạo danh mục', exact: true }).click()
   expect((await responsePromise).status()).toBe(201)
   await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
-  await expect(categorySearch(page)).toHaveValue(name)
+  await expect(page.getByRole('option', { name, exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
 })
 
 test('lưu trữ báo quan hệ bị ảnh hưởng và cập nhật nhóm còn lại trên giao diện', async ({

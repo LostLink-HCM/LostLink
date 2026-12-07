@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Icon from '../../common/Icon'
 import { cx, focusRing } from '../../backoffice/classes'
+import CategoryAvatar from './CategoryAvatar'
 
 export default function CategoryList({ categories, total, loading = false, selectedId, onSelect }) {
   const [open, setOpen] = useState(false)
@@ -83,8 +84,13 @@ export default function CategoryList({ categories, total, loading = false, selec
           </label>
         </div>
         <div ref={rootRef} className="relative z-30">
-          <div className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-3 transition focus-within:border-primary-muted focus-within:ring-4 focus-within:ring-primary/10">
-            <Icon name="search" size={18} className="shrink-0 text-ink-subtle" />
+          {/* Cùng kiểu ô chọn lọc ở trang Người dùng; đóng thì hiện ảnh danh mục, mở thì thành ô tìm */}
+          <div className="flex h-10 items-center gap-2.5 rounded-lg border border-line-strong bg-surface pr-1 pl-2.5 transition focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/20">
+            {open || !selected ? (
+              <Icon name="search" size={17} className="mx-0.5 shrink-0 text-ink-muted" />
+            ) : (
+              <CategoryAvatar src={selected.icon} className="size-6 rounded-md [&_svg]:size-3.5" />
+            )}
             <input
               ref={inputRef}
               id={`${listboxId}-input`}
@@ -96,7 +102,7 @@ export default function CategoryList({ categories, total, loading = false, selec
                 open && filtered.length ? `${listboxId}-option-${activeIndex}` : undefined
               }
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent py-2.5 text-body font-medium text-ink-secondary outline-none placeholder:font-normal placeholder:text-ink-subtle"
+              className="min-w-0 flex-1 bg-transparent py-2 text-small font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-subtle"
               value={open ? query : (selected?.name ?? '')}
               placeholder="Tìm hoặc chọn danh mục"
               onFocus={() => {
@@ -123,11 +129,15 @@ export default function CategoryList({ categories, total, loading = false, selec
                 }
               }}
               className={cx(
-                'grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-muted transition hover:bg-primary-faint hover:text-primary',
+                'grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-ink-muted transition hover:text-tone',
                 focusRing
               )}
             >
-              <Icon name="next" size={18} className={open ? '-rotate-90' : 'rotate-90'} />
+              <Icon
+                name="next"
+                size={16}
+                className={cx('transition-transform', open ? '-rotate-90' : 'rotate-90')}
+              />
             </button>
           </div>
 
@@ -136,7 +146,7 @@ export default function CategoryList({ categories, total, loading = false, selec
               id={listboxId}
               role="listbox"
               aria-label="Danh sách danh mục"
-              className="absolute top-[calc(100%+8px)] right-0 left-0 z-50 max-h-72 overflow-auto rounded-xl border border-line-soft bg-surface p-1.5 shadow-raised"
+              className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-72 overflow-auto rounded-xl border border-line-strong bg-surface p-1.25 shadow-[0_14px_32px_-12px_rgb(11_25_48/0.35),0_2px_6px_-2px_rgb(11_25_48/0.12)]"
             >
               {filtered.map((category, index) => {
                 const active = index === activeIndex
@@ -149,17 +159,24 @@ export default function CategoryList({ categories, total, loading = false, selec
                     role="option"
                     aria-selected={isSelected}
                     className={cx(
-                      'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left text-ink-secondary transition-colors',
-                      active ? 'bg-primary-faint' : 'hover:bg-primary-faint',
-                      isSelected && 'font-semibold text-primary',
+                      'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.75 text-left text-small font-medium text-ink-secondary',
+                      active && 'bg-tone/8 text-tone',
+                      isSelected && 'font-bold text-tone',
                       focusRing
                     )}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => chooseCategory(category)}
                   >
+                    <CategoryAvatar
+                      src={category.icon}
+                      className="size-6 rounded-md [&_svg]:size-3.5"
+                    />
                     <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                    {/* Dấu ✓ bằng ký tự như dấu của ô chọn gốc ở các trang khác */}
                     {isSelected && (
-                      <Icon name="check" size={17} className="shrink-0 text-primary" />
+                      <span aria-hidden="true" className="shrink-0 text-tone">
+                        ✓
+                      </span>
                     )}
                   </button>
                 )

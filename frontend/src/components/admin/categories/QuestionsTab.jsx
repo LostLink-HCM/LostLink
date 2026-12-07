@@ -231,7 +231,7 @@ export default function QuestionsTab({
                     key={question.id}
                     className="flex min-w-0 items-start gap-3 py-1 text-body text-ink-secondary"
                   >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-caption font-bold text-primary">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-tone/8 text-caption font-bold text-tone">
                       {index + 1}
                     </span>
                     <div
@@ -239,8 +239,8 @@ export default function QuestionsTab({
                         'flex min-w-0 flex-1 flex-col gap-1 border-b border-line-subtle pb-1',
                         error && 'border-danger/35',
                         highlightedId === question.id
-                          ? 'border-[#3976bd]'
-                          : !error && 'focus-within:border-[#3976bd]'
+                          ? 'border-tone'
+                          : !error && 'focus-within:border-tone'
                       )}
                     >
                       <label htmlFor={inputId} className="sr-only">
@@ -302,7 +302,7 @@ export default function QuestionsTab({
           onConfirm={() => removeQuestionFromDraft(deleteTarget.id)}
         >
           <p className="m-0">Bạn có chắc muốn xóa câu hỏi xác minh này?</p>
-          <p className="m-0 break-words font-semibold text-primary">“{deleteTarget.text}”</p>
+          <p className="m-0 break-words font-semibold text-tone">“{deleteTarget.text}”</p>
         </ConfirmDeleteDialog>
       )}
     </>
