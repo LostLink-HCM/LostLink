@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthContext'
-import Logo from '../../auth/scene/Logo'
+import Logo from '../../common/Logo'
 import Icon from '../../common/Icon'
 import { cx, focusRing } from '../classes'
 import HeaderPets from './HeaderPets'
@@ -62,6 +62,8 @@ export default function SiteHeader({
   const scrolled = useScrolled(hero)
   const fullHeader = !hero || heroSearchPassed
   const reveal = hero && 'motion-safe:animate-ll-fade'
+  // Ở đầu trang có banner, header trong suốt để banner (lùi lên nằm dưới header) phủ liền một nền
+  const seeThrough = hero && !scrolled
 
   const tabs = [
     { to: '/', end: true, label: 'Trang chủ', icon: 'home' },
@@ -98,15 +100,19 @@ export default function SiteHeader({
   return (
     <header
       className={cx(
-        'sticky top-0 z-40 bg-au-sky-1 max-lg:rounded-b-2xl bg-linear-to-r from-au-sky-1 via-au-sky-2 to-au-sky-3 text-white transition-shadow',
-        (!hero || scrolled) && 'shadow-[0_6px_24px_-14px_rgb(5_11_22/0.7)]'
+        'sticky top-0 z-40 text-white transition-shadow',
+        seeThrough
+          ? 'bg-transparent'
+          : 'bg-au-sky-1 bg-linear-to-r from-au-sky-1 via-au-sky-2 to-au-sky-3 shadow-[0_6px_24px_-14px_rgb(5_11_22/0.7)] max-lg:rounded-b-2xl'
       )}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-(--au-star-opacity)"
-        style={{ backgroundImage: SKY_STARS }}
-      />
+      {!seeThrough && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-(--au-star-opacity)"
+          style={{ backgroundImage: SKY_STARS }}
+        />
+      )}
       <div className="relative mx-auto flex h-16 max-w-360 items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:gap-3 lg:px-8 2xl:gap-5">
         <Link
           to="/"
@@ -116,7 +122,7 @@ export default function SiteHeader({
             focusRing
           )}
         >
-          <Logo tone="header" className="block size-7.5" />
+          <Logo size={30} animated />
           <span className="text-title font-bold tracking-tight max-sm:hidden">LostLink</span>
         </Link>
 

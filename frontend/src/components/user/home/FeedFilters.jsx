@@ -52,7 +52,7 @@ const legendClass =
 
 const dateClass = (filled) =>
   cx(
-    'h-8 rounded-lg border px-2 text-caption outline-none focus-visible:border-primary aria-invalid:border-danger',
+    'h-8 rounded-full border px-3 text-caption outline-none focus-visible:border-primary aria-invalid:border-danger',
     filled ? 'border-primary/60 bg-primary-soft font-semibold' : 'border-line bg-surface'
   )
 
@@ -168,7 +168,7 @@ export default function FeedFilters({
                   aria-pressed={active}
                   onClick={() => onChange({ type: value })}
                   className={cx(
-                    'h-9 cursor-pointer rounded-xl border px-1 text-caption whitespace-nowrap transition',
+                    'h-9 cursor-pointer rounded-full border px-1 text-caption whitespace-nowrap transition',
                     active ? cx('font-semibold', tone.active) : cx('font-medium', tone.idle),
                     focusRing
                   )}
@@ -205,7 +205,7 @@ export default function FeedFilters({
 
         <fieldset className="m-0 border-0 p-0">
           <legend className={legendClass}>Xảy ra trong</legend>
-          <div className="mb-2.5 grid grid-cols-4 gap-0.5 rounded-xl bg-line-subtle p-0.5">
+          <div className="mb-2.5 grid grid-cols-4 gap-0.5 rounded-full bg-line-subtle p-0.5">
             {TIME_RANGES.map((range) => {
               const active = draft.range === range.value
               return (
@@ -216,7 +216,7 @@ export default function FeedFilters({
                   aria-label={range.label}
                   onClick={() => onChange({ range: range.value, from: '', to: '' })}
                   className={cx(
-                    'h-8 cursor-pointer rounded-[10px] border-0 px-1 text-caption whitespace-nowrap transition-colors',
+                    'h-8 cursor-pointer rounded-full border-0 px-1 text-caption whitespace-nowrap transition-colors',
                     active
                       ? 'bg-primary font-semibold text-white shadow-[0_2px_8px_-2px_color-mix(in_srgb,var(--color-primary)_60%,transparent)]'
                       : 'bg-transparent font-medium text-ink-secondary hover:bg-surface hover:text-primary',
@@ -346,7 +346,7 @@ function PickList({
                 setExpanded(false)
               }}
               className={cx(
-                'flex cursor-pointer items-center gap-2.5 rounded-lg border-0 px-2 py-1.5 text-left text-small transition-colors',
+                'flex cursor-pointer items-center gap-2.5 rounded-full border-0 py-1.5 pr-3 pl-1.5 text-left text-small transition-colors',
                 active
                   ? 'bg-primary-soft font-semibold text-primary'
                   : 'bg-transparent font-medium text-ink hover:bg-surface-muted',
@@ -355,7 +355,7 @@ function PickList({
             >
               <span
                 className={cx(
-                  'grid size-7.5 shrink-0 place-items-center rounded-md',
+                  'grid size-7.5 shrink-0 place-items-center rounded-full',
                   active ? 'bg-surface text-primary' : 'bg-line-subtle text-ink-muted'
                 )}
               >
@@ -370,7 +370,7 @@ function PickList({
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           className={cx(
-            'mt-0.5 flex cursor-pointer items-center gap-1 self-start rounded-lg border-0 bg-transparent px-1.5 py-0.5 text-caption font-medium text-primary hover:bg-primary-subtle',
+            'mt-0.5 flex cursor-pointer items-center gap-1 self-start rounded-full border-0 bg-transparent px-2.5 py-0.5 text-caption font-medium text-primary hover:bg-primary-subtle',
             focusRing
           )}
         >

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useFeedCategoryList } from '../../../hooks/useFeedCategories'
 import Icon from '../../common/Icon'
 import { buttonClass } from '../buttonClass'
@@ -32,8 +32,9 @@ export default function HomeHero({ search, category, onFilter, onSearchPassed, h
   }, [onSearchPassed])
 
   return (
+    // Banner lùi lên nằm dưới header (cao 4rem, trong suốt khi ở đầu trang) để hai phần liền một nền
     <section aria-label="Tìm đồ thất lạc">
-      <div className="relative overflow-hidden rounded-b-[28px] bg-au-sky-1 bg-linear-to-r from-au-sky-1 via-au-sky-2 to-au-sky-3 px-4 pt-7 pb-5 max-lg:-mt-4 sm:rounded-b-[44px] sm:px-6 sm:pt-9 sm:pb-7 lg:rounded-none lg:pt-6 lg:pb-14">
+      <div className="@container relative overflow-hidden rounded-b-[28px] bg-au-sky-1 bg-linear-to-r from-au-sky-1 via-au-sky-2 to-au-sky-3 -mt-16 px-4 pt-19 pb-5 sm:rounded-b-[44px] sm:px-6 sm:pt-21 sm:pb-7 lg:rounded-none lg:pt-22 lg:pb-14">
         <Ribbons />
         <span
           aria-hidden="true"
@@ -64,7 +65,7 @@ export default function HomeHero({ search, category, onFilter, onSearchPassed, h
           <HeroSearch search={search} />
         </div>
 
-        <div className="relative mx-auto mt-3 max-w-212">
+        <div className="relative mx-auto mt-4 max-w-240">
           <CategoryStrip value={category} onPick={(value) => onFilter({ category: value })} />
         </div>
 
@@ -120,7 +121,7 @@ function Waves() {
           opacity="0.18"
         />
       </svg>
-      <PeekCat aria-hidden="true" className={cx(ghostClass, 'left-16 2xl:left-24')} />
+      <PeekCat tailLeft aria-hidden="true" className={cx(ghostClass, 'left-16 2xl:left-24')} />
       <PeekDog aria-hidden="true" className={cx(ghostClass, 'right-16 2xl:right-24')} />
       <svg
         viewBox="0 0 1200 70"
@@ -228,38 +229,199 @@ function HeroSearch({ search }) {
 
 const ALL_ICON = '/images/categories/tat-ca.png'
 
+// Dáng sợi len ở giữa chuỗi danh mục, t chạy từ hạt đầu (0) tới hạt cuối (1)
+const SAG = 26
+const sagCurve = (t) =>
+  Math.sin(Math.PI * t ** 1.5) + 0.08 * Math.sin(3 * Math.PI * t) + 0.3 * t ** 3
+
+// Tâm mỗi hạt nằm đúng trên sợi len vì hạt chia đều bề ngang như các điểm lấy mẫu của sợi
+const sagAt = (index, count) => (count < 2 ? 0 : SAG * sagCurve(index / (count - 1)))
+const END_DROP = SAG * sagCurve(1)
+
+// Lấy mẫu dáng sợi rồi nối bằng đường cong mượt (Catmull-Rom đổi sang Bézier bậc ba). Trục ngang
+// theo viewBox rộng 1000, trục dọc theo px
+const THREAD = (() => {
+  const points = Array.from({ length: 41 }, (_, i) => [i * 25, 1 + SAG * sagCurve(i / 40)])
+  const at = (i) => points[Math.max(0, Math.min(points.length - 1, i))]
+  const r = (n) => Math.round(n * 10) / 10
+  let d = `M${points[0][0]} ${r(points[0][1])}`
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    d += ` C${r(c1[0])} ${r(c1[1])} ${r(c2[0])} ${r(c2[1])} ${p2[0]} ${r(p2[1])}`
+  }
+  return { d, depth: Math.ceil(Math.max(...points.map(([, y]) => y))) + 2 }
+})()
+
+// Kích thước chuỗi dùng chung cho hạt, sợi len và cuộn len. --bead: đường kính hạt, --item: bề
+// ngang mỗi danh mục, --yarn: bề ngang hình cuộn len kèm đoạn sợi xoắn, --lead: chỗ trống bên trái
+// vừa đủ cho hình đó. --thread là độ dày sợi theo px, --curl là cùng độ dày đó đổi ra đơn vị
+// viewBox của hình cuộn len (120 / bề ngang thật) để hai đoạn sợi nối liền không lệch nét
+const TRACK_SIZES =
+  '[--bead:2.75rem] [--item:3rem] [--yarn:5rem] [--thread:1.5px] [--curl:2.25] [--lead:calc(var(--yarn)-var(--item)/2)] sm:[--bead:3.5rem] sm:[--item:4.5rem] sm:[--yarn:7.5rem] sm:[--thread:2.2px] sm:[--curl:2.2] lg:[--bead:4rem] lg:[--item:5.5rem]'
+const BEAD_CENTER = 'top-[calc(0.5rem+var(--bead)/2)]'
+
 function CategoryThumb({ icon, name, active }) {
   const [broken, setBroken] = useState(false)
 
-  if (icon && !broken) {
-    return (
-      <span
-        className={cx(
-          'grid size-11 place-items-center rounded-2xl transition sm:size-14',
-          active && 'ring-2 ring-primary/55'
-        )}
-      >
+  return (
+    <span
+      className={cx(
+        'grid size-(--bead) place-items-center rounded-full ring-1 backdrop-blur-sm transition-[translate,background-color,box-shadow] duration-200 group-hover:-translate-y-1',
+        active
+          ? 'bg-white text-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-au-accent)_35%,transparent)] ring-white'
+          : 'bg-white/10 text-white ring-white/25 group-hover:bg-white/20'
+      )}
+    >
+      {icon && !broken ? (
         <img
           src={icon}
           alt=""
           loading="lazy"
           onError={() => setBroken(true)}
-          className="size-10 object-contain transition-[translate,filter] duration-200 group-hover:-translate-y-1 group-hover:drop-shadow-[0_6px_5px_rgb(15_23_42/0.2)] sm:size-12"
+          className="size-[calc(var(--bead)*0.66)] object-contain"
         />
-      </span>
-    )
+      ) : (
+        <CategoryIcon name={name} size={22} />
+      )}
+    </span>
+  )
+}
+
+// Sợi len xâu qua tâm các hạt
+function ThreadLine() {
+  return (
+    <svg
+      viewBox={`0 0 1000 ${THREAD.depth}`}
+      preserveAspectRatio="none"
+      style={{ height: THREAD.depth }}
+      className={cx(
+        'absolute left-[calc(var(--lead)+var(--item)/2)] w-[calc(100%-var(--lead)-var(--item)-0.5rem)] overflow-visible motion-safe:animate-ll-thread-draw',
+        BEAD_CENTER
+      )}
+    >
+      <path
+        d={THREAD.d}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        style={{ strokeWidth: 'var(--thread)' }}
+      />
+    </svg>
+  )
+}
+
+// Cuộn len bên trái
+function YarnBall() {
+  return (
+    <svg
+      viewBox="0 0 120 80"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ strokeWidth: 'var(--curl)' }}
+      className="absolute top-[calc(0.5rem+var(--bead)/2-var(--yarn)/12)] left-0 h-[calc(var(--yarn)*2/3)] w-(--yarn) overflow-visible"
+    >
+      <defs>
+        <clipPath id="hero-yarn-ball">
+          <circle cx="24" cy="56" r="17" />
+        </clipPath>
+      </defs>
+      <g className="origin-center [transform-box:fill-box] motion-safe:animate-ll-yarn-roll">
+        <circle cx="24" cy="56" r="17" fill="currentColor" fillOpacity="0.1" />
+        <path
+          clipPath="url(#hero-yarn-ball)"
+          d="M4 50 C 16 40, 34 41, 44 54 M4 62 C 16 48, 34 50, 44 66"
+        />
+      </g>
+      <path
+        pathLength="1"
+        strokeDasharray="1 1"
+        className="motion-safe:animate-ll-yarn-unwind"
+        d="M12 69 C 10 57, 22 43, 36 42 C 48 41, 56 26, 66 27 C 77 28, 76 44, 65 44 C 54 44, 58 20, 76 14 C 90 10, 106 10, 120 10"
+      />
+    </svg>
+  )
+}
+
+// Hai đầu sợi len để bóng mèo (trái) và cún (phải) ở chân banner ngậm, chỉ hiện từ xl như hai bóng
+function PetLeashes() {
+  const id = useId()
+  const line = {
+    fill: 'none',
+    strokeLinecap: 'round',
+    vectorEffect: 'non-scaling-stroke',
+    style: { strokeWidth: 'var(--thread)' },
   }
+  const fade = (from, to) => (
+    <>
+      <stop offset="0" stopColor="currentColor" stopOpacity={from} />
+      <stop offset="1" stopColor="currentColor" stopOpacity={to} />
+    </>
+  )
+  const tail =
+    'absolute h-5 w-3 overflow-visible motion-safe:animate-ll-fade [animation-delay:1.6s]'
 
   return (
-    <span className="grid size-11 place-items-center sm:size-14">
-      <span
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 hidden text-white/75 xl:block"
+    >
+      <svg
+        viewBox="0 0 1000 100"
+        preserveAspectRatio="none"
+        className="absolute top-[86px] left-[calc(587px-50cqw)] h-[calc(100%-74px)] w-[calc(50cqw-580px)] overflow-visible motion-safe:animate-ll-leash-back 2xl:left-[calc(619px-50cqw)] 2xl:w-[calc(50cqw-612px)]"
+      >
+        <defs>
+          <linearGradient id={`${id}cat`}>{fade(0.6, 1)}</linearGradient>
+        </defs>
+        <path
+          d="M0 100 C 140 100, 260 72, 460 46 S 860 0, 1000 0"
+          stroke={`url(#${id}cat)`}
+          {...line}
+        />
+      </svg>
+      <svg
+        viewBox="0 0 12 20"
+        strokeOpacity="0.6"
         className={cx(
-          'grid size-10 place-items-center rounded-2xl transition-[translate,background-color] duration-200 group-hover:-translate-y-1 sm:size-12',
-          active ? 'bg-primary text-white' : 'bg-primary-soft text-primary'
+          tail,
+          'top-[calc(100%+12px)] left-[calc(577px-50cqw)] 2xl:left-[calc(609px-50cqw)]'
         )}
       >
-        <CategoryIcon name={name} size={22} />
-      </span>
+        <path d="M10 0 C 5 0, 2 4, 3 18" stroke="currentColor" {...line} />
+      </svg>
+      <svg
+        viewBox="0 0 1000 100"
+        preserveAspectRatio="none"
+        style={{
+          marginTop: END_DROP,
+          height: `calc(100% - 0.5rem - var(--bead) / 2 + ${12 - END_DROP}px)`,
+        }}
+        className="absolute top-[calc(0.5rem+var(--bead)/2)] left-[calc(100%-0.5rem-var(--item)/2)] w-[calc(50cqw-578px+0.5rem+var(--item)/2)] overflow-visible motion-safe:animate-ll-leash 2xl:w-[calc(50cqw-610px+0.5rem+var(--item)/2)]"
+      >
+        <defs>
+          <linearGradient id={`${id}dog`}>{fade(1, 0.6)}</linearGradient>
+        </defs>
+        <path
+          d="M0 0 C 260 -4, 540 22, 740 62 S 880 100, 1000 100"
+          stroke={`url(#${id}dog)`}
+          {...line}
+        />
+      </svg>
+      <svg
+        viewBox="0 0 12 20"
+        strokeOpacity="0.6"
+        className={cx(
+          tail,
+          'top-[calc(100%+12px)] left-[calc(100%+50cqw-580px)] 2xl:left-[calc(100%+50cqw-612px)]'
+        )}
+      >
+        <path d="M2 0 C 7 0, 10 4, 9 18" stroke="currentColor" {...line} />
+      </svg>
     </span>
   )
 }
@@ -269,6 +431,7 @@ function CategoryStrip({ value, onPick }) {
   const items = [{ slug: '', name: 'Tất cả', icon: ALL_ICON }, ...categories]
   const listRef = useRef(null)
   const [edges, setEdges] = useState({ start: true, end: true })
+  const count = loading ? 9 : items.length
 
   const checkEdges = () => {
     const el = listRef.current
@@ -295,70 +458,75 @@ function CategoryStrip({ value, onPick }) {
     return () => window.removeEventListener('resize', checkEdges)
   }, [categories])
 
+  // Mép còn nội dung bị cuộn khuất thì mờ dần vào nền trời thay vì phủ một lớp màu
+  const fade = (open) => (open ? '#000' : 'transparent')
+  const mask = `linear-gradient(to right, ${fade(edges.start)}, #000 3rem, #000 calc(100% - 3rem), ${fade(edges.end)})`
+
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/70 bg-white/88 shadow-[0_14px_34px_-18px_rgb(5_11_22/0.55)] backdrop-blur-md">
+    <div className={cx('relative', TRACK_SIZES)}>
+      <PetLeashes />
       <div
         ref={listRef}
         role="group"
         aria-label="Lọc theo danh mục"
         aria-busy={loading}
         onScroll={checkEdges}
-        className="flex justify-between gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] sm:px-2 sm:py-1.5"
+        style={{ maskImage: mask }}
+        className="overflow-x-auto [scrollbar-width:none]"
       >
-        {loading
-          ? Array.from({ length: 9 }, (_, index) => (
-              <span
-                key={index}
-                aria-hidden="true"
-                className="flex w-11 shrink-0 flex-col items-center gap-1 py-1 sm:w-18 sm:py-1.5 lg:w-22"
-              >
-                <span className="size-10 animate-pulse rounded-2xl bg-line-subtle sm:size-14" />
-                <span className="hidden h-2.5 w-12 animate-pulse rounded bg-line-subtle sm:block" />
-              </span>
-            ))
-          : items.map(({ slug, name, icon }) => {
-              const active = value === slug
-              return (
-                <button
-                  key={slug || 'all'}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onPick(slug)}
-                  className={cx(
-                    'group flex w-12 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl border-0 bg-transparent py-1 text-caption leading-tight transition-colors sm:w-18 sm:px-1 sm:py-1.5 lg:w-22',
-                    active
-                      ? 'font-bold text-primary'
-                      : 'font-medium text-ink-secondary hover:text-primary',
-                    focusRing
-                  )}
+        <div
+          style={{ paddingBottom: THREAD.depth + 4 }}
+          className={cx(
+            'relative flex w-max min-w-full justify-between gap-1 pt-2 pr-2 pl-(--lead)'
+          )}
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 text-white/75">
+            <ThreadLine />
+            <YarnBall />
+          </span>
+          {loading
+            ? Array.from({ length: count }, (_, index) => (
+                <span
+                  key={index}
+                  aria-hidden="true"
+                  style={{ translate: `0 ${sagAt(index, count)}px` }}
+                  className="flex w-(--item) shrink-0 flex-col items-center gap-1.5"
                 >
-                  <CategoryThumb icon={icon} name={name} active={active} />
-                  <span className="line-clamp-2 text-center text-balance max-sm:sr-only sm:min-h-[2lh]">
-                    {name}
-                  </span>
-                </button>
-              )
-            })}
+                  <span className="size-(--bead) animate-pulse rounded-full bg-white/15" />
+                  <span className="hidden h-2.5 w-12 animate-pulse rounded-full bg-white/15 sm:block" />
+                </span>
+              ))
+            : items.map(({ slug, name, icon }, index) => {
+                const active = value === slug
+                return (
+                  <button
+                    key={slug || 'all'}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onPick(slug)}
+                    style={{ translate: `0 ${sagAt(index, count)}px` }}
+                    className={cx(
+                      'group relative flex w-(--item) shrink-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-0 bg-transparent p-0 text-caption leading-tight [text-shadow:0_1px_2px_rgb(5_11_22/0.45)] transition-colors',
+                      active
+                        ? 'font-bold text-white'
+                        : 'font-medium text-white/85 hover:text-white',
+                      focusRing
+                    )}
+                  >
+                    <CategoryThumb icon={icon} name={name} active={active} />
+                    <span className="line-clamp-2 px-0.5 text-center text-balance max-sm:sr-only sm:min-h-[2lh]">
+                      {name}
+                    </span>
+                  </button>
+                )
+              })}
+        </div>
       </div>
-      <span
-        aria-hidden="true"
-        className={cx(
-          'pointer-events-none absolute inset-y-0 left-0 w-12 bg-linear-to-r from-white/90 to-transparent transition-opacity',
-          edges.start ? 'opacity-0' : 'opacity-100'
-        )}
-      />
-      <span
-        aria-hidden="true"
-        className={cx(
-          'pointer-events-none absolute inset-y-0 right-0 w-12 bg-linear-to-l from-white/90 to-transparent transition-opacity',
-          edges.end ? 'opacity-0' : 'opacity-100'
-        )}
-      />
       {!edges.start && (
         <StripArrow
           label="Danh mục trước"
           icon="back"
-          className="left-2"
+          className="left-0"
           onClick={() => scrollBy(-1)}
         />
       )}
@@ -366,7 +534,7 @@ function CategoryStrip({ value, onPick }) {
         <StripArrow
           label="Xem thêm danh mục"
           icon="next"
-          className="right-2"
+          className="right-0"
           onClick={() => scrollBy(1)}
         />
       )}
@@ -381,7 +549,7 @@ function StripArrow({ label, icon, className, onClick }) {
       aria-label={label}
       onClick={onClick}
       className={cx(
-        'absolute top-1/2 hidden size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink-secondary shadow-[0_6px_16px_-6px_rgb(15_23_42/0.35)] transition-colors hover:text-primary sm:grid',
+        'absolute top-[calc(0.5rem+var(--bead)/2)] hidden size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/30 bg-white/15 text-white shadow-[0_6px_16px_-6px_rgb(5_11_22/0.5)] backdrop-blur-sm transition-colors hover:bg-white/25 sm:grid',
         focusRing,
         className
       )}

@@ -1,15 +1,20 @@
 import { useId } from 'react'
 import { CHEEK, INK, LINE, OUTLINE, PINK } from '../../auth/scene/theme'
 
-export function PeekCat({ className = 'h-full w-auto', full = false, ...svg }) {
+// tailLeft: lật đuôi sang trái để đứng cạnh cún (đuôi bên phải) không bị giống nhau, khung hình
+// dời theo cho đuôi không bị cắt
+export function PeekCat({ className = 'h-full w-auto', full = false, tailLeft = false, ...svg }) {
   const FUR = '#fbf8f4'
   const TAIL = 'M40 -60 C70 -62 80 -96 62 -114'
+  const minX = tailLeft ? -86 : -62
 
   return (
-    <svg viewBox={full ? '-62 -152 148 152' : '-62 -152 148 92'} className={className} {...svg}>
-      <g className="origin-[40px_-60px] animate-auth-cat-tail">
-        <path d={TAIL} fill="none" stroke={LINE} strokeWidth="14.4" strokeLinecap="round" />
-        <path d={TAIL} fill="none" stroke={FUR} strokeWidth="10" strokeLinecap="round" />
+    <svg viewBox={`${minX} -152 148 ${full ? 152 : 92}`} className={className} {...svg}>
+      <g transform={tailLeft ? 'scale(-1 1)' : undefined}>
+        <g className="origin-[40px_-60px] animate-auth-cat-tail">
+          <path d={TAIL} fill="none" stroke={LINE} strokeWidth="14.4" strokeLinecap="round" />
+          <path d={TAIL} fill="none" stroke={FUR} strokeWidth="10" strokeLinecap="round" />
+        </g>
       </g>
       <path d="M-40 -106 L-44 -148 L-12 -126 Z" fill={FUR} {...OUTLINE} />
       <path d="M40 -106 L44 -148 L12 -126 Z" fill={FUR} {...OUTLINE} />
