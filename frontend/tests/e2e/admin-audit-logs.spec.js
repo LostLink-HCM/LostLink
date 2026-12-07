@@ -167,7 +167,8 @@ test.describe('Nhật ký thao tác của admin', () => {
     await expect(page.getByRole('dialog', { name: 'Hồ sơ người dùng' })).toHaveCount(0)
     const pagination = page.getByRole('navigation', { name: 'Phân trang', exact: true })
     await expect(pagination.locator('[aria-current="page"]')).not.toHaveText('1')
-    await expect(accountRow).toHaveCSS('background-color', 'rgb(255, 251, 252)', { timeout: 5000 })
+    // Hết tô vàng thì hàng về nền trong suốt như các hàng khác, kể cả tài khoản đang bị khóa
+    await expect(accountRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)', { timeout: 5000 })
     await expect(accountRow).toBeVisible()
     await page.reload()
     await expect(accountRow).toHaveCSS('background-color', 'rgb(255, 249, 219)')

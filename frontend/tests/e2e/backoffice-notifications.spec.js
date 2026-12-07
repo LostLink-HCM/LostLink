@@ -184,12 +184,14 @@ test.describe('Thông báo backoffice của admin và moderator', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Thông báo' })).toBeVisible()
     await expect(page.getByRole('heading', { name: notification().title })).toBeVisible()
+    // Số chưa đọc vẽ hai chỗ (góc icon khi sidebar thu gọn, cuối dòng khi bung) nên kiểm tra
+    // qua tên của link, nơi số chỉ có một lần
     const sidebarLink = page.getByRole('link', { name: /Thông báo/ })
-    await expect(sidebarLink.locator('span').filter({ hasText: /^1$/ })).toHaveCount(1)
+    await expect(sidebarLink).toHaveAccessibleName('Thông báo, 1 thông báo chưa đọc')
 
     await page.getByRole('button', { name: 'Đánh dấu đã đọc' }).click()
     await expect(page.getByRole('button', { name: 'Đánh dấu chưa đọc' })).toBeVisible()
-    await expect(sidebarLink.locator('span').filter({ hasText: /^1$/ })).toHaveCount(0)
+    await expect(sidebarLink).toHaveAccessibleName('Thông báo')
     expect(requests.some((request) => request.pathname.endsWith('/unread-count'))).toBe(true)
     expect(
       requests.some(
