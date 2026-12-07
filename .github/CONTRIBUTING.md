@@ -7,7 +7,7 @@ Git live in the [coding convention](../docs/coding-convention.md). Read it befor
 
 1. Branch off `main` using `<type>/<short-description>`, e.g. `feat/post-draft`, `fix/login-redirect`.
 2. Write commit messages in English following Conventional Commits: `feat(posts): edit and delete own posts`.
-3. Run the same checks as CI before pushing:
+3. Run the CI checks before pushing (everything except the Docker image scan and secret scan):
 
    ```bash
    npm run ci
