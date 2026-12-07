@@ -57,3 +57,84 @@ test.describe('Trả lời yêu cầu trò chuyện', () => {
     expect(incoming.status).toBe('rejected')
   })
 })
+
+test.describe('U08 - Liên hệ và trao trả', () => {
+  test('duyệt liên hệ, nhắn tin, đóng/mở lại, xác nhận trao trả và gửi đánh giá', async ({
+    page,
+    api,
+  }) => {
+    const finder = await createAccount(api)
+    const owner = await createAccount(api)
+    const finderToken = await tokenOf(api, finder)
+    const ownerToken = await tokenOf(api, owner)
+    const post = await createPost(api, finderToken, {
+      title: `Ví trao trả ${Date.now()}`,
+      type: 'found',
+    })
+    const request = await api.post(`posts/${post.id}/claim/request`, {
+      headers: bearer(ownerToken),
+      data: { message: 'Mình nghĩ chiếc ví này là của mình.' },
+    })
+    expect(request.status()).toBe(201)
+
+    await page.goto('/login')
+    await loginThroughUi(page, finder)
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'))
+    await page.goto('/messages')
+    await page.getByRole('button', { name: new RegExp(owner.username) }).click()
+    await expect(page.getByText(`${owner.username} muốn trò chuyện`)).toBeVisible()
+    const acceptedResponse = page.waitForResponse(
+      (response) =>
+        /\/api\/claims\/[^/]+\/accept$/.test(response.url()) &&
+        response.request().method() === 'POST'
+    )
+    await page.getByRole('button', { name: 'Đồng ý', exact: true }).click()
+    const accepted = await acceptedResponse
+    expect(accepted.status()).toBe(200)
+    const { conversationId } = (await accepted.json()).data
+    await expect(page.getByRole('region', { name: 'Trao trả' })).toBeVisible()
+
+    await page
+      .getByLabel(`Tin nhắn cho ${owner.username}`)
+      .fill('Mình giữ ví giúp bạn, hẹn gặp nhé.')
+    await page.getByRole('button', { name: 'Gửi', exact: true }).click()
+    await expect(
+      page.locator('p').filter({ hasText: 'Mình giữ ví giúp bạn, hẹn gặp nhé.' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Thông tin hội thoại và chỗ hẹn' }).click()
+    await expect(page.locator('#chat-trade-panel')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Tuỳ chọn hội thoại' }).click()
+    await page.getByRole('menuitem', { name: 'Đóng hội thoại' }).click()
+    await expect(page.getByRole('dialog', { name: 'Đóng hội thoại?' })).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Đóng hội thoại' }).click()
+    await expect(page.getByRole('button', { name: 'Mở lại hội thoại' })).toBeVisible()
+    await page.getByRole('button', { name: 'Mở lại hội thoại' }).click()
+    await expect(page.getByRole('region', { name: 'Trao trả' })).toBeVisible()
+
+    const ownerConfirmed = await api.post(`conversations/${conversationId}/confirm`, {
+      headers: bearer(ownerToken),
+    })
+    expect(ownerConfirmed.status()).toBe(200)
+    await page.getByRole('button', { name: 'Tôi đã trao trả đồ' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/messages/${conversationId}/review$`))
+    await expect(
+      page.getByRole('heading', { name: 'Cảm ơn bạn đã trả đồ về đúng chủ!' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Gửi lời cảm ơn' }).click()
+    await expect(page.getByRole('alert')).toContainText('Vui lòng chọn số sao đánh giá.')
+    await page.getByRole('radio', { name: /5 sao/ }).click()
+    await page.getByRole('button', { name: 'Đúng hẹn' }).click()
+    await page.getByLabel('Gửi họ vài dòng').fill('Cảm ơn bạn đã đến đúng giờ.')
+    await page.getByRole('button', { name: 'Gửi lời cảm ơn' }).click()
+    await expect(page.getByText('Bạn đã đánh giá giao dịch này')).toBeVisible()
+    const detail = await api.get(`conversations/${conversationId}`, {
+      headers: bearer(finderToken),
+    })
+    expect((await detail.json()).data.review).toMatchObject({
+      rating: 5,
+      comment: 'Cảm ơn bạn đã đến đúng giờ.',
+    })
+  })
+})

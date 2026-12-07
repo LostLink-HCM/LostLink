@@ -151,6 +151,8 @@ test.describe('Kiểm duyệt bài đăng của moderator', () => {
         headers: CORS,
         json: { success: false, message },
       })
+    // Socket tự tải lại hàng đợi khi kết nối; giữ kịch bản lỗi API ổn định để kiểm tra nút thử lại.
+    await page.route(/\/api\/socket\.io(?:\/|\?)/, (route) => route.abort())
     await page.route(listUrl, fail('Không tải được hàng chờ.'))
 
     await page.goto('/moderator/review')

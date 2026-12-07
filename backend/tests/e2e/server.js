@@ -1,4 +1,6 @@
 const http = require('node:http')
+const { mkdirSync } = require('node:fs')
+const path = require('node:path')
 const { MongoMemoryServer } = require('mongodb-memory-server')
 
 const API_PORT = Number(process.env.PORT) || 5100
@@ -33,6 +35,12 @@ const startMailbox = () =>
     .listen(MAILBOX_PORT)
 
 async function main() {
+  if (process.platform === 'win32') {
+    const directory = path.resolve(__dirname, '../../node_modules/.cache/mongo-temp')
+    mkdirSync(directory, { recursive: true })
+    process.env.TEMP = directory
+    process.env.TMP = directory
+  }
   const mongod = await MongoMemoryServer.create()
   process.env.MONGO_URI = mongod.getUri('lostlink-e2e')
 

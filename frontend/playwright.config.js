@@ -1,11 +1,26 @@
-import { defineConfig, devices } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium, defineConfig, devices } from '@playwright/test'
 
 import { API_PORT, MAILBOX_PORT, WEB_PORT } from './tests/setup/ports.js'
 
 const isCI = Boolean(process.env.CI)
+const chromiumRevision = path.basename(path.dirname(path.dirname(chromium.executablePath())))
+const localHeadlessShell = path.join(
+  fileURLToPath(new URL('./node_modules/.cache/playwright/', import.meta.url)),
+  chromiumRevision.replace(/^chromium-/, 'chromium_headless_shell-'),
+  'chrome-headless-shell-win64',
+  'chrome-headless-shell.exe'
+)
+const browserLaunch =
+  process.platform === 'win32' && existsSync(localHeadlessShell)
+    ? { launchOptions: { executablePath: localHeadlessShell } }
+    : {}
 
 export default defineConfig({
   testDir: './tests/e2e',
+  timeout: 60_000,
   // Kết quả chạy (ảnh chụp, trace khi lỗi) và báo cáo HTML để trong tests/, không rải ở gốc frontend
   outputDir: './tests/results',
   fullyParallel: true,
@@ -19,7 +34,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], ...browserLaunch } }],
   webServer: [
     {
       // Backend thật + MongoDB trong bộ nhớ, email giữ lại ở mailbox
@@ -44,6 +59,7 @@ export default defineConfig({
         VITE_API_URL: `http://localhost:${API_PORT}/api`,
         VITE_GOOGLE_CLIENT_ID: '',
         VITE_SENTRY_DSN: '',
+        FRONTEND_COMBINED_COVERAGE: process.env.FRONTEND_COMBINED_COVERAGE || '',
       },
       timeout: 120_000,
       reuseExistingServer: false,
