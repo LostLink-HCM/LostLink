@@ -14,8 +14,8 @@
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "test:unit": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:coverage": "node tests/coverage.mjs",
+    "test:e2e": "playwright test --shard=1/2 --output=tests/results/shard-1 && playwright test --shard=2/2 --output=tests/results/shard-2"
   },
   "dependencies": {
     "@sentry/react": "^11.12.0",
@@ -32,6 +32,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.0",
+    "istanbul-lib-instrument": "^6.0.3",
     "oxlint": "^1.93.0",
     "tailwindcss": "^4.3.3",
     "vite": "^8.3.8",

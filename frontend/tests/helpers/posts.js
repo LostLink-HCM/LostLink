@@ -10,7 +10,10 @@ const yesterday = () => {
 }
 
 export const tokenOf = async (api, { email, password }) => {
-  const res = await api.post('auth/login', { data: { email, password } })
+  const res = await api.post('auth/login', {
+    data: { email, password },
+    maxRetries: 1,
+  })
   expect(res.status()).toBe(200)
   return (await res.json()).data.accessToken
 }
