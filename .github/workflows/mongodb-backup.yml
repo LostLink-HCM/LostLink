@@ -1,0 +1,50 @@
+name: Daily MongoDB backup
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+      timezone: Asia/Ho_Chi_Minh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Prepare backup tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gnupg
+          docker pull --quiet mongo:8.0 > /dev/null
+
+      - name: Dump and encrypt LostLink
+        env:
+          MONGODB_BACKUP_URI: ${{ secrets.MONGODB_BACKUP_URI }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$MONGODB_BACKUP_URI"
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE"
+
+          pass_file="$(mktemp)"
+          trap 'rm -f "$pass_file"' EXIT
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$pass_file"
+
+          docker run --rm --env MONGODB_BACKUP_URI mongo:8.0 \
+            sh -c 'exec mongodump --uri="$MONGODB_BACKUP_URI" --db=LostLink --archive --gzip --quiet' \
+            | gpg --batch --yes --pinentry-mode loopback \
+                --passphrase-file "$pass_file" --symmetric --cipher-algo AES256 \
+                --output "$RUNNER_TEMP/LostLink.archive.gz.gpg"
+
+          test -s "$RUNNER_TEMP/LostLink.archive.gz.gpg"
+
+      - name: Store encrypted backup for 90 days
+        uses: actions/upload-artifact@v7
+        with:
+          name: LostLink-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/LostLink.archive.gz.gpg
+          if-no-files-found: error
+          retention-days: 90
