@@ -69,7 +69,15 @@ const toBackofficeNotification = (item, role) => ({
   type: CATEGORY_BY_TYPE[item.type],
   eventType: item.type,
   title: titleFor(item),
-  body: item.preview,
+  body:
+    item.type === 'report_overdue'
+      ? item.preview.replace(' · ', ' - ')
+      : item.type === 'report_queue'
+        ? item.preview.replace(
+            /^(\d+ report chưa xử lý) • (Mức độ cao nhất: [^•]+) • (.*)$/,
+            '$1 - $2 - $3'
+          )
+        : item.preview,
   actor: item.actor
     ? { username: item.actor.username, avatarUrl: item.actor.avatarUrl || null }
     : null,

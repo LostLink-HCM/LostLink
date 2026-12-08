@@ -47,6 +47,22 @@ const SEVERITY_TEXT_CLASSES = {
   medium: 'text-warning',
   low: 'text-success',
 }
+const REPORT_COLUMNS = [
+  ['Thời gian', 'w-[18%]'],
+  ['Đối tượng', 'w-[14%]'],
+  ['Số lượng', 'w-[12%]', 'text-center'],
+  ['Người báo cáo', 'w-[17%]'],
+  ['Mức độ', 'w-[15%]'],
+  ['Thao tác', 'w-[24%]', 'text-center'],
+]
+const POST_REPORT_COLUMNS = [
+  ['Thời gian', 'w-[15%]'],
+  ['Đối tượng', 'w-[30%]'],
+  ['Số lượng', 'w-[10%]', 'text-center'],
+  ['Người báo cáo', 'w-[15%]'],
+  ['Mức độ', 'w-[10%]'],
+  ['Thao tác', 'w-[20%]', 'text-center'],
+]
 
 function Severity({ value }) {
   return (
@@ -66,6 +82,10 @@ const actionAllowed = (report, action) => {
 }
 
 const actionLabel = (report, settings) => `${settings.label} · ${report.displayCode}`
+const visibleReportActions = (report) =>
+  Object.entries(REPORT_ACTIONS).filter(
+    ([action]) => action !== 'hide' || report.targetType === 'post'
+  )
 
 const targetPath = (report) => {
   if (!report.target) return ''
@@ -78,7 +98,7 @@ const targetPath = (report) => {
 
 function ReportActions({ report, onAction, disabled = false }) {
   const available = report.availableActions
-  return Object.entries(REPORT_ACTIONS).map(([action, settings]) => {
+  return visibleReportActions(report).map(([action, settings]) => {
     const allowed = available ? available.includes(action) : actionAllowed(report, action)
     return (
       <Button
@@ -105,13 +125,16 @@ function ReportEntries({ reports, onPreview }) {
           key={entry.id}
           className="rounded-lg border border-line bg-surface-muted px-3 py-2.5"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-caption text-ink-muted">{entry.time}</span>
+          <div className="flex items-start justify-between gap-2 text-small leading-relaxed text-ink-secondary">
+            <p className="m-0 min-w-0 flex-1">
+              <span className="font-medium">Người gửi:</span>{' '}
+              {entry.reporter || 'Tài khoản đã xóa'}
+            </p>
+            <span className="shrink-0 whitespace-nowrap text-right text-caption text-ink-muted">
+              {entry.time}
+            </span>
           </div>
           <div className="mt-2 grid gap-1 text-small leading-relaxed text-ink-secondary">
-            <p>
-              <span className="font-medium">Người gửi:</span> {entry.reporter || 'Tài khoản đã xóa'}
-            </p>
             <p>
               <span className="font-medium">Lý do:</span>{' '}
               {entry.reasonLabel || REPORT_REASON_LABELS[entry.reason] || entry.reason}
@@ -121,7 +144,7 @@ function ReportEntries({ reports, onPreview }) {
                 <span className="font-medium">Nội dung:</span> {entry.content}
               </p>
             )}
-            <small className="text-caption text-ink-subtle">
+            <small className="text-caption text-warning">
               {['resolved', 'dismissed'].includes(entry.status)
                 ? `Đã xử lý${entry.action ? `: ${REPORT_ACTIONS[entry.action]?.label || entry.action}` : ''}`
                 : 'Chưa xử lý'}
@@ -246,6 +269,7 @@ export default function Reports() {
   }, [notice])
 
   const items = result.items
+  const reportColumns = filters.targetType === 'user' ? REPORT_COLUMNS : POST_REPORT_COLUMNS
   const linkedReport = items.find(
     (report) => report.targetType === linkedTargetType && report.target?.id === linkedTargetId
   )
@@ -395,7 +419,7 @@ export default function Reports() {
             <option value="user">Tài khoản</option>
           </FilterSelect>
           <FilterSelect
-            label="Mức độ nghiêm trọng"
+            label="Mức độ"
             value={filters.severity}
             onChange={(event) => changeFilter('severity', event.target.value)}
           >
@@ -407,7 +431,7 @@ export default function Reports() {
             ))}
           </FilterSelect>
           <FilterSelect
-            label="Trạng thái xử lý"
+            label="Trạng thái"
             value={filters.queueStatus}
             onChange={(event) => changeFilter('queueStatus', event.target.value)}
           >
@@ -480,14 +504,7 @@ export default function Reports() {
       <DataTable
         caption="Hàng đợi report cần xử lý"
         minWidth="min-w-[900px]"
-        columns={[
-          ['Thời gian', 'w-1/6'],
-          ['Đối tượng', 'w-1/6'],
-          ['Số lượng', 'w-1/6', 'text-center'],
-          ['Người báo cáo', 'w-1/6'],
-          ['Mức độ', 'w-1/6'],
-          ['Thao tác', 'w-1/6'],
-        ]}
+        columns={reportColumns}
         empty={
           showEmpty && (
             <EmptyState
@@ -521,11 +538,11 @@ export default function Reports() {
             >
               <td className={cell}>
                 {report.targetType === 'post' && (
-                  <strong className="text-caption font-semibold text-primary">
+                  <strong className="text-caption font-semibold text-ink">
                     {report.displayCode}
                   </strong>
                 )}
-                <div className="mt-1.5 flex items-center gap-1 text-caption text-ink-muted">
+                <div className="mt-1.5 flex items-center gap-1 text-caption text-ink">
                   <Icon name="calendar" size={13} />
                   {report.time}
                 </div>
@@ -559,7 +576,12 @@ export default function Reports() {
                 <Severity value={report.severity} />
               </td>
               <td className={cell}>
-                <div className="mx-auto grid max-w-[120px] grid-cols-3 place-items-center gap-1.5">
+                <div
+                  className={cx(
+                    'flex flex-nowrap items-center gap-1',
+                    filters.targetType === '' ? 'justify-start pl-2' : 'justify-center'
+                  )}
+                >
                   <IconButton
                     icon="eye"
                     tone="view"
@@ -567,7 +589,7 @@ export default function Reports() {
                     label={`Xem report ${report.displayCode}`}
                     onClick={() => openDetail(report.id)}
                   />
-                  {Object.entries(REPORT_ACTIONS).map(([key, settings]) => (
+                  {visibleReportActions(report).map(([key, settings]) => (
                     <IconButton
                       key={key}
                       icon={settings.icon}

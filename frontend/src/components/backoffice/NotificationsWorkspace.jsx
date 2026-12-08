@@ -33,6 +33,13 @@ const formatTime = (value) =>
     minute: '2-digit',
   }).format(new Date(value))
 
+const formatDate = (value) =>
+  new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(value))
+
 const dayLabel = (value) => {
   const date = new Date(value)
   const today = new Date()
@@ -42,11 +49,23 @@ const dayLabel = (value) => {
   if (date.toDateString() === today.toDateString()) return 'Hôm nay'
   if (date.toDateString() === yesterday.toDateString()) return 'Hôm qua'
 
-  return new Intl.DateTimeFormat('vi-VN', {
+  const parts = new Intl.DateTimeFormat('vi-VN', {
     weekday: 'long',
     day: 'numeric',
     month: 'numeric',
-  }).format(date)
+  }).formatToParts(date)
+
+  return parts
+    .map(({ type, value }) => {
+      if (type !== 'weekday') return value
+
+      return value
+        .toLocaleLowerCase('vi-VN')
+        .split(' ')
+        .map((word) => word.charAt(0).toLocaleUpperCase('vi-VN') + word.slice(1))
+        .join(' ')
+    })
+    .join('')
 }
 
 function groupNotifications(notifications) {
@@ -100,7 +119,15 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
   const notifications = currentResult?.items ?? EMPTY_NOTIFICATIONS
   const total = currentResult?.total ?? 0
   const isLoading = !currentResult && listError?.key !== requestKey
-  const grouped = useMemo(() => groupNotifications(notifications), [notifications])
+  const grouped = useMemo(() => {
+    const pinnedNotifications = notifications.filter((notification) => notification.pinned)
+    const datedNotifications = notifications.filter((notification) => !notification.pinned)
+
+    return {
+      ...(pinnedNotifications.length ? { 'Đã ghim': pinnedNotifications } : {}),
+      ...groupNotifications(datedNotifications),
+    }
+  }, [notifications])
   const filterTypes = role === 'admin' ? ADMIN_NOTIFICATION_FILTER_TYPES : NOTIFICATION_FILTER_TYPES
   const activeFilterCount =
     Number(filter !== 'all') +
@@ -364,7 +391,7 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
             onClick={markAllRead}
             className="shadow-md max-sm:flex-1"
           >
-            <Icon name="check" size={15} />
+            <Icon name="eye" size={15} />
             Đánh dấu tất cả đã đọc
           </Button>
         </div>
@@ -416,7 +443,7 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
       {currentResult &&
         Object.entries(grouped).map(([label, items]) => (
           <section className="mt-4" key={label}>
-            <h3 className="mb-2 ml-0.5 text-caption font-bold uppercase tracking-wider text-ink-secondary">
+            <h3 className="mb-2 ml-0.5 text-caption font-bold tracking-wider text-ink-secondary">
               {label}
             </h3>
             <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card">
@@ -426,9 +453,10 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
                 return (
                   <article
                     className={cx(
-                      'grid grid-cols-[38px_minmax(0,1fr)_auto] gap-3.5 border-t border-line-subtle px-4.5 py-4 first:border-t-0 max-sm:grid-cols-[34px_minmax(0,1fr)] max-sm:gap-3 max-sm:px-3.5',
-                      notification.unread && 'bg-primary-subtle shadow-[inset_3px_0_#2e6db4]',
-                      notification.pinned && !notification.unread && 'bg-warning-soft/30'
+                      'grid grid-cols-[38px_minmax(0,1fr)_auto] gap-3.5 border-t px-4.5 py-4 first:border-t-0 max-sm:grid-cols-[34px_minmax(0,1fr)] max-sm:gap-3 max-sm:px-3.5',
+                      notification.unread
+                        ? 'border-t-primary/20 bg-primary-soft'
+                        : 'border-t-primary/20 bg-surface'
                     )}
                     key={notification.id}
                   >
@@ -443,10 +471,14 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-[11px] text-ink-subtle">
-                        <span className="font-bold text-ink-secondary">{metadata.label}</span>
                         <time dateTime={notification.createdAt}>
                           {formatTime(notification.createdAt)}
                         </time>
+                        {notification.pinned && (
+                          <time dateTime={notification.createdAt}>
+                            {formatDate(notification.createdAt)}
+                          </time>
+                        )}
                         {notification.unread && (
                           <span
                             className="size-1.75 rounded-full bg-primary"
@@ -455,28 +487,28 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
                         )}
                       </div>
                       <h4
-                        className={cx(
-                          'mt-1.5 text-small leading-relaxed text-ink',
-                          notification.unread && 'font-bold'
-                        )}
+                        className="mt-1.5 text-small leading-relaxed font-bold text-ink"
                       >
-                        {notification.title}
+                        {notification.href ? (
+                          <Link
+                            to={notification.href}
+                            className={cx(
+                              'text-inherit no-underline hover:text-primary hover:underline',
+                              focusRing
+                            )}
+                            onClick={() => {
+                              if (notification.unread) void markRead(notification.id, true)
+                            }}
+                          >
+                            {notification.title}
+                          </Link>
+                        ) : (
+                          notification.title
+                        )}
                       </h4>
                       <p className="mt-1 max-w-195 text-caption leading-relaxed text-ink-secondary">
                         {notification.body}
                       </p>
-                      {notification.href && notification.actionLabel && (
-                        <Link
-                          className="mt-2 inline-flex items-center gap-1 text-caption font-bold text-primary hover:underline"
-                          to={notification.href}
-                          onClick={() => {
-                            if (notification.unread) void markRead(notification.id, true)
-                          }}
-                        >
-                          {notification.actionLabel}
-                          <Icon name="next" size={14} />
-                        </Link>
-                      )}
                     </div>
 
                     <div className="flex items-start gap-1 max-sm:col-start-2">
@@ -491,7 +523,7 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
                         onClick={() => void togglePin(notification.id, !notification.pinned)}
                       />
                       <IconButton
-                        icon={notification.unread ? 'check' : 'mail'}
+                        icon={notification.unread ? 'eye' : 'mail'}
                         label={notification.unread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc'}
                         size={30}
                         onClick={() => void markRead(notification.id, notification.unread)}

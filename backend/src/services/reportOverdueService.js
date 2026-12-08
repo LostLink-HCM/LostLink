@@ -73,7 +73,7 @@ const remindOverdueReports = async (now = new Date()) => {
       targetId,
       overdueCount: group.overdueCount,
       oldestAt: group.oldestAt,
-      preview: `${group.overdueCount} report chưa xử lý đã quá ${days} ngày · ${subject}`,
+      preview: `${group.overdueCount} report chưa xử lý đã quá ${days} ngày - ${subject}`,
     }
   })
 

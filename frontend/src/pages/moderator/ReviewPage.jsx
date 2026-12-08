@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import Badge from '../../components/backoffice/Badge'
 import Button from '../../components/backoffice/Button'
 import DataTable, { cell } from '../../components/backoffice/DataTable'
 import DateRange from '../../components/backoffice/DateRange'
@@ -42,13 +41,6 @@ import { AREAS } from '../../data/homeFeed'
 const AREA_OPTIONS = [...AREAS].sort((left, right) => left.localeCompare(right, 'vi'))
 
 const EMPTY_FILTERS = { category: '', type: '', district: '', from: '', to: '', query: '' }
-
-const CATEGORY_TONES = {
-  'Đồ điện tử': 'primary',
-  'Ví / Giấy tờ': 'info',
-  'Thú cưng': 'success',
-  'Chìa khóa': 'warning',
-}
 
 const keepServerFilteredPosts = (posts) => posts
 
@@ -94,6 +86,7 @@ export default function Review() {
   const [decisionLoading, setDecisionLoading] = useState(false)
   const [csvExporting, setCsvExporting] = useState(false)
   const [notice, setNotice] = useState('')
+  const [showLinkedPostUnavailableNotice, setShowLinkedPostUnavailableNotice] = useState(false)
   const [detailPost, setDetailPost] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -147,6 +140,18 @@ export default function Review() {
   const linkedPostUnavailable = Boolean(
     linkedPostId && !listLoading && !listError && !filtered.some((post) => post.id === linkedPostId)
   )
+
+  useEffect(() => {
+    if (!linkedPostUnavailable) {
+      setShowLinkedPostUnavailableNotice(false)
+      return undefined
+    }
+
+    scrollPageToTop()
+    setShowLinkedPostUnavailableNotice(true)
+    const timeout = window.setTimeout(() => setShowLinkedPostUnavailableNotice(false), 3000)
+    return () => window.clearTimeout(timeout)
+  }, [linkedPostId, linkedPostUnavailable])
 
   useEffect(() => {
     const requestId = ++filterRequestId.current
@@ -487,17 +492,19 @@ export default function Review() {
         </div>
       )}
       {notice && <Notice>{notice}</Notice>}
-      {linkedPostUnavailable && <Notice>Bài đăng này không còn trong hàng đợi kiểm duyệt.</Notice>}
+      {showLinkedPostUnavailableNotice && (
+        <Notice tone="success">Bài đăng này không còn trong hàng đợi kiểm duyệt.</Notice>
+      )}
 
       <DataTable
         caption="Bài đăng chờ kiểm duyệt"
         minWidth="min-w-[800px]"
         columns={[
-          ['ID', 'w-[12%]'],
-          ['Bài đăng chờ duyệt', 'w-[28%]'],
-          ['Người đăng', 'w-[20%]'],
-          ['Danh mục & Vị trí', 'w-[23%]'],
-          ['Thao tác', 'w-[17%]'],
+          ['ID', 'w-[10%]'],
+          ['Bài đăng chờ duyệt', 'w-[32%]'],
+          ['Người đăng', 'w-[19%]'],
+          ['Danh mục & Vị trí', 'w-[29%]'],
+          ['Thao tác', 'w-[10%]'],
         ]}
         empty={
           !listLoading &&
@@ -539,11 +546,10 @@ export default function Review() {
               </td>
               <td className={cell}>
                 <strong className="block text-small font-semibold">{post.author}</strong>
-                <Reputation score={post.reputation} />
+                <Meta icon="calendar">{post.dateTime}</Meta>
               </td>
               <td className={cell}>
-                <Badge tone={CATEGORY_TONES[post.category] ?? 'neutral'}>{post.category}</Badge>
-                <Meta icon="calendar">{post.dateTime}</Meta>
+                <span className="text-small font-semibold text-ink">{post.category}</span>
                 <Meta icon="pin">{post.location}</Meta>
               </td>
               <td className={cell}>

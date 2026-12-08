@@ -170,7 +170,7 @@ const seedReportQueueNotifications = async (moderators) => {
           refType: group.targetType === 'post' ? 'Post' : 'User',
           refId: group.targetId,
         },
-        preview: `${group.count} report chưa xử lý • Mức độ cao nhất: ${SEVERITY_LABEL[group.severity]} • ${group.label}`,
+        preview: `${group.count} report chưa xử lý - Mức độ cao nhất: ${SEVERITY_LABEL[group.severity]} - ${group.label}`,
         createdAt: group.latestReportAt,
       })
     }
@@ -273,7 +273,7 @@ const seedInteractionSamples = async (admins, moderators) => {
           refType: group.targetType === 'post' ? 'Post' : 'User',
           refId: group.targetId,
         },
-        preview: `${group.count} report chưa xử lý • Mức độ cao nhất: ${SEVERITY_LABEL[group.severity]} • ${group.label}`,
+        preview: `${group.count} report chưa xử lý - Mức độ cao nhất: ${SEVERITY_LABEL[group.severity]} - ${group.label}`,
         createdAt: index === 0 ? dateInVietnam(1, 11) : dateInVietnam(2, 16),
         isRead: index > 0,
         isPinned: index === 0,
