@@ -231,7 +231,7 @@ const notifyReportQueue = async (reportId) => {
         ? `${target.code}: ${target.title}`
         : target.username
       : 'Đối tượng không còn tồn tại'
-    const preview = `${reports.length} report chưa xử lý • Mức độ cao nhất: ${SEVERITY_LABEL[severity]} • ${subject}`
+    const preview = `${reports.length} report chưa xử lý - Mức độ cao nhất: ${SEVERITY_LABEL[severity]} - ${subject}`
 
     // Gộp cảnh báo ngưỡng cũ vào thông báo của đúng nhóm report để tránh hai dòng cho cùng đối tượng.
     if (report.targetUser) {

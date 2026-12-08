@@ -15,7 +15,7 @@ const formatDateTime = (value) => {
     hourCycle: 'h23',
   }).formatToParts(date)
   const fields = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]))
-  return `${fields.day}/${fields.month}/${fields.year} ${fields.hour}:${fields.minute}`
+  return `${fields.hour}:${fields.minute} ${fields.day}/${fields.month}/${fields.year}`
 }
 
 const toReviewPost = (post) => ({

@@ -4,10 +4,11 @@ import Badge from './Badge'
 import Button from './Button'
 import DataTable, { cell } from './DataTable'
 import DateRange from './DateRange'
+import { FilterSearch, FilterSelect } from './InlineFilterControls'
 import DetailList from './DetailList'
 import Dialog from './Dialog'
 import EmptyState from './EmptyState'
-import Field, { Input, Select, Textarea } from './Field'
+import Field, { Select, Textarea } from './Field'
 import Icon from '../common/Icon'
 import IconButton from './IconButton'
 import Notice from './Notice'
@@ -39,6 +40,9 @@ import useLinkedHighlight from '../../hooks/useLinkedHighlight'
 import useBackofficeActionLock from '../../hooks/useBackofficeActionLock'
 import { cx, linkedHighlight } from './classes'
 import { REJECT_REASONS } from '../../lib/moderator/moderation'
+import { AREAS } from '../../data/homeFeed'
+
+const AREA_OPTIONS = [...AREAS].sort((left, right) => left.localeCompare(right, 'vi'))
 
 const STATUS_TONES = {
   pending: 'warning',
@@ -267,7 +271,6 @@ export default function PostsWorkspace() {
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [listState, setListState] = useState({ key: null, items: [], error: '' })
   const [categoryOptions, setCategoryOptions] = useState([])
-  const [districtOptions, setDistrictOptions] = useState([])
   const [detailState, setDetailState] = useState({ id: null, post: null, error: '' })
   const [previewImageIndex, setPreviewImageIndex] = useState(null)
   const [statusHistoryOpen, setStatusHistoryOpen] = useState(false)
@@ -403,11 +406,6 @@ export default function PostsWorkspace() {
           })
           return [...options.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
         })
-        setDistrictOptions((previous) =>
-          [...new Set([...previous, ...items.map((post) => post.district).filter(Boolean)])].sort(
-            (a, b) => a.localeCompare(b, 'vi')
-          )
-        )
       })
       .catch((error) => {
         if (active) setListState({ key: requestKey, items: [], error: error.message })
@@ -580,90 +578,67 @@ export default function PostsWorkspace() {
       <div ref={toolbarRef} className={toolbarClassName}>
         <section
           aria-label="Bộ lọc bài đăng"
-          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+          className="flex flex-wrap items-center gap-x-2 gap-y-2.5"
         >
-          <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(4,minmax(0,1fr))] gap-3 max-sm:grid-cols-2">
-            <Field label="Tìm kiếm">
-              {(a) => (
-                <Input
-                  {...a}
-                  type="search"
-                  maxLength={100}
-                  value={filters.query}
-                  onChange={(e) => changeFilter('query', e.target.value)}
-                  placeholder="Tiêu đề, người đăng, khu vực…"
-                />
-              )}
-            </Field>
-            <Field label="Trạng thái">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.status}
-                  onChange={(e) => changeFilter('status', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                  <option value="hidden">Đã ẩn</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Danh mục">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.category}
-                  onChange={(e) => changeFilter('category', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {categoryOptions.map((category) => (
-                    <option key={category.slug} value={category.slug}>
-                      {category.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Loại bài đăng">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.type}
-                  onChange={(e) => changeFilter('type', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  <option value="lost">Mất đồ</option>
-                  <option value="found">Nhặt được</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Khu vực">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.district}
-                  onChange={(e) => changeFilter('district', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {districtOptions.map((district) => (
-                    <option key={district}>{district}</option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </div>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
+          <FilterSearch
+            value={filters.query}
+            onChange={(event) => changeFilter('query', event.target.value)}
+            placeholder="Tiêu đề, người đăng, khu vực…"
+          />
+          <FilterSelect
+            label="Trạng thái"
+            value={filters.status}
+            onChange={(event) => changeFilter('status', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+            <option value="hidden">Đã ẩn</option>
+          </FilterSelect>
+          <FilterSelect
+            label="Danh mục"
+            value={filters.category}
+            onChange={(event) => changeFilter('category', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {categoryOptions.map((category) => (
+              <option key={category.slug} value={category.slug}>
+                {category.name}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            label="Loại bài đăng"
+            value={filters.type}
+            onChange={(event) => changeFilter('type', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            <option value="lost">Mất đồ</option>
+            <option value="found">Nhặt được</option>
+          </FilterSelect>
+          <FilterSelect
+            label="Khu vực"
+            value={filters.district}
+            onChange={(event) => changeFilter('district', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {AREA_OPTIONS.map((district) => (
+              <option key={district}>{district}</option>
+            ))}
+          </FilterSelect>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <ResetFiltersButton
                 label="Đặt lại bộ lọc"
                 count={activeFilters.length}
                 onClick={resetFilters}
+                className="shadow-md"
               />
               <Button
+                className="shadow-md"
                 onClick={exportCsv}
                 disabled={
                   csvExporting || invalidRange || loading || Boolean(listError) || !filtered.length
@@ -681,7 +656,6 @@ export default function PostsWorkspace() {
             </div>
           </DateRange>
         </section>
-
         {/* Tổng số và phân trang chung một hàng phía trên bảng */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="text-small text-ink-muted" aria-live="polite">

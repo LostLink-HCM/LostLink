@@ -421,12 +421,10 @@ test.describe('Nhật ký thao tác của admin', () => {
       await filters(page).getByRole('combobox', { name: label, exact: true }).selectOption(value)
       expect((await response).ok()).toBeTruthy()
     }
-    for (const [label, key] of [
-      ['Từ ngày', 'from'],
-      ['Đến ngày', 'to'],
-    ]) {
+    const dateInputs = filters(page).getByPlaceholder('dd/mm/yyyy')
+    for (const [index, key] of ['from', 'to'].entries()) {
       const response = waitForAudit(page, { [key]: '2026-11-11' })
-      await filters(page).getByRole('textbox', { name: label, exact: true }).fill('2026-11-11')
+      await dateInputs.nth(index).fill('2026-11-11')
       expect((await response).ok()).toBeTruthy()
     }
     const queried = waitForAudit(page, { q: 'Ảnh' })

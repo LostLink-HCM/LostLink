@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import Badge from '../../components/backoffice/Badge'
 import Button from '../../components/backoffice/Button'
 import DataTable, { cell } from '../../components/backoffice/DataTable'
 import DateRange from '../../components/backoffice/DateRange'
+import { FilterSearch, FilterSelect } from '../../components/backoffice/InlineFilterControls'
 import DetailList from '../../components/backoffice/DetailList'
 import Dialog from '../../components/backoffice/Dialog'
 import ActionLockNotice from '../../components/backoffice/ActionLockNotice'
 import EmptyState from '../../components/backoffice/EmptyState'
-import Field, { Input, Select, Textarea } from '../../components/backoffice/Field'
+import Field, { Select, Textarea } from '../../components/backoffice/Field'
 import Icon from '../../components/common/Icon'
 import IconButton from '../../components/backoffice/IconButton'
 import Notice from '../../components/backoffice/Notice'
@@ -36,15 +36,11 @@ import useLinkedHighlight from '../../hooks/useLinkedHighlight'
 import useBackofficeActionLock from '../../hooks/useBackofficeActionLock'
 import { cx, linkedHighlight } from '../../components/backoffice/classes'
 import { onSocket } from '../../lib/socket'
+import { AREAS } from '../../data/homeFeed'
+
+const AREA_OPTIONS = [...AREAS].sort((left, right) => left.localeCompare(right, 'vi'))
 
 const EMPTY_FILTERS = { category: '', type: '', district: '', from: '', to: '', query: '' }
-
-const CATEGORY_TONES = {
-  'Đồ điện tử': 'primary',
-  'Ví / Giấy tờ': 'info',
-  'Thú cưng': 'success',
-  'Chìa khóa': 'warning',
-}
 
 const keepServerFilteredPosts = (posts) => posts
 
@@ -90,6 +86,7 @@ export default function Review() {
   const [decisionLoading, setDecisionLoading] = useState(false)
   const [csvExporting, setCsvExporting] = useState(false)
   const [notice, setNotice] = useState('')
+  const [dismissedLinkedPostFocusKey, setDismissedLinkedPostFocusKey] = useState(null)
   const [detailPost, setDetailPost] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -143,6 +140,16 @@ export default function Review() {
   const linkedPostUnavailable = Boolean(
     linkedPostId && !listLoading && !listError && !filtered.some((post) => post.id === linkedPostId)
   )
+  const showLinkedPostUnavailableNotice =
+    linkedPostUnavailable && dismissedLinkedPostFocusKey !== focusKey
+
+  useEffect(() => {
+    if (!linkedPostUnavailable) return undefined
+
+    scrollPageToTop()
+    const timeout = window.setTimeout(() => setDismissedLinkedPostFocusKey(focusKey), 3000)
+    return () => window.clearTimeout(timeout)
+  }, [focusKey, linkedPostUnavailable])
 
   useEffect(() => {
     const requestId = ++filterRequestId.current
@@ -371,92 +378,73 @@ export default function Review() {
       <div ref={toolbarRef} className={toolbarClassName}>
         <section
           aria-label="Bộ lọc hàng đợi"
-          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+          className="flex flex-wrap items-center gap-x-2 gap-y-2.5"
         >
-          <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(3,minmax(0,1fr))] gap-3 max-sm:grid-cols-2">
-            <Field label="Tìm kiếm">
-              {(a) => (
-                <Input
-                  {...a}
-                  type="search"
-                  maxLength={100}
-                  value={filters.query}
-                  onChange={(e) => changeFilter('query', e.target.value)}
-                  placeholder="Tiêu đề, người đăng, khu vực…"
-                />
+          <FilterSearch
+            value={filters.query}
+            onChange={(event) => changeFilter('query', event.target.value)}
+            placeholder="Tiêu đề, người đăng, khu vực…"
+          />
+          <FilterSelect
+            label="Danh mục"
+            value={filters.category}
+            onChange={(event) => changeFilter('category', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {[
+              ...new Map(
+                posts
+                  .filter((post) => post.categorySlug && post.category)
+                  .map((post) => [post.categorySlug, post.category])
+              ),
+            ].map(([slug, category]) => (
+              <option key={slug} value={slug}>
+                {category}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            label="Loại bài đăng"
+            value={filters.type}
+            onChange={(event) => changeFilter('type', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            <option value="lost">Mất đồ</option>
+            <option value="found">Nhặt được</option>
+          </FilterSelect>
+          <FilterSelect
+            label="Khu vực"
+            value={filters.district}
+            onChange={(event) => changeFilter('district', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {AREA_OPTIONS.map((district) => (
+              <option key={district}>{district}</option>
+            ))}
+          </FilterSelect>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ResetFiltersButton
+              label="Đặt lại bộ lọc và tải lại danh sách"
+              count={activeFilters.length}
+              onClick={resetAllFilters}
+              className="shadow-md"
+            />
+            <Button
+              className="shadow-md"
+              onClick={exportCsv}
+              disabled={csvExporting || !filtered.length}
+            >
+              {csvExporting ? (
+                'Đang xuất…'
+              ) : (
+                <>
+                  <Icon name="download" />
+                  Xuất CSV
+                </>
               )}
-            </Field>
-            <Field label="Danh mục">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.category}
-                  onChange={(e) => changeFilter('category', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {[
-                    ...new Map(
-                      posts
-                        .filter((post) => post.categorySlug && post.category)
-                        .map((post) => [post.categorySlug, post.category])
-                    ),
-                  ].map(([slug, category]) => (
-                    <option key={slug} value={slug}>
-                      {category}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Loại bài đăng">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.type}
-                  onChange={(e) => changeFilter('type', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  <option value="lost">Mất đồ</option>
-                  <option value="found">Nhặt được</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Khu vực">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.district}
-                  onChange={(e) => changeFilter('district', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {[...new Set(posts.map((post) => post.district).filter(Boolean))].map(
-                    (district) => (
-                      <option key={district}>{district}</option>
-                    )
-                  )}
-                </Select>
-              )}
-            </Field>
+            </Button>
           </div>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
-              <ResetFiltersButton
-                label="Đặt lại bộ lọc và tải lại danh sách"
-                count={activeFilters.length}
-                onClick={resetAllFilters}
-              />
-              <Button onClick={exportCsv} disabled={csvExporting || !filtered.length}>
-                {csvExporting ? (
-                  'Đang xuất…'
-                ) : (
-                  <>
-                    <Icon name="download" />
-                    Xuất CSV
-                  </>
-                )}
-              </Button>
-            </div>
-          </DateRange>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline />
         </section>
 
         {/* Tổng số và phân trang chung một hàng phía trên bảng */}
@@ -502,17 +490,19 @@ export default function Review() {
         </div>
       )}
       {notice && <Notice>{notice}</Notice>}
-      {linkedPostUnavailable && <Notice>Bài đăng này không còn trong hàng đợi kiểm duyệt.</Notice>}
+      {showLinkedPostUnavailableNotice && (
+        <Notice tone="success">Bài đăng này không còn trong hàng đợi kiểm duyệt.</Notice>
+      )}
 
       <DataTable
         caption="Bài đăng chờ kiểm duyệt"
         minWidth="min-w-[800px]"
         columns={[
-          ['ID', 'w-[12%]'],
-          ['Bài đăng chờ duyệt', 'w-[28%]'],
-          ['Người đăng', 'w-[20%]'],
-          ['Danh mục & Vị trí', 'w-[23%]'],
-          ['Thao tác', 'w-[17%]'],
+          ['ID', 'w-[10%]'],
+          ['Bài đăng chờ duyệt', 'w-[32%]'],
+          ['Người đăng', 'w-[19%]'],
+          ['Danh mục & Vị trí', 'w-[29%]'],
+          ['Thao tác', 'w-[10%]'],
         ]}
         empty={
           !listLoading &&
@@ -554,11 +544,10 @@ export default function Review() {
               </td>
               <td className={cell}>
                 <strong className="block text-small font-semibold">{post.author}</strong>
-                <Reputation score={post.reputation} />
+                <Meta icon="calendar">{post.dateTime}</Meta>
               </td>
               <td className={cell}>
-                <Badge tone={CATEGORY_TONES[post.category] ?? 'neutral'}>{post.category}</Badge>
-                <Meta icon="calendar">{post.dateTime}</Meta>
+                <span className="text-small font-semibold text-ink">{post.category}</span>
                 <Meta icon="pin">{post.location}</Meta>
               </td>
               <td className={cell}>

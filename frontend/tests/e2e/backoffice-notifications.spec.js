@@ -306,7 +306,7 @@ test.describe('Thông báo backoffice của admin và moderator', () => {
 
     await page.goto('/moderator/notifications')
     await loginThroughUi(page, MODERATOR)
-    await page.getByRole('link', { name: 'Mở hàng đợi report' }).click()
+    await page.getByRole('link', { name: 'Report cần xử lý', exact: true }).click()
 
     await expect(page).toHaveURL(
       new RegExp(`/moderator/reports\\?targetType=post&targetId=${targetId}`)
@@ -390,7 +390,7 @@ test.describe('Thông báo backoffice của admin và moderator', () => {
 
     await page.goto('/moderator/notifications')
     await loginThroughUi(page, MODERATOR)
-    await page.getByRole('link', { name: 'Mở hàng đợi kiểm duyệt' }).click()
+    await page.getByRole('link', { name: 'Bài đăng đang chờ kiểm duyệt', exact: true }).click()
 
     await expect(page).toHaveURL(new RegExp(`/moderator/review\\?post=${postId}`))
     const row = page
@@ -418,7 +418,7 @@ test.describe('Thông báo backoffice của admin và moderator', () => {
 
     await page.goto('/admin/notifications')
     await loginThroughUi(page, ADMIN)
-    await page.getByRole('link', { name: 'Mở hồ sơ tài khoản' }).click()
+    await page.getByRole('link', { name: 'Tài khoản tự động bị hạn chế', exact: true }).click()
 
     await expect(page).toHaveURL(new RegExp(`/admin/users\\?user=${userId}`))
     await expect(page.getByRole('region', { name: 'Bảng người dùng' })).toBeVisible()
