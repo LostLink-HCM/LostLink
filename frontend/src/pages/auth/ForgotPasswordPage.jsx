@@ -10,6 +10,8 @@ import {
   PrimaryButton,
   TextLink,
 } from '../../components/auth/AuthControls'
+import Captcha from '../../components/auth/Captcha'
+import useCaptcha from '../../hooks/useCaptcha'
 
 export default function ForgotPasswordPage() {
   const location = useLocation()
@@ -21,6 +23,7 @@ export default function ForgotPasswordPage() {
   // { email, expiresInMinutes, resendAfterSeconds } sau khi gửi thành công
   const [sent, setSent] = useState(null)
   const [cooldown, setCooldown] = useState(0)
+  const captcha = useCaptcha()
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -35,7 +38,7 @@ export default function ForgotPasswordPage() {
     setEmailError('')
     setLoading(true)
     try {
-      const res = await authApi.forgotPassword(email)
+      const res = await authApi.forgotPassword(email, captcha.token)
       setSent(res.data)
       setCooldown(res.data.resendAfterSeconds)
     } catch (err) {
@@ -43,6 +46,8 @@ export default function ForgotPasswordPage() {
       else setError(err.message)
     } finally {
       setLoading(false)
+      // Token đã dùng, lấy token mới cho lần gửi lại
+      captcha.reset()
     }
   }
 
@@ -87,7 +92,13 @@ export default function ForgotPasswordPage() {
           error={emailError}
         />
 
-        <PrimaryButton type="submit" className="mt-1.5" disabled={loading || cooldown > 0}>
+        <Captcha key={captcha.key} onToken={captcha.setToken} />
+
+        <PrimaryButton
+          type="submit"
+          className="mt-1.5"
+          disabled={loading || cooldown > 0 || !captcha.ready}
+        >
           {buttonLabel}
         </PrimaryButton>
       </form>

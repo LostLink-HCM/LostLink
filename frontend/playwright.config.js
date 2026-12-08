@@ -59,6 +59,7 @@ export default defineConfig({
         VITE_API_URL: `http://localhost:${API_PORT}/api`,
         VITE_GOOGLE_CLIENT_ID: '',
         VITE_SENTRY_DSN: '',
+        VITE_TURNSTILE_SITE_KEY: '',
         FRONTEND_COMBINED_COVERAGE: process.env.FRONTEND_COMBINED_COVERAGE || '',
       },
       timeout: 120_000,

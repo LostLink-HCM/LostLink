@@ -12,7 +12,9 @@ import {
   PrimaryButton,
   TextLink,
 } from '../../components/auth/AuthControls'
+import Captcha from '../../components/auth/Captcha'
 import { useAuth } from '../../auth/AuthContext'
+import { CAPTCHA_SITE_KEY } from '../../hooks/useCaptcha'
 import { homePathFor } from '../../lib/session'
 
 const CODE_LENGTH = 6
@@ -36,6 +38,8 @@ export default function VerifyEmailPage() {
   const [notice, setNotice] = useState(location.state?.notice ?? '')
   const [emailError, setEmailError] = useState('')
   const [verifiedUser, setVerifiedUser] = useState(null)
+  // Đang hiện widget Turnstile, xác minh xong mới gửi lại mã
+  const [verifyingBot, setVerifyingBot] = useState(false)
   const boxes = useRef([])
 
   useEffect(() => {
@@ -106,13 +110,10 @@ export default function VerifyEmailPage() {
     }
   }
 
-  const onResend = async () => {
-    if (cooldown > 0) return
-    setError('')
-    setNotice('')
-    setEmailError('')
+  const sendCode = async (captchaToken) => {
+    setVerifyingBot(false)
     try {
-      const res = await authApi.resendCode(email)
+      const res = await authApi.resendCode(email, captchaToken)
       setNotice(res.message)
       setDigits(emptyCode())
       setCooldown(res.data.resendAfterSeconds)
@@ -120,6 +121,16 @@ export default function VerifyEmailPage() {
       if (err.fieldErrors?.email) setEmailError(err.fieldErrors.email)
       else setError(err.message)
     }
+  }
+
+  const onResend = () => {
+    if (cooldown > 0) return
+    setError('')
+    setNotice('')
+    setEmailError('')
+    // Chỉ hiện widget khi cần gửi lại, người chỉ nhập mã không phải qua bước này
+    if (CAPTCHA_SITE_KEY) setVerifyingBot(true)
+    else sendCode()
   }
 
   if (verifiedUser) {
@@ -228,10 +239,20 @@ export default function VerifyEmailPage() {
 
       <p className="mb-0 mt-3.5 text-caption text-au-ink/60" aria-live="polite">
         {cooldown > 0 ? `Chưa nhận được mã? Gửi lại sau ${cooldown}s. ` : 'Chưa nhận được mã? '}
-        <TextLink type="button" onClick={onResend} disabled={cooldown > 0 || !email}>
+        <TextLink
+          type="button"
+          onClick={onResend}
+          disabled={cooldown > 0 || !email || verifyingBot}
+        >
           Gửi lại mã
         </TextLink>
       </p>
+
+      {verifyingBot && (
+        <div className="mt-2.5">
+          <Captcha onToken={(token) => token && sendCode(token)} />
+        </div>
+      )}
 
       <Note className="mt-3.5">Không thấy email? Hãy kiểm tra thư mục Spam.</Note>
 

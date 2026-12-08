@@ -10,8 +10,10 @@ import {
   PrimaryButton,
   TextLink,
 } from '../../components/auth/AuthControls'
+import Captcha from '../../components/auth/Captcha'
 import GoogleSignIn from '../../components/auth/GoogleSignIn'
 import { useAuth } from '../../auth/AuthContext'
+import useCaptcha from '../../hooks/useCaptcha'
 import { homePathFor } from '../../lib/session'
 
 export default function LoginPage() {
@@ -24,6 +26,7 @@ export default function LoginPage() {
   // Trang đặt lại mật khẩu chuyển sang đây kèm thông báo thành công
   const [notice, setNotice] = useState(location.state?.notice ?? '')
   const [fieldErrors, setFieldErrors] = useState({})
+  const captcha = useCaptcha()
 
   const onChange = (e) => {
     const { name, value } = e.target
@@ -37,7 +40,7 @@ export default function LoginPage() {
     setNotice('')
     setLoading(true)
     try {
-      const res = await authApi.login(form)
+      const res = await authApi.login({ ...form, captchaToken: captcha.token })
       signIn(res.data)
       // Bị guard chặn thì quay lại đúng trang đó, không thì về trang theo role
       navigate(location.state?.from ?? homePathFor(res.data.user), { replace: true })
@@ -52,6 +55,7 @@ export default function LoginPage() {
         })
         return
       }
+      captcha.reset()
       setFieldErrors(err.fieldErrors ?? {})
       if (!err.details?.length) setError(err.message)
       setLoading(false)
@@ -100,7 +104,9 @@ export default function LoginPage() {
           </TextLink>
         </div>
 
-        <PrimaryButton type="submit" className="mt-1.5" disabled={loading}>
+        <Captcha key={captcha.key} onToken={captcha.setToken} />
+
+        <PrimaryButton type="submit" className="mt-1.5" disabled={loading || !captcha.ready}>
           {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </PrimaryButton>
       </form>

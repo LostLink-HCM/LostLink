@@ -54,4 +54,6 @@ module.exports = {
   vietmap: {
     apiKey: process.env.VIETMAP_API_KEY,
   },
+  // Secret Cloudflare Turnstile chống bot ở đăng nhập, đăng ký, gửi lại mã, quên mật khẩu. Để trống thì bỏ qua
+  turnstileSecret: process.env.TURNSTILE_SECRET_KEY,
 }

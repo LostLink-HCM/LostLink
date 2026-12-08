@@ -6,7 +6,8 @@ export const register = (payload) => api.post('/auth/register', payload, pub)
 
 export const verifyEmail = (payload) => api.post('/auth/verify-email', payload, pub)
 
-export const resendCode = (email) => api.post('/auth/resend-code', { email }, pub)
+export const resendCode = (email, captchaToken) =>
+  api.post('/auth/resend-code', { email, captchaToken }, pub)
 
 export const login = (payload) => api.post('/auth/login', payload, pub)
 
@@ -14,7 +15,8 @@ export const login = (payload) => api.post('/auth/login', payload, pub)
 export const googleLogin = (idToken, consent = {}) =>
   api.post('/auth/google', { idToken, ...consent }, pub)
 
-export const forgotPassword = (email) => api.post('/auth/forgot-password', { email }, pub)
+export const forgotPassword = (email, captchaToken) =>
+  api.post('/auth/forgot-password', { email, captchaToken }, pub)
 
 export const resetPassword = (payload) => api.post('/auth/reset-password', payload, pub)
 
