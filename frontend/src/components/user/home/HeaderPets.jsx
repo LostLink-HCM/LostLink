@@ -22,7 +22,7 @@ export default function HeaderPets({ className = '' }) {
       onClick={() => setUp((v) => !v)}
       className={`group/pets flex cursor-pointer items-end gap-2 overflow-hidden ${className}`}
     >
-      <PeekCat className={`${pet} [animation-delay:0.6s]`} />
+      <PeekCat tailLeft className={`${pet} [animation-delay:0.6s]`} />
       <PeekDog className={`${pet} [animation-delay:0.9s]`} />
     </div>
   )

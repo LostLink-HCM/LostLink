@@ -87,6 +87,7 @@ export default function ModeratorLayout() {
   return (
     <BackofficeLayout
       basePath="/moderator"
+      tone="moderator"
       activeFallbackPath="/posts"
       navigation={navigation}
       sidebarLabel="Điều hướng moderator"

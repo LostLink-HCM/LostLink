@@ -54,7 +54,7 @@ function RelationGroup({
       ref={groupRef}
       className={cx(
         'py-4 first:pt-0 last:pb-0',
-        highlighted && 'rounded-lg bg-[#f7fafd] px-3 ring-2 ring-[#3976bd]/40'
+        highlighted && 'rounded-lg bg-tone/3 px-3 ring-2 ring-tone/30'
       )}
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -86,7 +86,7 @@ function RelationGroup({
           {members.map((member) => (
             <li
               key={member.id}
-              className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-soft py-1 pr-1 pl-3 text-small font-medium text-primary"
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-tone/8 py-1 pr-1 pl-3 text-small font-medium text-tone"
             >
               <span className="truncate">{member.name}</span>
               <button
@@ -105,8 +105,8 @@ function RelationGroup({
         </ul>
       )}
 
-      <details className="mt-3 rounded-lg border border-[#c4d2e2] bg-white">
-        <summary className="cursor-pointer rounded-xl px-3 py-2 text-small font-semibold text-primary outline-none hover:bg-primary-faint focus-visible:ring-2 focus-visible:ring-focus/30">
+      <details className="mt-3 rounded-lg border border-line bg-white">
+        <summary className="cursor-pointer rounded-xl px-3 py-2 text-small font-semibold text-tone outline-none hover:bg-tone/4 focus-visible:ring-2 focus-visible:ring-focus/30">
           Chọn danh mục
         </summary>
         <div className="grid max-h-52 gap-1 overflow-y-auto border-t border-line-subtle p-2 sm:grid-cols-2">
@@ -118,14 +118,12 @@ function RelationGroup({
                 key={category.id}
                 className={cx(
                   'flex items-center gap-2 rounded-md px-2.5 py-2 text-small text-ink-secondary',
-                  inOtherGroup
-                    ? 'cursor-not-allowed opacity-50'
-                    : 'cursor-pointer hover:bg-primary-subtle'
+                  inOtherGroup ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-tone/6'
                 )}
               >
                 <input
                   type="checkbox"
-                  className="size-4 shrink-0 accent-primary"
+                  className="size-4 shrink-0 accent-tone"
                   checked={relation.memberCategoryIds.includes(category.id)}
                   disabled={inOtherGroup}
                   onChange={() => toggle(category.id)}
@@ -239,7 +237,7 @@ export default function RelationsTab({ category, categories, onSave, onDirtyChan
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="m-0 flex items-start gap-2.5 rounded-lg border border-[#d5e0ec] bg-[#edf3fa] px-4 py-3 text-small leading-relaxed text-[#24476b]">
+      <p className="m-0 flex items-start gap-2.5 rounded-lg border border-tone/12 bg-tone/4 px-4 py-3 text-small leading-relaxed text-tone">
         <Icon name="info" size={16} className="mt-0.5 shrink-0" />
         <span>
           Bài mất thuộc danh mục này sẽ được ghép với bài nhặt thuộc các danh mục bên dưới. Trùng
@@ -262,7 +260,7 @@ export default function RelationsTab({ category, categories, onSave, onDirtyChan
           }
         >
           {relations.length ? (
-            <div className="divide-y divide-[#c4d2e2]">
+            <div className="divide-y divide-line">
               {relations.map((relation, index) => (
                 <RelationGroup
                   key={relation.id}

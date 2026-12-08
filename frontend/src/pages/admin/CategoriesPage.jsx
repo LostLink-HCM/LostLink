@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
+import useMediaQuery from '../../hooks/useMediaQuery'
 import useSystemSettings from '../../hooks/useSystemSettings'
 import Icon from '../../components/common/Icon'
 import Button from '../../components/backoffice/Button'
 import Dialog from '../../components/backoffice/Dialog'
+import { useHeaderSlot } from '../../components/backoffice/headerSlot'
 import AlgorithmTab from '../../components/admin/categories/AlgorithmTab'
 import AttributesTab from '../../components/admin/categories/AttributesTab'
 import CategoryAvatar from '../../components/admin/categories/CategoryAvatar'
 import CategoryList from '../../components/admin/categories/CategoryList'
+import CategorySidebar from '../../components/admin/categories/CategorySidebar'
 import CategoryTabs from '../../components/admin/categories/CategoryTabs'
 import CreateCategoryDialog from '../../components/admin/categories/CreateCategoryDialog'
 import DeleteCategoryDialog from '../../components/admin/categories/DeleteCategoryDialog'
@@ -66,6 +70,9 @@ export default function Categories() {
       active = false
     }
   }, [])
+  // Màn hình rộng: danh sách danh mục thành cột trái; hẹp hơn thì dùng dropdown phía trên
+  const wide = useMediaQuery('(min-width: 64rem)')
+  const headerSlot = useHeaderSlot()
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedId = searchParams.get('category')
   const requestedTab = searchParams.get('tab')
@@ -245,6 +252,12 @@ export default function Categories() {
     setSelectedId([...next].sort(byOrder)[0]?.id)
   }
 
+  const sortedCategories = [...categories].sort((a, b) => {
+    if (a.id === recentCategoryId) return -1
+    if (b.id === recentCategoryId) return 1
+    return byOrder(a, b)
+  })
+
   const panelProps = (key) => ({
     role: 'tabpanel',
     id: `category-panel-${key}`,
@@ -280,6 +293,27 @@ export default function Categories() {
           </Button>
         </div>
       )}
+      {/* Mốc cập nhật của cả bộ danh mục: đặt trên thanh tiêu đề, cạnh ngày hôm nay */}
+      {headerSlot &&
+        createPortal(
+          <p
+            role="status"
+            className="m-0 ml-auto hidden items-center gap-1.5 border-r border-line pr-3 text-caption text-ink-muted md:flex"
+          >
+            <Icon name="history" size={15} className="shrink-0" />
+            {categoryState.updatedAt ? (
+              <span className="whitespace-nowrap">
+                Cập nhật lần cuối{' '}
+                <time dateTime={categoryState.updatedAt}>
+                  {new Date(categoryState.updatedAt).toLocaleString('vi-VN')}
+                </time>
+              </span>
+            ) : (
+              <span className="whitespace-nowrap">Chưa có cập nhật</span>
+            )}
+          </p>,
+          headerSlot
+        )}
       {(missing || (!categoryState.loading && selectedId && !selected)) && (
         <p
           role="alert"
@@ -288,127 +322,118 @@ export default function Categories() {
           {missing ? 'Đối tượng không còn tồn tại.' : 'Không tìm thấy danh mục trên trang quản lý.'}
         </p>
       )}
-      <div className="mb-4.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <CategoryList
-          categories={[...categories].sort((a, b) => {
-            if (a.id === recentCategoryId) return -1
-            if (b.id === recentCategoryId) return 1
-            return byOrder(a, b)
-          })}
-          total={categories.length}
-          loading={categoryState.loading}
-          selectedId={selected?.id}
-          onSelect={setSelectedId}
-        />
-        <div className="flex min-w-[220px] flex-col items-end gap-2 max-[640px]:w-full max-[640px]:items-stretch">
-          <div className="flex items-center gap-2 text-small text-primary" role="status">
-            <Icon name="history" size={16} className="shrink-0 text-primary" />
-            <span>Cập nhật lần gần nhất</span>
-            {categoryState.updatedAt ? (
-              <time className="font-semibold text-primary" dateTime={categoryState.updatedAt}>
-                {new Date(categoryState.updatedAt).toLocaleString('vi-VN')}
-              </time>
-            ) : (
-              <strong className="font-semibold text-primary">Chưa có cập nhật</strong>
-            )}
+      <div className="lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start lg:gap-5">
+        {wide ? (
+          <CategorySidebar
+            categories={sortedCategories}
+            total={categories.length}
+            loading={categoryState.loading}
+            selectedId={selected?.id}
+            onSelect={setSelectedId}
+            onAdd={openCreateCategory}
+          />
+        ) : (
+          <div className="mb-4.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <CategoryList
+              categories={sortedCategories}
+              total={categories.length}
+              loading={categoryState.loading}
+              selectedId={selected?.id}
+              onSelect={setSelectedId}
+            />
+            <Button
+              className="max-[640px]:w-full"
+              variant="primary"
+              icon="plus"
+              onClick={openCreateCategory}
+            >
+              Thêm danh mục
+            </Button>
           </div>
-          <Button
-            className="max-[640px]:w-full"
-            variant="primary"
-            icon="compose"
-            onClick={openCreateCategory}
-          >
-            Thêm danh mục
-          </Button>
-        </div>
-      </div>
+        )}
 
-      <div className="min-w-0">
-        {selected && (
-          <section
-            className="min-w-0 overflow-hidden rounded-2xl border border-[#8fa7c2] bg-white shadow-[0_4px_14px_#16233a12]"
-            aria-label={`Chi tiết danh mục ${selected.name}`}
-          >
-            <header className="border-b border-[#c4d2e2] bg-[#edf3fa] p-6 pb-4 max-[1100px]:p-4.5 max-[1100px]:pb-4 max-sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
-                <div className="flex min-w-0 items-center gap-4">
-                  <CategoryAvatar
-                    src={selected.icon}
-                    className="size-14 rounded-2xl shadow-raised"
-                  />
-                  <div className="min-w-0">
-                    <h2 className="m-0 text-2xl font-bold tracking-[-.4px] text-[#24476b]">
+        <div className="min-w-0">
+          {selected && (
+            <section
+              className="min-w-0 overflow-clip rounded-2xl border border-line bg-white shadow-[0_4px_14px_#16233a0d]"
+              aria-label={`Chi tiết danh mục ${selected.name}`}
+            >
+              <header className="border-b border-line bg-surface-muted px-6 pt-5 max-[1100px]:px-4.5 max-[1100px]:pt-4 max-sm:px-4 max-sm:pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <CategoryAvatar
+                      src={selected.icon}
+                      className="size-11 rounded-xl shadow-raised"
+                    />
+                    <h2 className="m-0 min-w-0 text-xl font-bold tracking-[-.3px] break-words text-tone">
                       {selected.name}
                     </h2>
-                    <p className="m-0 mt-1 text-small text-ink-muted">
-                      {selected.postCount ?? 0} bài đăng
-                    </p>
                   </div>
+                  <Button
+                    className="text-caption max-sm:w-full"
+                    variant="danger-quiet"
+                    icon="trash"
+                    disabled={categories.length <= 1}
+                    onClick={openDeleteCategory}
+                  >
+                    Xóa danh mục
+                  </Button>
                 </div>
-                <Button
-                  className="text-caption max-sm:w-full"
-                  variant="danger-subtle"
-                  icon="trash"
-                  disabled={categories.length <= 1}
-                  onClick={openDeleteCategory}
-                >
-                  Xóa danh mục
-                </Button>
-              </div>
 
-              <CategoryTabs value={tab} onChange={setTab} />
-            </header>
+                <CategoryTabs value={tab} dirty={activeTabDirty} onChange={setTab} />
+              </header>
 
-            <div
-              key={`${selected.id}-${tab}-${panelRevision}`}
-              className="px-6 pb-6 max-[1100px]:px-4.5 max-[1100px]:pb-4.5 max-sm:px-4 max-sm:pb-4"
-            >
-              <div {...panelProps('general')}>
-                <GeneralTab
-                  category={selected}
-                  categories={categories}
-                  onSave={saveGeneral}
-                  onDirtyChange={setActiveTabDirty}
-                />
+              <div
+                key={`${selected.id}-${tab}-${panelRevision}`}
+                className="px-6 pb-6 max-[1100px]:px-4.5 max-[1100px]:pb-4.5 max-sm:px-4 max-sm:pb-4"
+              >
+                <div {...panelProps('general')}>
+                  <GeneralTab
+                    category={selected}
+                    categories={categories}
+                    onSave={saveGeneral}
+                    onDirtyChange={setActiveTabDirty}
+                  />
+                </div>
+                <div {...panelProps('attributes')}>
+                  <AttributesTab
+                    category={selected}
+                    uFloor={uFloor}
+                    uFloorReady={Boolean(matchingSettings)}
+                    onSaveAttribute={saveAttribute}
+                    onRemoveAttribute={removeAttribute}
+                    onSaveContents={saveContents}
+                    onDirtyChange={setActiveTabDirty}
+                  />
+                </div>
+                <div {...panelProps('relations')}>
+                  <RelationsTab
+                    category={selected}
+                    categories={categories}
+                    onSave={saveRelations}
+                    onDirtyChange={setActiveTabDirty}
+                  />
+                </div>
+                <div {...panelProps('algorithm')}>
+                  <AlgorithmTab
+                    category={selected}
+                    onSave={saveAlgorithm}
+                    matchingConfig={matchingConfig}
+                    onDirtyChange={setActiveTabDirty}
+                  />
+                </div>
+                <div {...panelProps('questions')}>
+                  <QuestionsTab
+                    category={selected}
+                    onSaveQuestion={saveQuestion}
+                    onRemoveQuestion={removeQuestion}
+                    onDirtyChange={setActiveTabDirty}
+                  />
+                </div>
               </div>
-              <div {...panelProps('attributes')}>
-                <AttributesTab
-                  category={selected}
-                  uFloor={uFloor}
-                  uFloorReady={Boolean(matchingSettings)}
-                  onSaveAttribute={saveAttribute}
-                  onRemoveAttribute={removeAttribute}
-                  onSaveContents={saveContents}
-                  onDirtyChange={setActiveTabDirty}
-                />
-              </div>
-              <div {...panelProps('relations')}>
-                <RelationsTab
-                  category={selected}
-                  categories={categories}
-                  onSave={saveRelations}
-                  onDirtyChange={setActiveTabDirty}
-                />
-              </div>
-              <div {...panelProps('algorithm')}>
-                <AlgorithmTab
-                  category={selected}
-                  onSave={saveAlgorithm}
-                  matchingConfig={matchingConfig}
-                  onDirtyChange={setActiveTabDirty}
-                />
-              </div>
-              <div {...panelProps('questions')}>
-                <QuestionsTab
-                  category={selected}
-                  onSaveQuestion={saveQuestion}
-                  onRemoveQuestion={removeQuestion}
-                  onDirtyChange={setActiveTabDirty}
-                />
-              </div>
-            </div>
-          </section>
-        )}
+            </section>
+          )}
+        </div>
       </div>
 
       {modal === 'create' && (

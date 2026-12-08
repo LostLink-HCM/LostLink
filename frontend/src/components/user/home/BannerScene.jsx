@@ -1,7 +1,5 @@
 import { OUTLINE } from '../../auth/scene/theme'
 
-const FLIGHT = 'M66 28 C 330 -8, 780 -8, 1044 28'
-
 function PaperPlane() {
   return (
     <svg
@@ -18,20 +16,8 @@ export default function BannerScene() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[1110px] -translate-x-1/2 xl:block"
+      className="pointer-events-none absolute top-16 bottom-0 left-1/2 hidden w-[1110px] -translate-x-1/2 xl:block"
     >
-      <svg viewBox="0 0 1110 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-        <path
-          d={FLIGHT}
-          fill="none"
-          stroke="#fff"
-          strokeOpacity="0.35"
-          strokeWidth="2"
-          strokeDasharray="1 9"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
       <PaperPlane />
     </div>
   )

@@ -10,7 +10,7 @@ export default function CategoryAvatar({ src, className }) {
   return (
     <span
       className={cx(
-        'grid shrink-0 place-items-center overflow-hidden bg-primary-subtle text-ink-subtle',
+        'grid shrink-0 place-items-center overflow-hidden bg-tone/6 text-ink-subtle',
         className
       )}
     >

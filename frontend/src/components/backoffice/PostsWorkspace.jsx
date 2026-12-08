@@ -12,6 +12,9 @@ import Icon from '../common/Icon'
 import IconButton from './IconButton'
 import Notice from './Notice'
 import Pagination from './Pagination'
+import useStickyToolbar, { activeFilterLabels, scrollPageToTop } from './stickyToolbar'
+import ActiveFiltersBadge from './ActiveFiltersBadge'
+import ResetFiltersButton from './ResetFiltersButton'
 import TypeBadge from './TypeBadge'
 import ActionLockNotice from './ActionLockNotice'
 import {
@@ -187,14 +190,8 @@ function VisibilityDialog({
             variant={post.hidden ? 'primary' : 'danger'}
             disabled={submitting || !canAct}
           >
-            {submitting ? (
-              <span
-                aria-hidden="true"
-                className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-              />
-            ) : (
-              post.hidden && <Icon name="eye" size={16} />
-            )}
+            {/* Đang gửi thì chỉ hiện chữ như các nút khác; hai chiều ẩn/hiện đều có icon */}
+            {!submitting && <Icon name={post.hidden ? 'eye' : 'eyeOff'} size={16} />}
             {submitting ? 'Đang lưu…' : title}
           </Button>
         </>
@@ -460,12 +457,14 @@ export default function PostsWorkspace() {
     setRowFocus({ key: focusKey, id: null, missing: false })
     setFilter(key, value)
     setNotice('')
+    scrollPageToTop()
   }
   const resetFilters = () => {
     setRowFocus({ key: focusKey, id: null, missing: false })
     resetFilterState()
     setNotice('')
     setNoticeTone('info')
+    scrollPageToTop()
   }
   const exportCsv = async () => {
     setCsvExporting(true)
@@ -544,8 +543,26 @@ export default function PostsWorkspace() {
     }
   }
 
+  const {
+    rootClassName: stickyRootClassName,
+    rootStyle: stickyRootStyle,
+    toolbarRef,
+    toolbarClassName,
+    toolbarHidden,
+    revealToolbar,
+  } = useStickyToolbar()
+  // Bộ lọc đang bật, cho nhãn "Đang lọc" và số trên nút đặt lại
+  const activeFilters = activeFilterLabels(filters, EMPTY_FILTERS, {
+    status: (value) => (value === 'hidden' ? 'Đã ẩn' : STATUS_LABELS[value]),
+    category: (value) => categoryOptions.find((category) => category.slug === value)?.name || value,
+    type: (value) => ({ lost: 'Mất đồ', found: 'Nhặt được' })[value],
+  })
+
   return (
-    <div className="px-6 py-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:py-4">
+    <div
+      className={`px-6 pt-2 pb-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:pb-4 ${stickyRootClassName}`}
+      style={stickyRootStyle}
+    >
       {missing && (
         <p
           role="alert"
@@ -554,124 +571,145 @@ export default function PostsWorkspace() {
           Đối tượng không còn tồn tại.
         </p>
       )}
-      <section
-        aria-label="Bộ lọc bài đăng"
-        className="rounded-xl border border-line bg-surface p-4 shadow-card"
-      >
-        <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(4,minmax(0,1fr))] gap-3 max-sm:grid-cols-2">
-          <Field label="Tìm kiếm">
-            {(a) => (
-              <Input
-                {...a}
-                type="search"
-                maxLength={100}
-                value={filters.query}
-                onChange={(e) => changeFilter('query', e.target.value)}
-                placeholder="Tiêu đề, người đăng, khu vực…"
-              />
-            )}
-          </Field>
-          <Field label="Trạng thái">
-            {(a) => (
-              <Select
-                {...a}
-                value={filters.status}
-                onChange={(e) => changeFilter('status', e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-                <option value="hidden">Đã ẩn</option>
-              </Select>
-            )}
-          </Field>
-          <Field label="Danh mục">
-            {(a) => (
-              <Select
-                {...a}
-                value={filters.category}
-                onChange={(e) => changeFilter('category', e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {categoryOptions.map((category) => (
-                  <option key={category.slug} value={category.slug}>
-                    {category.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Loại bài đăng">
-            {(a) => (
-              <Select
-                {...a}
-                value={filters.type}
-                onChange={(e) => changeFilter('type', e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                <option value="lost">Mất đồ</option>
-                <option value="found">Nhặt được</option>
-              </Select>
-            )}
-          </Field>
-          <Field label="Khu vực">
-            {(a) => (
-              <Select
-                {...a}
-                value={filters.district}
-                onChange={(e) => changeFilter('district', e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {districtOptions.map((district) => (
-                  <option key={district}>{district}</option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-        <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-          <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
-            <IconButton
-              icon="reset"
-              label="Đặt lại bộ lọc"
-              tone="view"
-              colored
-              size={36}
-              onClick={resetFilters}
-            />
-            <Button
-              variant="primary"
-              onClick={exportCsv}
-              disabled={
-                csvExporting || invalidRange || loading || Boolean(listError) || !filtered.length
-              }
-            >
-              {csvExporting ? (
-                'Đang xuất…'
-              ) : (
-                <>
-                  <Icon name="download" />
-                  Xuất CSV
-                </>
+      <ActiveFiltersBadge
+        visible={toolbarHidden}
+        items={activeFilters}
+        onReveal={revealToolbar}
+        onClear={resetFilters}
+      />
+      <div ref={toolbarRef} className={toolbarClassName}>
+        <section
+          aria-label="Bộ lọc bài đăng"
+          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+        >
+          <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(4,minmax(0,1fr))] gap-3 max-sm:grid-cols-2">
+            <Field label="Tìm kiếm">
+              {(a) => (
+                <Input
+                  {...a}
+                  type="search"
+                  maxLength={100}
+                  value={filters.query}
+                  onChange={(e) => changeFilter('query', e.target.value)}
+                  placeholder="Tiêu đề, người đăng, khu vực…"
+                />
               )}
-            </Button>
+            </Field>
+            <Field label="Trạng thái">
+              {(a) => (
+                <Select
+                  {...a}
+                  value={filters.status}
+                  onChange={(e) => changeFilter('status', e.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                  <option value="hidden">Đã ẩn</option>
+                </Select>
+              )}
+            </Field>
+            <Field label="Danh mục">
+              {(a) => (
+                <Select
+                  {...a}
+                  value={filters.category}
+                  onChange={(e) => changeFilter('category', e.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {categoryOptions.map((category) => (
+                    <option key={category.slug} value={category.slug}>
+                      {category.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Loại bài đăng">
+              {(a) => (
+                <Select
+                  {...a}
+                  value={filters.type}
+                  onChange={(e) => changeFilter('type', e.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  <option value="lost">Mất đồ</option>
+                  <option value="found">Nhặt được</option>
+                </Select>
+              )}
+            </Field>
+            <Field label="Khu vực">
+              {(a) => (
+                <Select
+                  {...a}
+                  value={filters.district}
+                  onChange={(e) => changeFilter('district', e.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {districtOptions.map((district) => (
+                    <option key={district}>{district}</option>
+                  ))}
+                </Select>
+              )}
+            </Field>
           </div>
-        </DateRange>
-      </section>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
+            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
+              <ResetFiltersButton
+                label="Đặt lại bộ lọc"
+                count={activeFilters.length}
+                onClick={resetFilters}
+              />
+              <Button
+                onClick={exportCsv}
+                disabled={
+                  csvExporting || invalidRange || loading || Boolean(listError) || !filtered.length
+                }
+              >
+                {csvExporting ? (
+                  'Đang xuất…'
+                ) : (
+                  <>
+                    <Icon name="download" />
+                    Xuất CSV
+                  </>
+                )}
+              </Button>
+            </div>
+          </DateRange>
+        </section>
 
-      <p className="mt-4 mb-2.5 text-small text-ink-subtle" aria-live="polite">
-        {loading ? (
-          'Đang tải danh sách bài đăng…'
-        ) : (
-          <>
-            Hiển thị {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–
-            {Math.min(currentPage * pageSize, filtered.length)} trong số {filtered.length} bài đăng
-          </>
-        )}
-      </p>
+        {/* Tổng số và phân trang chung một hàng phía trên bảng */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-small text-ink-muted" aria-live="polite">
+            {loading ? (
+              'Đang tải danh sách bài đăng…'
+            ) : (
+              <>
+                Hiển thị {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–
+                {Math.min(currentPage * pageSize, filtered.length)} trong số {filtered.length} bài
+                đăng
+              </>
+            )}
+          </p>
+          <Pagination
+            page={currentPage}
+            total={filtered.length}
+            pageSize={pageSize}
+            onChange={(page) => {
+              setRowFocus({ key: focusKey, id: null, missing: false })
+              setPage(page)
+            }}
+            noun="bài đăng"
+            showSummary={false}
+            compact
+            scrollToTop
+          />
+        </div>
+      </div>
       {notice &&
         (noticeTone === 'error' ? (
           <p
@@ -698,8 +736,6 @@ export default function PostsWorkspace() {
       <DataTable
         caption="Danh sách bài đăng của cộng đồng"
         minWidth="min-w-[900px]"
-        containerClassName="!border-[#b3c7df] !shadow-[0_10px_26px_rgba(34,65,100,0.14)]"
-        headingClassName="!border-b-2 !border-b-[#c5d5e7] !bg-[#edf3fa] !text-[#244d78] !text-small"
         columns={[
           ['ID', 'w-[10%]'],
           ['Thông tin bài đăng', 'w-[36%]'],
@@ -816,7 +852,7 @@ export default function PostsWorkspace() {
                 <IconButton
                   icon="edit"
                   tone="edit"
-                  colorOnly
+                  tinted
                   label="Cập nhật trạng thái bài đăng"
                   onClick={() => {
                     setNextStatus(post.status)
@@ -830,7 +866,7 @@ export default function PostsWorkspace() {
                 <IconButton
                   icon={post.hidden ? 'eyeCheck' : 'eyeOff'}
                   tone={post.hidden ? 'success' : 'danger'}
-                  colorOnly
+                  tinted
                   label={`${post.hidden ? 'Hiện lại' : 'Ẩn'} bài đăng`}
                   disabled={
                     actionPending || !canMutate || VISIBILITY_LOCKED_STATUSES.has(post.status)
@@ -845,6 +881,24 @@ export default function PostsWorkspace() {
           </tr>
         ))}
       </DataTable>
+      {filtered.length > 0 && (
+        <div className="mt-3 flex justify-end">
+          <Pagination
+            page={currentPage}
+            total={filtered.length}
+            pageSize={pageSize}
+            onChange={(page) => {
+              setRowFocus({ key: focusKey, id: null, missing: false })
+              setPage(page)
+            }}
+            noun="bài đăng"
+            showSummary={false}
+            compact
+            scrollToTop
+            label="Phân trang cuối bảng"
+          />
+        </div>
+      )}
       {toast && (
         <div
           role="status"
@@ -853,17 +907,6 @@ export default function PostsWorkspace() {
           {toast.message}
         </div>
       )}
-      <Pagination
-        page={currentPage}
-        total={filtered.length}
-        pageSize={pageSize}
-        onChange={(page) => {
-          setRowFocus({ key: focusKey, id: null, missing: false })
-          setPage(page)
-        }}
-        noun="bài đăng"
-        showSummary={false}
-      />
 
       {modal?.kind === 'detail' && !selected && (
         <Dialog

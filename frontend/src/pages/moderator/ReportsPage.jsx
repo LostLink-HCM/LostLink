@@ -12,6 +12,12 @@ import Icon from '../../components/common/Icon'
 import IconButton from '../../components/backoffice/IconButton'
 import Notice from '../../components/backoffice/Notice'
 import Pagination from '../../components/backoffice/Pagination'
+import useStickyToolbar, {
+  activeFilterLabels,
+  scrollPageToTop,
+} from '../../components/backoffice/stickyToolbar'
+import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
+import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
 import { REPORT_ACTIONS, SEVERITY_LABELS } from '../../lib/moderator/moderation'
 import {
   getModeratorReport,
@@ -267,12 +273,14 @@ export default function Reports() {
     setLoading(true)
     setFilters((previous) => ({ ...previous, [key]: value }))
     setPage(1)
+    scrollPageToTop()
   }
 
   const resetFilters = () => {
     setLoading(true)
     setFilters(EMPTY_FILTERS)
     setPage(1)
+    scrollPageToTop()
   }
 
   const changePage = (nextPage) => {
@@ -339,100 +347,138 @@ export default function Reports() {
 
   const showEmpty = !loading && !error && !items.length
 
-  return (
-    <div className="px-6 py-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:py-4">
-      <section
-        aria-label="Bộ lọc hàng đợi"
-        className="rounded-xl border border-line bg-surface p-4 shadow-card"
-      >
-        <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(3,minmax(0,1fr))] gap-3 max-lg:grid-cols-2">
-          <Field label="Tìm kiếm">
-            {(props) => (
-              <Input
-                {...props}
-                type="search"
-                value={filters.query}
-                onChange={(event) => changeFilter('query', event.target.value)}
-                placeholder="Mã bài, tiêu đề, username, lý do…"
-              />
-            )}
-          </Field>
-          <Field label="Loại Report">
-            {(props) => (
-              <Select
-                {...props}
-                value={filters.targetType}
-                onChange={(event) => changeFilter('targetType', event.target.value)}
-              >
-                <option value="">Tất cả</option>
-                <option value="post">Bài đăng</option>
-                <option value="user">Tài khoản</option>
-              </Select>
-            )}
-          </Field>
-          <Field label="Mức độ nghiêm trọng">
-            {(props) => (
-              <Select
-                {...props}
-                value={filters.severity}
-                onChange={(event) => changeFilter('severity', event.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Trạng thái xử lý">
-            {(props) => (
-              <Select
-                {...props}
-                value={filters.queueStatus}
-                onChange={(event) => changeFilter('queueStatus', event.target.value)}
-              >
-                <option value="open">Chưa xử lý</option>
-                <option value="processed">Đã xử lý</option>
-              </Select>
-            )}
-          </Field>
-        </div>
-        <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-          <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
-            <IconButton
-              icon="reset"
-              label="Đặt lại bộ lọc"
-              tone="view"
-              colored
-              size={36}
-              onClick={resetFilters}
-            />
-            <Button variant="primary" onClick={exportCsv} disabled={csvExporting || !items.length}>
-              {csvExporting ? (
-                'Đang xuất…'
-              ) : (
-                <>
-                  <Icon name="download" />
-                  Xuất CSV
-                </>
-              )}
-            </Button>
-          </div>
-        </DateRange>
-      </section>
+  const {
+    rootClassName: stickyRootClassName,
+    rootStyle: stickyRootStyle,
+    toolbarRef,
+    toolbarClassName,
+    toolbarHidden,
+    revealToolbar,
+  } = useStickyToolbar()
+  // Bộ lọc đang bật, cho nhãn "Đang lọc" và số trên nút đặt lại
+  const activeFilters = activeFilterLabels(filters, EMPTY_FILTERS, {
+    targetType: (value) =>
+      ({ post: 'Report bài đăng', user: 'Report tài khoản' })[value] || 'Mọi loại report',
+    severity: (value) => SEVERITY_LABELS[value],
+    queueStatus: (value) => QUEUE_STATUS_LABELS[value],
+  })
 
-      <p className="mt-4 mb-2.5 text-small text-ink-subtle" aria-live="polite">
-        {loading ? (
-          'Đang tải danh sách report…'
-        ) : (
-          <>
-            Hiển thị {result.total ? (result.page - 1) * result.pageSize + 1 : 0}–
-            {Math.min(result.page * result.pageSize, result.total)} trong số {result.total} report
-          </>
-        )}
-      </p>
+  return (
+    <div
+      className={`px-6 pt-2 pb-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:pb-4 ${stickyRootClassName}`}
+      style={stickyRootStyle}
+    >
+      <ActiveFiltersBadge
+        visible={toolbarHidden}
+        items={activeFilters}
+        onReveal={revealToolbar}
+        onClear={resetFilters}
+      />
+      <div ref={toolbarRef} className={toolbarClassName}>
+        <section
+          aria-label="Bộ lọc hàng đợi"
+          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+        >
+          <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(3,minmax(0,1fr))] gap-3 max-lg:grid-cols-2">
+            <Field label="Tìm kiếm">
+              {(props) => (
+                <Input
+                  {...props}
+                  type="search"
+                  value={filters.query}
+                  onChange={(event) => changeFilter('query', event.target.value)}
+                  placeholder="Mã bài, tiêu đề, username, lý do…"
+                />
+              )}
+            </Field>
+            <Field label="Loại Report">
+              {(props) => (
+                <Select
+                  {...props}
+                  value={filters.targetType}
+                  onChange={(event) => changeFilter('targetType', event.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  <option value="post">Bài đăng</option>
+                  <option value="user">Tài khoản</option>
+                </Select>
+              )}
+            </Field>
+            <Field label="Mức độ nghiêm trọng">
+              {(props) => (
+                <Select
+                  {...props}
+                  value={filters.severity}
+                  onChange={(event) => changeFilter('severity', event.target.value)}
+                >
+                  <option value="">Tất cả</option>
+                  {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Trạng thái xử lý">
+              {(props) => (
+                <Select
+                  {...props}
+                  value={filters.queueStatus}
+                  onChange={(event) => changeFilter('queueStatus', event.target.value)}
+                >
+                  <option value="open">Chưa xử lý</option>
+                  <option value="processed">Đã xử lý</option>
+                </Select>
+              )}
+            </Field>
+          </div>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
+            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
+              <ResetFiltersButton
+                label="Đặt lại bộ lọc"
+                count={activeFilters.length}
+                onClick={resetFilters}
+              />
+              <Button onClick={exportCsv} disabled={csvExporting || !items.length}>
+                {csvExporting ? (
+                  'Đang xuất…'
+                ) : (
+                  <>
+                    <Icon name="download" />
+                    Xuất CSV
+                  </>
+                )}
+              </Button>
+            </div>
+          </DateRange>
+        </section>
+
+        {/* Tổng số và phân trang chung một hàng phía trên bảng */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-small text-ink-muted" aria-live="polite">
+            {loading ? (
+              'Đang tải danh sách report…'
+            ) : (
+              <>
+                Hiển thị {result.total ? (result.page - 1) * result.pageSize + 1 : 0}–
+                {Math.min(result.page * result.pageSize, result.total)} trong số {result.total}{' '}
+                report
+              </>
+            )}
+          </p>
+          <Pagination
+            page={result.page}
+            total={result.total}
+            pageSize={result.pageSize}
+            onChange={changePage}
+            noun="report"
+            showSummary={false}
+            compact
+            scrollToTop
+          />
+        </div>
+      </div>
       {notice && <Notice>{notice}</Notice>}
       {linkedTargetUnavailable && (
         <Notice>Đối tượng này không còn trong hàng đợi report chưa xử lý.</Notice>
@@ -440,7 +486,7 @@ export default function Reports() {
       {error && (
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-soft bg-danger-soft px-4 py-3 text-small text-danger-ink">
           <span role="alert">{error}</span>
-          <Button variant="danger-subtle" size="sm" onClick={loadReports}>
+          <Button size="sm" onClick={loadReports}>
             Thử lại
           </Button>
         </div>
@@ -449,8 +495,6 @@ export default function Reports() {
       <DataTable
         caption="Hàng đợi report cần xử lý"
         minWidth="min-w-[900px]"
-        containerClassName="!border-[#b3c7df] !shadow-[0_10px_26px_rgba(34,65,100,0.14)]"
-        headingClassName="!border-b-2 !border-b-[#c5d5e7] !bg-[#edf3fa] !text-[#244d78] !text-small"
         columns={[
           ['Thời gian', 'w-1/6'],
           ['Đối tượng', 'w-1/6'],
@@ -534,7 +578,7 @@ export default function Reports() {
                   <IconButton
                     icon="eye"
                     tone="view"
-                    colorOnly
+                    tinted
                     label={`Xem report ${report.displayCode}`}
                     onClick={() => openDetail(report.id)}
                   />
@@ -543,7 +587,7 @@ export default function Reports() {
                       key={key}
                       icon={settings.icon}
                       tone={settings.tone}
-                      colorOnly
+                      tinted
                       label={actionLabel(report, settings)}
                       disabled={report.queueStatus === 'processed' || !actionAllowed(report, key)}
                       onClick={() => confirmAction(report.id, key)}
@@ -555,14 +599,21 @@ export default function Reports() {
           ))
         )}
       </DataTable>
-      <Pagination
-        page={result.page}
-        total={result.total}
-        pageSize={result.pageSize}
-        onChange={changePage}
-        noun="report"
-        showSummary={false}
-      />
+      {result.total > 0 && (
+        <div className="mt-3 flex justify-end">
+          <Pagination
+            page={result.page}
+            total={result.total}
+            pageSize={result.pageSize}
+            onChange={changePage}
+            noun="report"
+            showSummary={false}
+            compact
+            scrollToTop
+            label="Phân trang cuối bảng"
+          />
+        </div>
+      )}
 
       {modal?.kind === 'detail' && (
         <Dialog
@@ -593,7 +644,7 @@ export default function Reports() {
           {detailError && (
             <div className="flex items-center justify-between gap-3 py-5 text-danger-ink">
               <span role="alert">{detailError}</span>
-              <Button variant="danger-subtle" size="sm" onClick={() => openDetail(modal.id)}>
+              <Button size="sm" onClick={() => openDetail(modal.id)}>
                 Thử lại
               </Button>
             </div>

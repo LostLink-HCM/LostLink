@@ -49,7 +49,7 @@ export default function ImageField({ label, value, onChange, onBusyChange, disab
             setDragging(false)
             if (!disabled && !uploading) void pick(event.dataTransfer.files)
           }}
-          className={cx('rounded-2xl transition', dragging && 'ring-4 ring-primary-muted/50')}
+          className={cx('rounded-2xl transition', dragging && 'ring-4 ring-tone/25')}
         >
           <button
             type="button"

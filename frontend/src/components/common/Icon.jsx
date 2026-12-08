@@ -35,6 +35,8 @@ const paths = {
   check: 'm8 12 3 3 9-10M21 12a9 9 0 1 1-6-8.5',
   flag: 'M4 22V3c5-4 10 4 16 0v12c-6 4-11-4-16 0',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
+  crown: 'M3 7l4.5 5L12 5l4.5 7L21 7l-2 11H5L3 7ZM5 21h14',
+  filter: 'M4 5h16l-6 7.5V18l-4 2v-7.5L4 5Z',
   chat: 'M21 11.5a8.5 8.5 0 0 1-12 7.7L3 21l1.8-6A8.5 8.5 0 1 1 21 11.5Z',
   comment:
     'M21 11.5a8.5 8.5 0 0 1-12 7.7L3 21l1.8-6A8.5 8.5 0 1 1 21 11.5ZM8 12h.01M12 12h.01M16 12h.01',
@@ -59,6 +61,8 @@ const paths = {
   next: 'm10 6 6 6-6 6',
   home: 'm3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8',
   plus: 'M12 5v14M5 12h14',
+  // Đĩa mềm: dùng cho nút Lưu, tách khỏi dấu check (xác nhận, đã đọc, duyệt)
+  save: 'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v5h7V3M7 21v-7h10v7',
   locate:
     'M12 2v3m0 14v3M2 12h3m14 0h3M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   route:

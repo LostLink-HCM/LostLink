@@ -31,13 +31,13 @@ export function Panel({ title, description, action, className, children }) {
   return (
     <section
       className={cx(
-        'flex min-w-0 flex-col gap-4 rounded-[10px] border border-[#8fa7c2] bg-white p-4 shadow-[0_4px_14px_#16233a12]',
+        'flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-4',
         className
       )}
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 text-body font-semibold text-[#24476b]">{title}</h3>
+          <h3 className="m-0 text-body font-semibold text-tone">{title}</h3>
           {description && (
             <p className="mt-1 mb-0 text-small leading-relaxed text-ink-muted">{description}</p>
           )}
@@ -139,7 +139,7 @@ export function TextListField({
                       inputClass,
                       error
                         ? 'border-danger/35 focus:border-danger/50 focus:ring-danger/10'
-                        : highlightedIndex === index && 'border-[#3976bd] ring-2 ring-[#3976bd]/20'
+                        : highlightedIndex === index && 'border-tone ring-2 ring-tone/15'
                     )}
                     value={item}
                     onChange={(event) => update(index, event.target.value)}
@@ -210,7 +210,7 @@ export function Segmented({ label, options, value, onChange }) {
       <div
         role="radiogroup"
         aria-label={label}
-        className="grid gap-1 rounded-xl bg-primary-subtle p-1 [grid-template-columns:repeat(auto-fit,minmax(110px,1fr))]"
+        className="grid gap-1 rounded-xl bg-tone/6 p-1 [grid-template-columns:repeat(auto-fit,minmax(110px,1fr))]"
       >
         {options.map((option) => {
           const active = option.value === value
@@ -224,8 +224,8 @@ export function Segmented({ label, options, value, onChange }) {
               className={cx(
                 'min-h-9 cursor-pointer rounded-lg px-2.5 py-1.5 text-small font-semibold transition',
                 active
-                  ? 'bg-white text-primary shadow-raised'
-                  : 'text-ink-muted hover:bg-white/60 hover:text-primary',
+                  ? 'bg-white text-tone shadow-raised'
+                  : 'text-ink-muted hover:bg-white/60 hover:text-tone',
                 focusRing
               )}
             >
@@ -294,7 +294,14 @@ export function SaveBar({
   onReset,
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line-soft pt-4">
+    // Có thay đổi chưa lưu thì thanh dính ở đáy màn hình khi cuộn, cuộn tới cuối tab thì về chỗ cũ.
+    <div
+      className={cx(
+        'flex flex-wrap items-center justify-end gap-2.5 border-t border-line-soft pt-4 pb-3 -mb-3',
+        dirty &&
+          'sticky bottom-0 z-10 bg-surface/95 shadow-[0_-12px_18px_-16px_rgb(11_25_48/0.4)] backdrop-blur-sm'
+      )}
+    >
       <div className="mr-auto min-w-0" aria-live="polite">
         {error ? (
           <FormError>{error}</FormError>
@@ -309,7 +316,7 @@ export function SaveBar({
         type="submit"
         form={formId}
         variant="primary"
-        icon="check"
+        icon="save"
         disabled={!dirty || saving || busy || blocked}
       >
         {saving ? 'Đang lưu…' : busy ? 'Đang tải ảnh…' : saveLabel}

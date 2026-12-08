@@ -156,7 +156,7 @@ function RateSparkline({ values, label, tone }) {
 function StatCard({ label, value, icon, tone, note, change, suffix, inverse, trendValues }) {
   const colors = statTones[tone]
   return (
-    <article className="min-w-0 rounded-[10px] border border-[#d3dfeb] bg-white px-[19px] pt-[18px] pb-4 shadow-[0_6px_18px_rgba(25,52,82,0.10)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_13px_28px_rgba(25,52,82,0.17)]">
+    <article className="min-w-0 rounded-xl border border-[#d3dfeb] bg-white px-[19px] pt-[18px] pb-4 shadow-[0_6px_18px_rgba(25,52,82,0.10)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_13px_28px_rgba(25,52,82,0.17)]">
       <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-[#40566f]">
         <span>{label}</span>
         <span className={cx('shrink-0 rounded-lg p-2', colors.icon)}>
@@ -605,7 +605,7 @@ function Panel({ title, description, icon, headingIcon, badge, children, classNa
   return (
     <section
       className={cx(
-        'min-w-0 overflow-hidden rounded-[10px] border border-[#d3dfeb] bg-white shadow-[0_6px_18px_rgba(25,52,82,0.09)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_13px_28px_rgba(25,52,82,0.17)]',
+        'min-w-0 overflow-hidden rounded-xl border border-[#d3dfeb] bg-white shadow-[0_6px_18px_rgba(25,52,82,0.09)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_13px_28px_rgba(25,52,82,0.17)]',
         className
       )}
     >
@@ -699,7 +699,7 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-[1640px] px-8 pb-0 pt-7 max-[1200px]:px-[22px] max-[600px]:px-4 max-[600px]:py-[22px]">
       <section
-        className="mb-[22px] grid grid-cols-[minmax(160px,1fr)_minmax(160px,1fr)_minmax(220px,1.35fr)_auto] items-end gap-4 rounded-[10px] border border-[#d3dfeb] bg-white px-[22px] py-5 shadow-[0_6px_18px_rgba(25,52,82,0.08)] max-[1200px]:grid-cols-2 max-[1200px]:gap-4 max-[600px]:mb-4 max-[600px]:gap-x-3 max-[600px]:gap-y-3.5 max-[600px]:p-4"
+        className="mb-[22px] grid grid-cols-[minmax(160px,1fr)_minmax(160px,1fr)_minmax(220px,1.35fr)_auto] items-end gap-4 rounded-xl border border-[#d3dfeb] bg-white px-[22px] py-5 shadow-[0_6px_18px_rgba(25,52,82,0.08)] max-[1200px]:grid-cols-2 max-[1200px]:gap-4 max-[600px]:mb-4 max-[600px]:gap-x-3 max-[600px]:gap-y-3.5 max-[600px]:p-4"
         aria-label="Bộ lọc Dashboard"
       >
         <label className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold text-[#435970]">
@@ -711,7 +711,7 @@ export default function Dashboard() {
             aria-describedby={error ? 'admin-date-error' : undefined}
             onChange={(event) => setFilter('from', event.target.value)}
             className={cx(
-              'h-[42px] w-full min-w-0 rounded-[7px] border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15',
+              'h-[42px] w-full min-w-0 rounded-lg border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15',
               focusRing
             )}
           />
@@ -725,7 +725,7 @@ export default function Dashboard() {
             aria-describedby={error ? 'admin-date-error' : undefined}
             onChange={(event) => setFilter('to', event.target.value)}
             className={cx(
-              'h-[42px] w-full min-w-0 rounded-[7px] border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15',
+              'h-[42px] w-full min-w-0 rounded-lg border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15',
               focusRing
             )}
           />
@@ -737,7 +737,7 @@ export default function Dashboard() {
             value={filters.area}
             onChange={(event) => setFilter('area', event.target.value)}
             className={cx(
-              'h-[42px] w-full min-w-0 cursor-pointer rounded-[7px] border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none focus:border-primary focus:ring-2 focus:ring-primary/15',
+              'ui-select h-[42px] w-full min-w-0 cursor-pointer rounded-lg border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none focus:border-primary focus:ring-2 focus:ring-primary/15',
               focusRing
             )}
           >
@@ -764,7 +764,7 @@ export default function Dashboard() {
 
       {error ? (
         <div
-          className="flex flex-col items-center rounded-[10px] border border-dashed border-[#d5e0ed] bg-white px-6 py-[65px] text-center text-[#8a9bb3]"
+          className="flex flex-col items-center rounded-xl border border-dashed border-[#d5e0ed] bg-white px-6 py-[65px] text-center text-[#8a9bb3]"
           role="alert"
           id="admin-date-error"
         >
@@ -776,7 +776,7 @@ export default function Dashboard() {
         </div>
       ) : requestError ? (
         <div
-          className="flex flex-col items-center rounded-[10px] border border-dashed border-[#d5e0ed] bg-white px-6 py-[65px] text-center text-[#8a9bb3]"
+          className="flex flex-col items-center rounded-xl border border-dashed border-[#d5e0ed] bg-white px-6 py-[65px] text-center text-[#8a9bb3]"
           role="alert"
         >
           <Icon name="dashboard" size={36} />
@@ -788,7 +788,7 @@ export default function Dashboard() {
             type="button"
             onClick={() => setRetryCount((count) => count + 1)}
             className={cx(
-              'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[7px] border border-[#c6d6e7] bg-white px-3.5 text-[13px] font-semibold text-primary hover:bg-primary-subtle',
+              'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full border border-[#c6d6e7] bg-white px-3.5 text-[13px] font-semibold text-primary hover:bg-primary-subtle',
               focusRing
             )}
           >
@@ -797,13 +797,13 @@ export default function Dashboard() {
         </div>
       ) : loading ? (
         <div
-          className="flex min-h-[260px] items-center justify-center rounded-[10px] border border-[#d5e0ed] bg-white text-sm text-[#71849c]"
+          className="flex min-h-[260px] items-center justify-center rounded-xl border border-[#d5e0ed] bg-white text-sm text-[#71849c]"
           role="status"
         >
           Đang tải số liệu Dashboard...
         </div>
       ) : !report?.hasData ? (
-        <div className="flex flex-col items-center rounded-[10px] border border-dashed border-[#d5e0ed] bg-white px-6 py-[65px] text-center text-[#8a9bb3]">
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-[#d5e0ed] bg-white px-6 py-[65px] text-center text-[#8a9bb3]">
           <Icon name="dashboard" size={36} />
           <h3 className="mt-5 mb-2.5 text-[19px] font-semibold text-[#354e6c]">
             Chưa có dữ liệu trong kỳ này
@@ -815,7 +815,7 @@ export default function Dashboard() {
             type="button"
             onClick={reset}
             className={cx(
-              'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[7px] border border-[#c6d6e7] bg-white px-3.5 text-[13px] font-semibold text-primary hover:bg-primary-subtle',
+              'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full border border-[#c6d6e7] bg-white px-3.5 text-[13px] font-semibold text-primary hover:bg-primary-subtle',
               focusRing
             )}
           >
@@ -909,7 +909,7 @@ export default function Dashboard() {
               description="Xếp hạng theo số tin đăng trong kỳ"
               headingIcon="pin"
               badge={
-                <span className="whitespace-nowrap rounded-[5px] bg-[#f3f6fa] px-2 py-[5px] text-xs text-[#5f7590]">
+                <span className="whitespace-nowrap rounded-md bg-[#f3f6fa] px-2 py-[5px] text-xs text-[#5f7590]">
                   {areaRanking.length} khu vực
                 </span>
               }
@@ -930,7 +930,7 @@ export default function Dashboard() {
               description={`So với ${report.days} ngày liền trước`}
               headingIcon="trendUp"
               badge={
-                <span className="whitespace-nowrap rounded-[5px] bg-[#f3f6fa] px-2 py-[5px] text-xs text-[#5f7590]">
+                <span className="whitespace-nowrap rounded-md bg-[#f3f6fa] px-2 py-[5px] text-xs text-[#5f7590]">
                   Theo số tin
                 </span>
               }

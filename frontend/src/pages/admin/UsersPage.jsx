@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import Icon from '../../components/common/Icon'
@@ -6,6 +6,12 @@ import Button from '../../components/backoffice/Button'
 import DataTable from '../../components/backoffice/DataTable'
 import Dialog from '../../components/backoffice/Dialog'
 import Pagination from '../../components/backoffice/Pagination'
+import useStickyToolbar, {
+  activeFilterLabels,
+  scrollPageToTop,
+} from '../../components/backoffice/stickyToolbar'
+import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
+import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
 import { cx, focusRing, linkedHighlight } from '../../components/backoffice/classes'
 import {
   isCurrentUser,
@@ -40,57 +46,76 @@ const dateTime = (value) =>
     : 'Chưa có'
 
 const avatarTones = {
-  blue: 'bg-[#e7effa] text-[#3e70aa]',
-  purple: 'bg-[#eee8f8] text-[#7c5bae]',
-  teal: 'bg-[#e0f2ec] text-[#287f6a]',
-  amber: 'bg-[#faf0dc] text-[#9d752b]',
+  blue: 'bg-primary-soft text-primary',
+  purple: 'bg-info-soft text-info',
+  teal: 'bg-success-soft text-success-ink',
+  amber: 'bg-warning-soft text-warning-ink',
 }
 
 const statusTones = {
-  active: 'bg-[#eff9f4] text-[#438b76]',
-  locked: 'bg-[#fff3f6] text-[#c27687]',
-  restricted: 'bg-[#fff8e8] text-[#b28b4c]',
+  active: 'bg-success-soft text-success-ink',
+  locked: 'bg-danger-soft text-danger-ink',
+  restricted: 'bg-warning-soft text-warning-ink',
 }
 
 const statusTextTones = {
-  active: 'text-[#438b76]',
-  locked: 'text-[#c27687]',
-  restricted: 'text-[#b28b4c]',
+  active: 'text-success-ink',
+  locked: 'text-danger-ink',
+  restricted: 'text-warning-ink',
 }
 
 const roleTones = {
-  user: 'text-[#405b78]',
-  moderator: 'text-[#285e9c]',
-  admin: 'text-[#7750a6]',
+  user: 'bg-neutral-soft text-ink-secondary',
+  moderator: 'bg-primary-soft text-primary',
+  admin: 'bg-info-soft text-info',
 }
 
-const actionTones = {
-  primary:
-    'border-primary-soft bg-primary-subtle text-primary hover:border-primary hover:bg-primary-soft',
-  danger: 'border-[#ebcad1] bg-[#fff8fa] text-[#b4596b] hover:border-[#d69baa] hover:bg-[#fceaf0]',
-  success: 'border-[#b7d9cb] bg-[#f4fbf8] text-[#2b866d] hover:bg-[#e4f5ed]',
+const roleTextTones = {
+  user: 'text-ink-secondary',
+  moderator: 'text-primary',
+  admin: 'text-info',
 }
 
-const actionTextTones = {
-  primary: 'text-primary',
-  danger: 'text-danger-ink',
-  success: 'text-success',
+const roleIcons = { user: 'user', moderator: 'shield', admin: 'crown' }
+
+// Mỗi thao tác một màu: khóa đỏ, mở khóa xanh lá, cấp Mod xanh dương, thu hồi cam.
+// row cho nút ở bảng (nền nhạt, rê vào mới tô đặc), solid cho nút xác nhận, soft cho nút ở hồ sơ
+const actionColors = {
+  lock: {
+    row: 'border-danger/20 bg-danger-soft text-danger-ink hover:border-danger hover:bg-danger hover:text-white',
+    solid: 'border-danger bg-danger text-white hover:border-danger-ink hover:bg-danger-ink',
+    soft: 'border-danger/25 bg-danger-soft/50 text-danger-ink hover:border-danger/50 hover:bg-danger-soft',
+  },
+  unlock: {
+    row: 'border-success/20 bg-success-soft text-success-ink hover:border-success hover:bg-success hover:text-white',
+    solid: 'border-success bg-success text-white hover:border-success-ink hover:bg-success-ink',
+    soft: 'border-success/30 bg-success-soft/50 text-success-ink hover:border-success/50 hover:bg-success-soft',
+  },
+  grant: {
+    row: 'border-primary/15 bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-white',
+    solid: 'border-primary bg-primary text-white hover:border-primary-hover hover:bg-primary-hover',
+    soft: 'border-primary-soft bg-primary-subtle text-primary hover:border-primary hover:bg-primary-soft',
+  },
+  revoke: {
+    row: 'border-warning/25 bg-warning-soft text-warning-ink hover:border-warning hover:bg-warning hover:text-white',
+    solid: 'border-warning bg-warning text-white hover:border-warning-ink hover:bg-warning-ink',
+    soft: 'border-warning/30 bg-warning-soft/60 text-warning-ink hover:border-warning/50 hover:bg-warning-soft',
+  },
 }
 
-function Avatar({ account, large = false }) {
+function Avatar({ account, large = false, dimmed = false }) {
   return (
     <span
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-xl font-bold',
-        large
-          ? 'size-[66px] text-[22px] max-sm:size-[54px] max-sm:text-lg'
-          : 'size-[42px] text-[13px]',
-        avatarTones[account.color]
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold',
+        large ? 'size-[66px] text-[22px] max-sm:size-[54px] max-sm:text-lg' : 'size-9 text-caption',
+        avatarTones[account.color],
+        dimmed && 'opacity-55 grayscale'
       )}
       aria-hidden="true"
     >
       {account.avatarUrl ? (
-        <img src={account.avatarUrl} alt="" className="size-full rounded-xl object-cover" />
+        <img src={account.avatarUrl} alt="" className="size-full object-cover" />
       ) : (
         account.initials
       )}
@@ -98,9 +123,19 @@ function Avatar({ account, large = false }) {
   )
 }
 
-function Role({ role }) {
+const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption'
+
+function Role({ role, plain = false }) {
+  if (plain) {
+    return (
+      <span className={cx('whitespace-nowrap text-small font-semibold', roleTextTones[role])}>
+        {USER_ROLES[role]}
+      </span>
+    )
+  }
   return (
-    <span className={cx('whitespace-nowrap text-small font-semibold', roleTones[role])}>
+    <span className={cx(pill, 'whitespace-nowrap font-semibold', roleTones[role])}>
+      <Icon name={roleIcons[role]} size={13} />
       {USER_ROLES[role]}
     </span>
   )
@@ -110,8 +145,8 @@ function Status({ status, plain = false }) {
   return (
     <span
       className={cx(
-        'whitespace-nowrap text-small font-semibold leading-tight',
-        !plain && 'inline-flex rounded-md px-2.5 py-1.5',
+        'whitespace-nowrap font-semibold leading-tight',
+        plain ? 'text-small' : pill,
         plain ? statusTextTones[status] : statusTones[status]
       )}
     >
@@ -126,7 +161,6 @@ function ActionButton({
   actor,
   expanded = false,
   showIcon = true,
-  colorOnly = false,
   label,
   onAction,
 }) {
@@ -138,12 +172,8 @@ function ActionButton({
     <button
       type="button"
       className={cx(
-        'inline-flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-md border py-1.5 font-medium disabled:cursor-not-allowed disabled:opacity-40',
-        colorOnly ? 'gap-1 px-1 text-small' : 'gap-1.5 px-2 text-caption',
-        colorOnly
-          ? 'border-transparent bg-transparent transition-opacity hover:opacity-75'
-          : 'transition-colors',
-        colorOnly ? actionTextTones[settings.tone] : actionTones[settings.tone],
+        'inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-caption font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        actionColors[action].soft,
         focusRing
       )}
       disabled={Boolean(disabledReason)}
@@ -151,7 +181,7 @@ function ActionButton({
       aria-label={`${settings.label} · ${account.username}`}
       onClick={() => onAction(action)}
     >
-      {showIcon && <Icon name={settings.icon} size={colorOnly ? 13 : 15} />}
+      {showIcon && <Icon name={settings.icon} size={15} />}
       {label || (expanded ? settings.label : shortLabels[action])}
     </button>
   )
@@ -163,7 +193,6 @@ function UserActions({
   onAction,
   expanded = false,
   showIcons = true,
-  colorOnly = false,
   labels,
   roleFirst = false,
 }) {
@@ -181,12 +210,89 @@ function UserActions({
           actor={actor}
           expanded={expanded}
           showIcon={showIcons}
-          colorOnly={colorOnly}
           label={labels?.[action]}
           onAction={onAction}
         />
       ))}
     </>
+  )
+}
+
+// Nút icon tròn ở cột thao tác. Thao tác không làm được thì ẩn nhưng giữ chỗ để các hàng thẳng cột
+function RowActions({ account, actor, onAction }) {
+  const actions = [
+    account.status === 'locked' ? 'unlock' : 'lock',
+    account.role === 'moderator' ? 'revoke' : 'grant',
+  ]
+  return actions.map((action) => {
+    const settings = USER_ACTIONS[action]
+    if (userActionUnavailable(account, actor, action)) {
+      return <span key={action} aria-hidden="true" className="size-8 shrink-0" />
+    }
+    return (
+      <span key={action} className="relative inline-flex">
+        <button
+          type="button"
+          aria-label={`${settings.label} · ${account.username}`}
+          className={cx(
+            'peer inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors',
+            actionColors[action].row,
+            focusRing
+          )}
+          onClick={() => onAction(action)}
+        >
+          <Icon name={settings.icon} size={15} />
+        </button>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-full z-20 mb-1.5 translate-y-0.5 rounded-md bg-tone px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-white opacity-0 shadow-card transition duration-100 peer-hover:translate-y-0 peer-hover:opacity-100 peer-focus-visible:translate-y-0 peer-focus-visible:opacity-100"
+        >
+          {settings.label}
+        </span>
+      </span>
+    )
+  })
+}
+
+// Tên bộ lọc nằm trong ô ("Vai trò: Tất cả")
+function FilterSelect({ label, value, onChange, children }) {
+  const prefixRef = useRef(null)
+  const [prefixWidth, setPrefixWidth] = useState(0)
+
+  useLayoutEffect(() => {
+    const element = prefixRef.current
+    if (!element) return undefined
+    const measure = () => setPrefixWidth(element.offsetWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <span className="relative block min-w-0">
+      <span
+        ref={prefixRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 whitespace-nowrap text-small text-ink-muted"
+      >
+        {label}:
+      </span>
+      <select
+        value={value}
+        onChange={onChange}
+        aria-label={label}
+        style={{ paddingLeft: `calc(0.75rem + ${prefixWidth}px + 0.3rem)` }}
+        className="ui-select ui-select-own-icon h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-line-strong bg-surface pr-9 text-small font-semibold text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
+      >
+        {children}
+      </select>
+      <Icon
+        name="next"
+        size={14}
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rotate-90 text-ink-muted"
+      />
+    </span>
   )
 }
 
@@ -200,7 +306,7 @@ function UserProfileContent({ account, actor, onPreviewAvatar }) {
           {account.avatarUrl ? (
             <button
               type="button"
-              className={cx('shrink-0 cursor-zoom-in rounded-xl', focusRing)}
+              className={cx('shrink-0 cursor-zoom-in rounded-full', focusRing)}
               aria-label={`Xem ảnh đại diện của ${account.username}`}
               title="Xem ảnh đại diện"
               onClick={onPreviewAvatar}
@@ -211,16 +317,16 @@ function UserProfileContent({ account, actor, onPreviewAvatar }) {
             <Avatar account={account} large />
           )}
           <div className="min-w-0">
-            <h3 className="text-title font-bold text-[#284663] [overflow-wrap:anywhere]">
+            <h3 className="text-title font-bold text-ink [overflow-wrap:anywhere]">
               {account.name}
               {isCurrentUser(account, actor) && (
-                <span className="ml-2 inline-flex rounded bg-[#e4eefc] px-1.5 py-0.5 align-middle text-[10px] font-medium text-[#396dad]">
+                <span className="ml-2 inline-flex rounded-full bg-primary-soft px-2 py-0.5 align-middle text-caption font-medium text-primary">
                   Bạn
                 </span>
               )}
             </h3>
             <p className="mt-2 text-small">
-              <Role role={account.role} />
+              <Role role={account.role} plain />
               <span className="whitespace-nowrap">
                 {' '}
                 - <Status status={account.status} plain />
@@ -230,15 +336,15 @@ function UserProfileContent({ account, actor, onPreviewAvatar }) {
         </div>
         <section
           aria-label="Điểm uy tín"
-          className="flex shrink-0 flex-col items-center rounded-xl border border-[#ecd8a8] bg-[#fffbf0] px-4 py-3 max-sm:px-3"
+          className="flex shrink-0 flex-col items-center rounded-xl border border-warning/30 bg-warning-soft/60 px-4 py-3 max-sm:px-3"
         >
-          <div className="flex items-center gap-2 text-[#b08b32]">
+          <div className="flex items-center gap-2 text-warning">
             <Icon name="star" size={20} />
-            <strong className="text-[28px] leading-tight text-[#88661d]">
+            <strong className="text-[28px] leading-tight text-warning-ink">
               {number(account.reputationScore)}
             </strong>
           </div>
-          <span className="mt-1 text-caption text-[#9a8862]">điểm uy tín</span>
+          <span className="mt-1 text-caption text-ink-muted">điểm uy tín</span>
         </section>
       </div>
 
@@ -273,7 +379,7 @@ function UserProfileContent({ account, actor, onPreviewAvatar }) {
             <span
               key={badge.id}
               title={badge.description || badge.name}
-              className="inline-flex items-center gap-1 rounded-md border border-[#d1e6d9] bg-[#f1faf5] px-2 py-1 text-caption text-[#4a8c69]"
+              className="inline-flex items-center gap-1 rounded-full border border-success/25 bg-success-soft px-2.5 py-1 text-caption text-success-ink"
             >
               <Icon name="star" size={13} />
               {badge.name}
@@ -295,20 +401,20 @@ function UserProfileContent({ account, actor, onPreviewAvatar }) {
           )}
         >
           {logs.map((log) => (
-            <li key={log.id} className="bg-[#f5f8fc] px-3.5 py-3">
+            <li key={log.id} className="bg-surface-muted px-3.5 py-3">
               <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-                <strong className="text-caption font-semibold text-[#4a6a8e]">
+                <strong className="text-caption font-semibold text-ink-secondary">
                   {USER_ACTIONS[log.action]?.label ||
                     (log.action === 'restrict' ? 'Hạn chế tài khoản' : 'Cập nhật tài khoản')}
                 </strong>
                 <time
-                  className="whitespace-nowrap text-[11px] text-ink-subtle"
+                  className="whitespace-nowrap text-[11px] text-ink-muted"
                   dateTime={log.createdAt}
                 >
                   {dateTime(log.createdAt)}
                 </time>
               </div>
-              <small className="mt-1 block text-[11px] text-ink-subtle">
+              <small className="mt-1 block text-[11px] text-ink-muted">
                 Thực hiện bởi{' '}
                 {log.actorRole === 'admin'
                   ? 'Admin'
@@ -334,11 +440,13 @@ function UserProfileContent({ account, actor, onPreviewAvatar }) {
   )
 }
 
+// Chính mình và tài khoản Admin không khóa hay đổi quyền được
+const isProtected = (account, actor) => isCurrentUser(account, actor) || account.role === 'admin'
+
 function UserProfile({ account, actor, loading, error, onRetry, onClose, onAction }) {
   const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false)
   const profileReady = Boolean(account && !loading && !error)
-  const protectedAccount =
-    profileReady && (isCurrentUser(account, actor) || account.role === 'admin')
+  const protectedAccount = profileReady && isProtected(account, actor)
 
   return (
     <>
@@ -355,7 +463,7 @@ function UserProfile({ account, actor, loading, error, onRetry, onClose, onActio
               </p>
             )}
             <div className="flex flex-wrap items-center justify-end gap-2.5">
-              {profileReady && (
+              {profileReady && !protectedAccount && (
                 <UserActions
                   account={account}
                   actor={actor}
@@ -469,8 +577,8 @@ function UserActionDialog({
             type="submit"
             form="admin-user-action-form"
             className={cx(
-              'inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 text-small font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45',
-              actionTones[settings.tone],
+              'inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3 text-small font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+              actionColors[action].solid,
               focusRing
             )}
             disabled={pending || Boolean(unavailable)}
@@ -487,11 +595,11 @@ function UserActionDialog({
         onSubmit={submit}
         noValidate
       >
-        <div className="flex items-center gap-3 rounded-lg border border-[#d6e2ef] bg-[#f8fafd] p-3.5">
+        <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-muted p-3.5">
           <Avatar account={account} />
           <div className="min-w-0">
-            <strong className="block text-lead text-[#365676]">{account.name}</strong>
-            <span className="mt-1 block break-words text-caption text-[#768ba5]">
+            <strong className="block text-lead text-ink">{account.name}</strong>
+            <span className="mt-1 block break-words text-caption text-ink-muted">
               {account.email}
             </span>
           </div>
@@ -499,8 +607,8 @@ function UserActionDialog({
         {settings.description && (
           <p className="my-2 text-small leading-relaxed text-ink-muted">{settings.description}</p>
         )}
-        <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-[#f5f8fc] p-3 text-small">
-          <span className="mr-auto text-caption text-ink-subtle">Hiện tại</span>
+        <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-surface-muted p-3 text-small">
+          <span className="mr-auto text-caption text-ink-muted">Hiện tại</span>
           {isStatusAction ? (
             <>
               <Status status={account.status} />
@@ -539,7 +647,7 @@ function UserActionDialog({
             action === 'lock' ? 'Nhập lý do khóa tài khoản' : 'Ghi chú cho thao tác này…'
           }
         />
-        <span className="text-right text-[11px] text-ink-subtle">{reason.length}/500</span>
+        <span className="text-right text-[11px] text-ink-muted">{reason.length}/500</span>
         {invalidReason && (
           <p className="text-caption text-danger-ink" role="alert">
             Vui lòng nhập lý do có ít nhất 5 ký tự.
@@ -570,6 +678,8 @@ export default function Users() {
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [modal, setModal] = useState(null)
   const [notice, setNotice] = useState('')
+  // Tài khoản vừa được thao tác, tô sáng dòng trong lúc thông báo còn hiện
+  const [actedUserId, setActedUserId] = useState(null)
   const [exportError, setExportError] = useState('')
   const [csvExporting, setCsvExporting] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -611,6 +721,20 @@ export default function Users() {
   const finishHighlight = useCallback(() => {
     if (focusedPage != null) setPage(focusedPage)
   }, [focusedPage, setPage])
+  const {
+    rootClassName: stickyRootClassName,
+    rootStyle: stickyRootStyle,
+    toolbarRef,
+    toolbarClassName,
+    toolbarHidden,
+    revealToolbar,
+  } = useStickyToolbar()
+  // Bộ lọc đang bật, cho nhãn "Đang lọc" và số trên nút đặt lại
+  const activeFilters = activeFilterLabels(filters, USER_FILTERS, {
+    role: (value) => USER_ROLES[value],
+    status: (value) => USER_STATUSES[value],
+    sort: () => '',
+  })
   const highlight = useLinkedHighlight(focusKey, {
     enabled: focusedPage != null,
     onExpire: finishHighlight,
@@ -684,7 +808,10 @@ export default function Users() {
 
   useEffect(() => {
     if (!notice) return undefined
-    const timeout = window.setTimeout(() => setNotice(''), 3000)
+    const timeout = window.setTimeout(() => {
+      setNotice('')
+      setActedUserId(null)
+    }, 3000)
     return () => window.clearTimeout(timeout)
   }, [notice])
 
@@ -693,6 +820,12 @@ export default function Users() {
     setFilter(key, value)
     setNotice('')
     setExportError('')
+    scrollPageToTop()
+  }
+
+  const changePage = (page) => {
+    setRowFocus({ key: focusKey, id: null, missing: false })
+    setPage(page)
   }
 
   const resetFiltersAndNotice = () => {
@@ -701,6 +834,7 @@ export default function Users() {
     setRetryCount((previous) => previous + 1)
     setNotice('')
     setExportError('')
+    scrollPageToTop()
   }
 
   const exportUsers = async () => {
@@ -746,6 +880,7 @@ export default function Users() {
       setProfileState({ key: profileKey, account, error: '' })
       setRetryCount((previous) => previous + 1)
       setNotice(`${completedActions[action]} ${account.username}.`)
+      setActedUserId(id)
       setModal(fromProfile ? { kind: 'profile', id } : null)
     } catch (error) {
       setActionError(error.fieldErrors?.reason || error.message)
@@ -756,7 +891,10 @@ export default function Users() {
   }
 
   return (
-    <div className="px-6 py-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:py-4">
+    <div
+      className={`px-6 pt-2 pb-5 text-small text-ink max-xl:px-5 max-sm:px-4 max-sm:pb-4 ${stickyRootClassName}`}
+      style={stickyRootStyle}
+    >
       {missing && (
         <p
           role="alert"
@@ -765,34 +903,39 @@ export default function Users() {
           Đối tượng không còn tồn tại.
         </p>
       )}
-      <section
-        className="grid grid-cols-[minmax(240px,1.7fr)_minmax(140px,1fr)_minmax(150px,1fr)_minmax(165px,1fr)_auto] items-end gap-4 rounded-xl border border-[#b4c6db] bg-surface p-4 shadow-card max-xl:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-x-2.5 max-sm:gap-y-3.5"
-        aria-label="Bộ lọc người dùng"
-      >
-        <label className="flex min-w-0 flex-col gap-2 text-small font-semibold text-ink-secondary max-xl:col-span-2 max-sm:col-span-2">
-          Tìm kiếm
-          <span className="relative">
-            <Icon
-              name="search"
-              size={18}
-              className="pointer-events-none absolute left-3 top-2.5 text-[#7a8fa8]"
-            />
-            <input
-              type="search"
-              maxLength={100}
-              value={filters.query}
-              onChange={(event) => changeFilter('query', event.target.value)}
-              placeholder="Username hoặc email"
-              className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-[38px] pr-3 text-small font-normal text-ink outline-none placeholder:text-ink-subtle focus:border-focus focus:ring-2 focus:ring-focus/20"
-            />
-          </span>
-        </label>
-        <label className="flex min-w-0 flex-col gap-2 text-small font-semibold text-ink-secondary">
-          Vai trò
-          <select
+      <ActiveFiltersBadge
+        visible={toolbarHidden}
+        items={activeFilters}
+        onReveal={revealToolbar}
+        onClear={resetFiltersAndNotice}
+      />
+      <div ref={toolbarRef} className={toolbarClassName}>
+        <section
+          className="grid grid-cols-[minmax(220px,1.6fr)_minmax(150px,1fr)_minmax(170px,1fr)_minmax(200px,1.1fr)_auto] items-center gap-x-3 gap-y-2.5 max-xl:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-x-2.5"
+          aria-label="Bộ lọc người dùng"
+        >
+          <div className="min-w-0 max-xl:col-span-2 max-sm:col-span-2">
+            <span className="relative block">
+              <Icon
+                name="search"
+                size={18}
+                className="pointer-events-none absolute left-3 top-2.5 text-ink-subtle"
+              />
+              <input
+                type="search"
+                maxLength={100}
+                value={filters.query}
+                onChange={(event) => changeFilter('query', event.target.value)}
+                placeholder="Tìm username hoặc email"
+                aria-label="Tìm kiếm"
+                className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-[38px] pr-3 text-small font-normal text-ink outline-none placeholder:text-ink-subtle focus:border-focus focus:ring-2 focus:ring-focus/20"
+              />
+            </span>
+          </div>
+          <FilterSelect
+            label="Vai trò"
             value={filters.role}
             onChange={(event) => changeFilter('role', event.target.value)}
-            className="h-9 w-full cursor-pointer rounded-lg border border-line-strong bg-surface px-3 text-small font-normal text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
           >
             <option value="">Tất cả</option>
             {Object.entries(USER_ROLES).map(([value, label]) => (
@@ -800,14 +943,11 @@ export default function Users() {
                 {label}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-2 text-small font-semibold text-ink-secondary">
-          Trạng thái
-          <select
+          </FilterSelect>
+          <FilterSelect
+            label="Trạng thái"
             value={filters.status}
             onChange={(event) => changeFilter('status', event.target.value)}
-            className="h-9 w-full cursor-pointer rounded-lg border border-line-strong bg-surface px-3 text-small font-normal text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
           >
             <option value="">Tất cả</option>
             {Object.entries(USER_STATUSES).map(([value, label]) => (
@@ -815,105 +955,109 @@ export default function Users() {
                 {label}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-2 text-small font-semibold text-ink-secondary">
-          Sắp xếp
-          <select
+          </FilterSelect>
+          <FilterSelect
+            label="Sắp xếp"
             value={filters.sort}
             onChange={(event) => changeFilter('sort', event.target.value)}
-            className="h-9 w-full cursor-pointer rounded-lg border border-line-strong bg-surface px-3 text-small font-normal text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
           >
             <option value="newest">Tham gia gần nhất</option>
             <option value="reputation-desc">Uy tín cao nhất</option>
             <option value="reputation-asc">Uy tín thấp nhất</option>
             <option value="name">Tên A – Z</option>
-          </select>
-        </label>
-        <div className="flex items-center gap-2 max-xl:col-span-3 max-xl:justify-end max-sm:col-span-2">
-          <button
-            type="button"
-            className={cx(
-              'inline-flex size-9 cursor-pointer items-center justify-center rounded-md border border-transparent bg-primary-subtle p-0 text-primary transition-colors hover:bg-primary-soft',
-              focusRing
-            )}
-            onClick={resetFiltersAndNotice}
-            aria-label="Đặt lại bộ lọc người dùng"
-            title="Đặt lại bộ lọc"
+          </FilterSelect>
+          <div className="flex items-center gap-2 max-xl:col-span-3 max-xl:justify-end max-sm:col-span-2">
+            <ResetFiltersButton
+              label="Đặt lại bộ lọc người dùng"
+              count={activeFilters.length + (filters.sort !== USER_FILTERS.sort ? 1 : 0)}
+              onClick={resetFiltersAndNotice}
+            />
+            <Button onClick={exportUsers} disabled={loading || csvExporting || !filtered.length}>
+              {csvExporting ? (
+                'Đang xuất…'
+              ) : (
+                <>
+                  <Icon name="download" size={16} />
+                  Xuất CSV
+                </>
+              )}
+            </Button>
+          </div>
+        </section>
+
+        {exportError && (
+          <p
+            className="mt-3 rounded-lg border border-danger-soft bg-danger-soft px-3 py-2 text-caption text-danger-ink"
+            role="alert"
           >
-            <Icon name="reset" />
-          </button>
-          <Button
-            variant="primary"
-            onClick={exportUsers}
-            disabled={loading || csvExporting || !filtered.length}
-          >
-            {csvExporting ? (
-              'Đang xuất…'
+            Không thể xuất CSV. {exportError}
+          </p>
+        )}
+
+        {/* Tổng số và phân trang chung một hàng phía trên bảng */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-small text-ink-muted" aria-live="polite">
+            {loading ? (
+              'Đang tải danh sách người dùng…'
             ) : (
               <>
-                <Icon name="download" size={16} />
-                Xuất CSV
+                Hiển thị {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–
+                {Math.min(currentPage * pageSize, filtered.length)} trong số {filtered.length} tài
+                khoản
               </>
             )}
-          </Button>
+          </p>
+          {!loading && !listError && (
+            <Pagination
+              page={currentPage}
+              total={filtered.length}
+              pageSize={pageSize}
+              onChange={changePage}
+              noun="tài khoản"
+              showSummary={false}
+              compact
+              scrollToTop
+            />
+          )}
         </div>
-      </section>
+      </div>
 
-      {exportError && (
-        <p
-          className="mt-3 rounded-lg border border-danger-soft bg-danger-soft px-3 py-2 text-caption text-danger-ink"
-          role="alert"
-        >
-          Không thể xuất CSV. {exportError}
-        </p>
-      )}
-
+      {/* Thông báo nổi ở cuối màn hình nên không đẩy bảng xuống, tự tắt sau 3 giây */}
       {notice && (
         <div
-          className="mt-[18px] flex items-center gap-2.5 rounded-lg border border-[#acd8c4] bg-[#edf9f2] px-4 py-3 text-small text-[#287c5e]"
           role="status"
+          className="fixed bottom-6 left-1/2 z-70 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2.5 rounded-full bg-tone py-2 pr-2 pl-4 text-caption font-medium text-white shadow-dialog"
         >
-          <Icon name="check" size={18} />
-          <span>{notice}</span>
+          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-success text-white">
+            <Icon name="check" size={13} />
+          </span>
+          <span className="min-w-0">{notice}</span>
           <button
             type="button"
             aria-label="Đóng thông báo"
             className={cx(
-              'ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-[#d9f1e3]',
+              'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/80 hover:bg-white/15 hover:text-white',
               focusRing
             )}
             onClick={() => setNotice('')}
           >
-            <Icon name="close" size={16} />
+            <Icon name="close" size={15} />
           </button>
         </div>
       )}
 
-      <p className="mt-4 mb-2.5 text-small text-ink-subtle" aria-live="polite">
-        {loading ? (
-          'Đang tải danh sách người dùng…'
-        ) : (
-          <>
-            Hiển thị {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–
-            {Math.min(currentPage * pageSize, filtered.length)} trong số {filtered.length} tài khoản
-          </>
-        )}
-      </p>
-
       <DataTable
         variant="admin"
-        containerClassName="!border-[#b3c7df] !shadow-[0_10px_26px_rgba(34,65,100,0.14)]"
-        headingClassName="!border-b-2 !border-b-[#c5d5e7] !bg-[#edf3fa] !px-2.5 !py-3 !text-[#244d78] !text-small"
         caption="Người dùng, vai trò, trạng thái, ngày tham gia và thao tác"
         ariaLabel="Bảng người dùng"
         minWidth="table-fixed"
         columns={[
-          ['Tài khoản', 'w-[18.5%]'],
-          ['Vai trò', 'w-[18.5%]'],
-          ['Trạng thái', 'w-[18.5%]'],
-          ['Ngày tham gia', 'w-[18.5%]'],
-          ['Thao tác', 'w-[26%]', '!text-center'],
+          ['Tài khoản', 'w-[33%]'],
+          ['Vai trò', 'w-[15%]'],
+          ['Trạng thái', 'w-[14%]'],
+          ['Uy tín', 'w-[11%]'],
+          ['Ngày tham gia', 'w-[14%]'],
+          ['Thao tác', 'w-[13%]', 'text-right !pr-4'],
         ]}
         empty={
           (loading || listError || !filtered.length) && (
@@ -953,20 +1097,30 @@ export default function Users() {
           <tr
             key={account.id}
             ref={account.id === focusedUserId ? highlight.targetRef : null}
+            onClick={(event) => {
+              if (event.target.closest('button, a, input, select')) return
+              if (window.getSelection()?.toString()) return
+              openProfile(account.id)
+            }}
             className={cx(
-              'transition-colors duration-150',
-              account.id === focusedUserId ? linkedHighlight : 'hover:bg-[#edf4fc]',
-              account.id !== focusedUserId && account.status === 'locked' && 'bg-[#fffbfc]'
+              'transition-colors duration-500',
+              account.id === focusedUserId
+                ? linkedHighlight
+                : account.id === actedUserId && notice
+                  ? 'bg-success-soft/70'
+                  : 'hover:bg-primary-faint',
+              'cursor-pointer'
             )}
           >
-            <td className="border-b border-[#e2eaf3] px-2.5 py-3">
+            <td className="border-b border-line-subtle px-2.5 py-2">
               <div className="flex items-center gap-3">
+                <Avatar account={account} dimmed={account.status === 'locked'} />
                 <div className="min-w-0">
                   <button
                     type="button"
                     title="Xem hồ sơ người dùng"
                     className={cx(
-                      'inline text-left text-small font-semibold leading-relaxed text-[#233e5e] enabled:hover:text-primary enabled:hover:underline disabled:cursor-default',
+                      'inline text-left text-small font-semibold leading-snug text-ink enabled:hover:text-primary enabled:hover:underline disabled:cursor-default',
                       focusRing
                     )}
                     onClick={() => openProfile(account.id)}
@@ -974,51 +1128,74 @@ export default function Users() {
                     {account.name}
                   </button>
                   {isCurrentUser(account, actor) && (
-                    <span className="ml-1.5 rounded bg-[#e4eefc] px-1.5 py-0.5 text-[10px] text-[#396dad]">
+                    <span className="ml-1.5 rounded-full bg-primary-soft px-2 py-0.5 text-caption font-medium text-primary">
                       Bạn
                     </span>
                   )}
-                  <span className="mt-1 block break-words text-caption text-[#74859b]">
+                  <span
+                    className="mt-0.5 block truncate text-caption text-ink-muted"
+                    title={account.email}
+                  >
                     {account.email}
                   </span>
                 </div>
               </div>
             </td>
-            <td className="border-b border-[#e2eaf3] px-2.5 py-3">
+            <td className="border-b border-line-subtle px-2.5 py-2">
               <Role role={account.role} />
             </td>
-            <td className="border-b border-[#e2eaf3] px-2.5 py-3">
+            <td className="border-b border-line-subtle px-2.5 py-2">
               <Status status={account.status} />
             </td>
-            <td className="border-b border-[#e2eaf3] px-2.5 py-3 text-small text-ink-secondary">
+            <td className="border-b border-line-subtle px-2.5 py-2">
+              <span
+                className="inline-flex items-center gap-1 text-small font-semibold text-ink-secondary tabular-nums"
+                title={`${number(account.reputationScore ?? 0)} điểm uy tín`}
+              >
+                <Icon name="star" size={14} className="text-warning" />
+                {number(account.reputationScore ?? 0)}
+              </span>
+            </td>
+            <td className="border-b border-line-subtle px-2.5 py-2 text-small text-ink-secondary">
               <time dateTime={account.createdAt}>{date(account.createdAt)}</time>
             </td>
-            <td className="border-b border-[#e2eaf3] px-1.5 py-3">
-              <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1">
-                <UserActions
-                  account={account}
-                  actor={actor}
-                  colorOnly
-                  onAction={(action) => openAction(account.id, action)}
-                />
+            <td className="border-b border-line-subtle py-2 pr-4 pl-1.5">
+              <div className="flex min-w-0 flex-nowrap items-center justify-end gap-2">
+                {isProtected(account, actor) ? (
+                  <span
+                    className="inline-flex items-center gap-1 text-caption font-medium text-ink-muted"
+                    title={userActionUnavailable(account, actor, 'lock')}
+                  >
+                    <Icon name="shield" size={14} />
+                    Được bảo vệ
+                  </span>
+                ) : (
+                  <RowActions
+                    account={account}
+                    actor={actor}
+                    onAction={(action) => openAction(account.id, action)}
+                  />
+                )}
               </div>
             </td>
           </tr>
         ))}
       </DataTable>
 
-      {!loading && !listError && (
-        <Pagination
-          page={currentPage}
-          total={filtered.length}
-          pageSize={pageSize}
-          onChange={(page) => {
-            setRowFocus({ key: focusKey, id: null, missing: false })
-            setPage(page)
-          }}
-          noun="tài khoản"
-          showSummary={false}
-        />
+      {!loading && !listError && filtered.length > 0 && (
+        <div className="mt-3 flex justify-end">
+          <Pagination
+            page={currentPage}
+            total={filtered.length}
+            pageSize={pageSize}
+            onChange={changePage}
+            noun="tài khoản"
+            showSummary={false}
+            compact
+            scrollToTop
+            label="Phân trang cuối bảng"
+          />
+        </div>
       )}
 
       {modal?.kind === 'profile' && (

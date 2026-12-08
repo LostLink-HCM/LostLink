@@ -9,7 +9,8 @@
 | oxlint       | `backend/`, `frontend/`  | `.oxlintrc.json` in each folder  | `npm run lint` in each folder             | Job `Backend (lint)`, `Frontend (lint …)` |
 | gitleaks     | Git history              | Default                          | –                                         | Job `Secret scan (gitleaks)`              |
 
-Run every CI check locally with `npm run ci` (at the repo root).
+Run the CI checks locally with `npm run ci` (at the repo root): format, lint, backend tests, frontend
+unit tests, build, E2E and audit. Only the Docker image scan and the secret scan run on GitHub alone.
 
 **Lint target: 0 errors, 0 warnings.** The `lint` script runs `oxlint --deny-warnings`, so a single
 warning fails the command and CI blocks the PR. Backend-specific rules (`backend/.oxlintrc.json`):

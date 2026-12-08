@@ -61,7 +61,7 @@ export default function GeneralTab({ category, categories, onSave, onDirtyChange
   return (
     <form
       id="category-general-form"
-      className="flex flex-col gap-5 rounded-[10px] border border-[#8fa7c2] bg-white p-4 shadow-[0_4px_14px_#16233a12]"
+      className="flex flex-col gap-5 rounded-xl border border-line bg-white p-4"
       onSubmit={submit}
       noValidate
     >
