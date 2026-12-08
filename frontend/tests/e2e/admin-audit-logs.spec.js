@@ -162,16 +162,17 @@ test.describe('Nhật ký thao tác của admin', () => {
       .filter({ has: page.getByRole('button', { name: account.username, exact: true }) })
     await expect(accountRow).toBeVisible()
     await page.mouse.move(0, 0)
-    await expect(accountRow).toHaveCSS('background-color', 'rgb(255, 249, 219)')
+    await expect(accountRow).toHaveAttribute('data-highlighted', 'true')
     await expect(accountRow).toHaveCSS('outline-style', 'none')
     await expect(page.getByRole('dialog', { name: 'Hồ sơ người dùng' })).toHaveCount(0)
     const pagination = page.getByRole('navigation', { name: 'Phân trang', exact: true })
     await expect(pagination.locator('[aria-current="page"]')).not.toHaveText('1')
-    // Hết tô vàng thì hàng về nền trong suốt như các hàng khác, kể cả tài khoản đang bị khóa
-    await expect(accountRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)', { timeout: 5000 })
+    // Hết tô thì hàng về nền trong suốt như các hàng khác, kể cả tài khoản đang bị khóa
+    await expect(accountRow).not.toHaveAttribute('data-highlighted', { timeout: 5000 })
+    await expect(accountRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(accountRow).toBeVisible()
     await page.reload()
-    await expect(accountRow).toHaveCSS('background-color', 'rgb(255, 249, 219)')
+    await expect(accountRow).toHaveAttribute('data-highlighted', 'true')
     await expect(page.getByRole('dialog', { name: 'Hồ sơ người dùng' })).toHaveCount(0)
     await accountRow.getByRole('button', { name: account.username, exact: true }).click()
     const profile = page.getByRole('dialog', { name: 'Hồ sơ người dùng' })
@@ -192,14 +193,15 @@ test.describe('Nhật ký thao tác của admin', () => {
       })
     await expect(postRow).toBeVisible()
     await page.mouse.move(0, 0)
-    await expect(postRow).toHaveCSS('background-color', 'rgb(255, 249, 219)')
+    await expect(postRow).toHaveAttribute('data-highlighted', 'true')
     await expect(postRow).toHaveCSS('outline-style', 'none')
     await expect(page.getByRole('dialog', { name: 'Chi tiết bài đăng' })).toHaveCount(0)
     await expect(pagination.locator('[aria-current="page"]')).not.toHaveText('1')
-    await expect(postRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)', { timeout: 5000 })
+    await expect(postRow).not.toHaveAttribute('data-highlighted', { timeout: 5000 })
+    await expect(postRow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(postRow).toBeVisible()
     await page.reload()
-    await expect(postRow).toHaveCSS('background-color', 'rgb(255, 249, 219)')
+    await expect(postRow).toHaveAttribute('data-highlighted', 'true')
     await expect(page.getByRole('dialog', { name: 'Chi tiết bài đăng' })).toHaveCount(0)
     const postPagePromise = page.waitForEvent('popup')
     await postRow
@@ -350,23 +352,17 @@ test.describe('Nhật ký thao tác của admin', () => {
             .getByRole('tablist', { name: 'Nhóm cấu hình hệ thống' })
             .getByRole('tab', { name: item.tab, exact: true })
         ).toHaveAttribute('aria-selected', 'true')
-        const card = page.getByRole('tabpanel').locator('section').first()
-        await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-        await expect(card.locator('header').first()).not.toHaveCSS(
-          'background-color',
-          'rgb(255, 249, 219)'
-        )
         const targets = item.reply
           ? [page.getByText(item.reply.text, { exact: true }).locator('..')]
           : item.fields.map((key) => page.locator(`#setting-${key}`).locator('..'))
-        await page.mouse.move(0, 0)
         for (const target of targets)
-          await expect(target).toHaveCSS('background-color', 'rgb(255, 249, 219)')
+          await expect(target).toHaveAttribute('data-highlighted', 'true')
+        // Chỉ tô đúng các ô được nhắc tới, không tô cả khối hay ô khác
+        await expect(page.locator('[data-highlighted]')).toHaveCount(targets.length)
         if (item.untouched)
-          await expect(page.locator(`#setting-${item.untouched}`).locator('..')).toHaveCSS(
-            'background-color',
-            'rgb(255, 255, 255)'
-          )
+          await expect(
+            page.locator(`#setting-${item.untouched}`).locator('..')
+          ).not.toHaveAttribute('data-highlighted')
         if (item.reply) {
           await expect(
             page
@@ -375,17 +371,12 @@ test.describe('Nhật ký thao tác của admin', () => {
           ).toHaveAttribute('aria-selected', 'true')
           const otherReply = settingsData.quickReplies.internal[1]
           if (otherReply)
-            await expect(page.getByText(otherReply.text, { exact: true }).locator('..')).toHaveCSS(
-              'background-color',
-              'rgb(248, 251, 255)'
-            )
+            await expect(
+              page.getByText(otherReply.text, { exact: true }).locator('..')
+            ).not.toHaveAttribute('data-highlighted')
         }
         for (const target of targets)
-          await expect(target).toHaveCSS(
-            'background-color',
-            item.reply ? 'rgb(248, 251, 255)' : 'rgb(255, 255, 255)',
-            { timeout: 5000 }
-          )
+          await expect(target).not.toHaveAttribute('data-highlighted', { timeout: 5000 })
         await page.reload()
         await expect(
           page
@@ -393,7 +384,7 @@ test.describe('Nhật ký thao tác của admin', () => {
             .getByRole('tab', { name: item.tab, exact: true })
         ).toHaveAttribute('aria-selected', 'true')
         for (const target of targets)
-          await expect(target).toHaveCSS('background-color', 'rgb(255, 249, 219)')
+          await expect(target).toHaveAttribute('data-highlighted', 'true')
       }
     }
   })

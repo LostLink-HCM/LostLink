@@ -754,6 +754,7 @@ export default function PostsWorkspace() {
           <tr
             key={post.id}
             ref={post.id === focusedPostId ? highlight.targetRef : null}
+            data-highlighted={post.id === focusedPostId || undefined}
             className={cx(
               'transition-colors duration-150',
               post.id === focusedPostId ? linkedHighlight : 'hover:bg-[#edf4fc]'
