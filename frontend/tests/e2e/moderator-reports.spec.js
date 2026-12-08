@@ -171,9 +171,7 @@ test.describe('Hàng đợi report của moderator', () => {
       table(page).getByRole('link', { name: second.target.username, exact: true })
     ).toBeVisible()
     await filters(page).getByRole('combobox', { name: 'Loại Report' }).selectOption('user')
-    await filters(page)
-      .getByRole('combobox', { name: 'Mức độ nghiêm trọng' })
-      .selectOption('medium')
+    await filters(page).getByRole('combobox', { name: 'Mức độ' }).selectOption('medium')
     // Trang có hai thanh phân trang (thanh công cụ và cuối bảng), thao tác trên thanh công cụ
     const pagination = page.getByRole('navigation', { name: 'Phân trang', exact: true })
     await expect(pagination.getByRole('button', { name: 'Trang 2' })).toHaveCount(0)

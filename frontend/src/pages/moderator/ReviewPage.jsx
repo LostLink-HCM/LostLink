@@ -86,7 +86,7 @@ export default function Review() {
   const [decisionLoading, setDecisionLoading] = useState(false)
   const [csvExporting, setCsvExporting] = useState(false)
   const [notice, setNotice] = useState('')
-  const [showLinkedPostUnavailableNotice, setShowLinkedPostUnavailableNotice] = useState(false)
+  const [dismissedLinkedPostFocusKey, setDismissedLinkedPostFocusKey] = useState(null)
   const [detailPost, setDetailPost] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -140,18 +140,16 @@ export default function Review() {
   const linkedPostUnavailable = Boolean(
     linkedPostId && !listLoading && !listError && !filtered.some((post) => post.id === linkedPostId)
   )
+  const showLinkedPostUnavailableNotice =
+    linkedPostUnavailable && dismissedLinkedPostFocusKey !== focusKey
 
   useEffect(() => {
-    if (!linkedPostUnavailable) {
-      setShowLinkedPostUnavailableNotice(false)
-      return undefined
-    }
+    if (!linkedPostUnavailable) return undefined
 
     scrollPageToTop()
-    setShowLinkedPostUnavailableNotice(true)
-    const timeout = window.setTimeout(() => setShowLinkedPostUnavailableNotice(false), 3000)
+    const timeout = window.setTimeout(() => setDismissedLinkedPostFocusKey(focusKey), 3000)
     return () => window.clearTimeout(timeout)
-  }, [linkedPostId, linkedPostUnavailable])
+  }, [focusKey, linkedPostUnavailable])
 
   useEffect(() => {
     const requestId = ++filterRequestId.current

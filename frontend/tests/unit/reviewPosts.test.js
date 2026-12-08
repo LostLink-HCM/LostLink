@@ -63,7 +63,7 @@ describe('Dữ liệu trang kiểm duyệt bài đăng', () => {
         slug: 'mat-vi-da',
         category: 'Ví & tiền',
         categorySlug: 'vi-tien',
-        dateTime: '12/11/2026 09:30',
+        dateTime: '09:30 12/11/2026',
         location: 'Chợ Bến Thành, Quận 1',
         author: 'nguoidang',
         reputation: 42,

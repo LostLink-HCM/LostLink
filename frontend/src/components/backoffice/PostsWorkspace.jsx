@@ -641,11 +641,7 @@ export default function PostsWorkspace() {
                 className="shadow-md"
                 onClick={exportCsv}
                 disabled={
-                  csvExporting ||
-                  invalidRange ||
-                  loading ||
-                  Boolean(listError) ||
-                  !filtered.length
+                  csvExporting || invalidRange || loading || Boolean(listError) || !filtered.length
                 }
               >
                 {csvExporting ? (

@@ -127,8 +127,7 @@ function ReportEntries({ reports, onPreview }) {
         >
           <div className="flex items-start justify-between gap-2 text-small leading-relaxed text-ink-secondary">
             <p className="m-0 min-w-0 flex-1">
-              <span className="font-medium">Người gửi:</span>{' '}
-              {entry.reporter || 'Tài khoản đã xóa'}
+              <span className="font-medium">Người gửi:</span> {entry.reporter || 'Tài khoản đã xóa'}
             </p>
             <span className="shrink-0 whitespace-nowrap text-right text-caption text-ink-muted">
               {entry.time}

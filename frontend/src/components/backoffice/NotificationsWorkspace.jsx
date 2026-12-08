@@ -486,9 +486,7 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
                           />
                         )}
                       </div>
-                      <h4
-                        className="mt-1.5 text-small leading-relaxed font-bold text-ink"
-                      >
+                      <h4 className="mt-1.5 text-small leading-relaxed font-bold text-ink">
                         {notification.href ? (
                           <Link
                             to={notification.href}
