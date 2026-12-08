@@ -3,11 +3,12 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import Button from '../../components/backoffice/Button'
 import DataTable, { cell } from '../../components/backoffice/DataTable'
 import DateRange from '../../components/backoffice/DateRange'
+import { FilterSearch, FilterSelect } from '../../components/backoffice/InlineFilterControls'
 import DetailList from '../../components/backoffice/DetailList'
 import Dialog from '../../components/backoffice/Dialog'
 import ActionLockNotice from '../../components/backoffice/ActionLockNotice'
 import EmptyState from '../../components/backoffice/EmptyState'
-import Field, { Input, Select, Textarea } from '../../components/backoffice/Field'
+import Field, { Textarea } from '../../components/backoffice/Field'
 import Icon from '../../components/common/Icon'
 import IconButton from '../../components/backoffice/IconButton'
 import Notice from '../../components/backoffice/Notice'
@@ -377,81 +378,65 @@ export default function Reports() {
       <div ref={toolbarRef} className={toolbarClassName}>
         <section
           aria-label="Bộ lọc hàng đợi"
-          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+          className="flex flex-wrap items-center gap-x-2 gap-y-2.5"
         >
-          <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(3,minmax(0,1fr))] gap-3 max-lg:grid-cols-2">
-            <Field label="Tìm kiếm">
-              {(props) => (
-                <Input
-                  {...props}
-                  type="search"
-                  value={filters.query}
-                  onChange={(event) => changeFilter('query', event.target.value)}
-                  placeholder="Mã bài, tiêu đề, username, lý do…"
-                />
+          <FilterSearch
+            value={filters.query}
+            onChange={(event) => changeFilter('query', event.target.value)}
+            placeholder="Mã bài, tiêu đề, username, lý do…"
+          />
+          <FilterSelect
+            label="Loại Report"
+            value={filters.targetType}
+            onChange={(event) => changeFilter('targetType', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            <option value="post">Bài đăng</option>
+            <option value="user">Tài khoản</option>
+          </FilterSelect>
+          <FilterSelect
+            label="Mức độ nghiêm trọng"
+            value={filters.severity}
+            onChange={(event) => changeFilter('severity', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            label="Trạng thái xử lý"
+            value={filters.queueStatus}
+            onChange={(event) => changeFilter('queueStatus', event.target.value)}
+          >
+            <option value="open">Chưa xử lý</option>
+            <option value="processed">Đã xử lý</option>
+          </FilterSelect>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ResetFiltersButton
+              label="Đặt lại bộ lọc"
+              count={activeFilters.length}
+              onClick={resetFilters}
+              className="shadow-md"
+            />
+            <Button
+              className="shadow-md"
+              onClick={exportCsv}
+              disabled={csvExporting || !items.length}
+            >
+              {csvExporting ? (
+                'Đang xuất…'
+              ) : (
+                <>
+                  <Icon name="download" />
+                  Xuất CSV
+                </>
               )}
-            </Field>
-            <Field label="Loại Report">
-              {(props) => (
-                <Select
-                  {...props}
-                  value={filters.targetType}
-                  onChange={(event) => changeFilter('targetType', event.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  <option value="post">Bài đăng</option>
-                  <option value="user">Tài khoản</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Mức độ nghiêm trọng">
-              {(props) => (
-                <Select
-                  {...props}
-                  value={filters.severity}
-                  onChange={(event) => changeFilter('severity', event.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Trạng thái xử lý">
-              {(props) => (
-                <Select
-                  {...props}
-                  value={filters.queueStatus}
-                  onChange={(event) => changeFilter('queueStatus', event.target.value)}
-                >
-                  <option value="open">Chưa xử lý</option>
-                  <option value="processed">Đã xử lý</option>
-                </Select>
-              )}
-            </Field>
+            </Button>
           </div>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
-              <ResetFiltersButton
-                label="Đặt lại bộ lọc"
-                count={activeFilters.length}
-                onClick={resetFilters}
-              />
-              <Button onClick={exportCsv} disabled={csvExporting || !items.length}>
-                {csvExporting ? (
-                  'Đang xuất…'
-                ) : (
-                  <>
-                    <Icon name="download" />
-                    Xuất CSV
-                  </>
-                )}
-              </Button>
-            </div>
-          </DateRange>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline />
         </section>
 
         {/* Tổng số và phân trang chung một hàng phía trên bảng */}

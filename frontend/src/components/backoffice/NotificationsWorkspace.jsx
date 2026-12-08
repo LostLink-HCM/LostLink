@@ -4,6 +4,8 @@ import Icon from '../common/Icon'
 import Button from './Button'
 import DateRange from './DateRange'
 import IconButton from './IconButton'
+import { FilterSearch, FilterSelect } from './InlineFilterControls'
+import ResetFiltersButton from './ResetFiltersButton'
 import { cx, focusRing } from './classes'
 import {
   listBackofficeNotifications,
@@ -100,6 +102,12 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
   const isLoading = !currentResult && listError?.key !== requestKey
   const grouped = useMemo(() => groupNotifications(notifications), [notifications])
   const filterTypes = role === 'admin' ? ADMIN_NOTIFICATION_FILTER_TYPES : NOTIFICATION_FILTER_TYPES
+  const activeFilterCount =
+    Number(filter !== 'all') +
+    Number(type !== 'all') +
+    Number(Boolean(query.trim())) +
+    Number(Boolean(dateRange.from)) +
+    Number(Boolean(dateRange.to))
 
   useEffect(() => {
     currentKeyRef.current = requestKey
@@ -286,9 +294,36 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
     <div className="mx-auto max-w-[1180px] px-6 py-5 text-small text-ink max-xl:px-5 max-sm:px-3">
       <section
         aria-label="Bộ lọc thông báo"
-        className="flex flex-wrap items-center gap-2.5 rounded-xl border border-line-strong bg-surface p-3 shadow-card"
+        className="flex flex-wrap items-center gap-x-2 gap-y-2.5"
       >
-        <div className="flex gap-1" role="tablist" aria-label="Trạng thái thông báo">
+        <FilterSearch
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Tìm trong thông báo"
+          ariaLabel="Tìm thông báo"
+          maxLength={null}
+          minWidth={270}
+        />
+
+        <FilterSelect
+          label="Loại"
+          ariaLabel="Lọc theo loại thông báo"
+          value={type}
+          onChange={(event) => setType(event.target.value)}
+        >
+          <option value="all">Tất cả</option>
+          {Object.entries(filterTypes).map(([value, metadata]) => (
+            <option key={value} value={value}>
+              {metadata.label}
+            </option>
+          ))}
+        </FilterSelect>
+
+        <div
+          className="flex h-9 items-center gap-0.5 rounded-lg border border-line-subtle bg-surface p-0.5 shadow-md"
+          role="tablist"
+          aria-label="Trạng thái thông báo"
+        >
           {[
             ['all', 'Tất cả'],
             ['unread', 'Chưa đọc'],
@@ -300,7 +335,7 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
               role="tab"
               aria-selected={filter === value}
               className={cx(
-                'rounded-lg px-2.75 py-2 text-caption font-semibold text-ink-muted transition-colors',
+                'h-8 cursor-pointer rounded-md border border-transparent px-2.5 text-caption font-semibold text-ink-muted transition-colors',
                 'hover:bg-primary-subtle hover:text-primary',
                 filter === value && 'bg-primary-soft text-primary',
                 focusRing
@@ -317,63 +352,29 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
           ))}
         </div>
 
-        <label className="flex min-w-45 flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-ink-subtle transition-colors focus-within:border-primary focus-within:bg-surface max-sm:order-3 max-sm:basis-full">
-          <span className="sr-only">Tìm thông báo</span>
-          <Icon name="search" size={16} />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Tìm trong thông báo"
-            className="h-9 min-w-0 w-full bg-transparent text-small text-ink outline-none placeholder:text-ink-subtle"
+        <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:ml-0 max-sm:w-full">
+          <ResetFiltersButton
+            label="Đặt lại bộ lọc thông báo"
+            count={activeFilterCount}
+            onClick={resetFilters}
+            className="shadow-md"
           />
-        </label>
-
-        <label className="relative">
-          <span className="sr-only">Lọc theo loại thông báo</span>
-          <select
-            aria-label="Lọc theo loại thông báo"
-            value={type}
-            onChange={(event) => setType(event.target.value)}
-            className="ui-select ui-select-own-icon h-9 cursor-pointer appearance-none rounded-lg border border-line bg-surface px-2.5 pr-8 text-caption text-ink-secondary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-focus/30"
+          <Button
+            disabled={!unreadCount || isLoading}
+            onClick={markAllRead}
+            className="shadow-md max-sm:flex-1"
           >
-            <option value="all">Tất cả</option>
-            {Object.entries(filterTypes).map(([value, metadata]) => (
-              <option key={value} value={value}>
-                {metadata.label}
-              </option>
-            ))}
-          </select>
-          <Icon
-            name="next"
-            size={13}
-            className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rotate-90 text-ink-subtle"
-          />
-        </label>
-
-        <Button
-          size="sm"
-          disabled={!unreadCount || isLoading}
-          onClick={markAllRead}
-          className="max-sm:flex-1"
-        >
-          <Icon name="check" size={15} />
-          Đánh dấu tất cả đã đọc
-        </Button>
+            <Icon name="check" size={15} />
+            Đánh dấu tất cả đã đọc
+          </Button>
+        </div>
 
         <DateRange
           from={dateRange.from}
           to={dateRange.to}
           onChange={(key, value) => setDateRange((previous) => ({ ...previous, [key]: value }))}
-        >
-          <IconButton
-            icon="reset"
-            label="Đặt lại bộ lọc"
-            tone="view"
-            colored
-            size={36}
-            onClick={resetFilters}
-          />
-        </DateRange>
+          inline
+        />
       </section>
 
       {actionError && (

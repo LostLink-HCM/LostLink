@@ -5,11 +5,12 @@ import Badge from '../../components/backoffice/Badge'
 import Button from '../../components/backoffice/Button'
 import DataTable, { cell } from '../../components/backoffice/DataTable'
 import DateRange from '../../components/backoffice/DateRange'
+import { FilterSearch, FilterSelect } from '../../components/backoffice/InlineFilterControls'
 import DetailList from '../../components/backoffice/DetailList'
 import Dialog from '../../components/backoffice/Dialog'
 import ActionLockNotice from '../../components/backoffice/ActionLockNotice'
 import EmptyState from '../../components/backoffice/EmptyState'
-import Field, { Input, Select, Textarea } from '../../components/backoffice/Field'
+import Field, { Select, Textarea } from '../../components/backoffice/Field'
 import Icon from '../../components/common/Icon'
 import IconButton from '../../components/backoffice/IconButton'
 import Notice from '../../components/backoffice/Notice'
@@ -36,6 +37,9 @@ import useLinkedHighlight from '../../hooks/useLinkedHighlight'
 import useBackofficeActionLock from '../../hooks/useBackofficeActionLock'
 import { cx, linkedHighlight } from '../../components/backoffice/classes'
 import { onSocket } from '../../lib/socket'
+import { AREAS } from '../../data/homeFeed'
+
+const AREA_OPTIONS = [...AREAS].sort((left, right) => left.localeCompare(right, 'vi'))
 
 const EMPTY_FILTERS = { category: '', type: '', district: '', from: '', to: '', query: '' }
 
@@ -371,92 +375,73 @@ export default function Review() {
       <div ref={toolbarRef} className={toolbarClassName}>
         <section
           aria-label="Bộ lọc hàng đợi"
-          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+          className="flex flex-wrap items-center gap-x-2 gap-y-2.5"
         >
-          <div className="grid grid-cols-[minmax(205px,1.4fr)_repeat(3,minmax(0,1fr))] gap-3 max-sm:grid-cols-2">
-            <Field label="Tìm kiếm">
-              {(a) => (
-                <Input
-                  {...a}
-                  type="search"
-                  maxLength={100}
-                  value={filters.query}
-                  onChange={(e) => changeFilter('query', e.target.value)}
-                  placeholder="Tiêu đề, người đăng, khu vực…"
-                />
+          <FilterSearch
+            value={filters.query}
+            onChange={(event) => changeFilter('query', event.target.value)}
+            placeholder="Tiêu đề, người đăng, khu vực…"
+          />
+          <FilterSelect
+            label="Danh mục"
+            value={filters.category}
+            onChange={(event) => changeFilter('category', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {[
+              ...new Map(
+                posts
+                  .filter((post) => post.categorySlug && post.category)
+                  .map((post) => [post.categorySlug, post.category])
+              ),
+            ].map(([slug, category]) => (
+              <option key={slug} value={slug}>
+                {category}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            label="Loại bài đăng"
+            value={filters.type}
+            onChange={(event) => changeFilter('type', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            <option value="lost">Mất đồ</option>
+            <option value="found">Nhặt được</option>
+          </FilterSelect>
+          <FilterSelect
+            label="Khu vực"
+            value={filters.district}
+            onChange={(event) => changeFilter('district', event.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {AREA_OPTIONS.map((district) => (
+              <option key={district}>{district}</option>
+            ))}
+          </FilterSelect>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ResetFiltersButton
+              label="Đặt lại bộ lọc và tải lại danh sách"
+              count={activeFilters.length}
+              onClick={resetAllFilters}
+              className="shadow-md"
+            />
+            <Button
+              className="shadow-md"
+              onClick={exportCsv}
+              disabled={csvExporting || !filtered.length}
+            >
+              {csvExporting ? (
+                'Đang xuất…'
+              ) : (
+                <>
+                  <Icon name="download" />
+                  Xuất CSV
+                </>
               )}
-            </Field>
-            <Field label="Danh mục">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.category}
-                  onChange={(e) => changeFilter('category', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {[
-                    ...new Map(
-                      posts
-                        .filter((post) => post.categorySlug && post.category)
-                        .map((post) => [post.categorySlug, post.category])
-                    ),
-                  ].map(([slug, category]) => (
-                    <option key={slug} value={slug}>
-                      {category}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Loại bài đăng">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.type}
-                  onChange={(e) => changeFilter('type', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  <option value="lost">Mất đồ</option>
-                  <option value="found">Nhặt được</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Khu vực">
-              {(a) => (
-                <Select
-                  {...a}
-                  value={filters.district}
-                  onChange={(e) => changeFilter('district', e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {[...new Set(posts.map((post) => post.district).filter(Boolean))].map(
-                    (district) => (
-                      <option key={district}>{district}</option>
-                    )
-                  )}
-                </Select>
-              )}
-            </Field>
+            </Button>
           </div>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
-              <ResetFiltersButton
-                label="Đặt lại bộ lọc và tải lại danh sách"
-                count={activeFilters.length}
-                onClick={resetAllFilters}
-              />
-              <Button onClick={exportCsv} disabled={csvExporting || !filtered.length}>
-                {csvExporting ? (
-                  'Đang xuất…'
-                ) : (
-                  <>
-                    <Icon name="download" />
-                    Xuất CSV
-                  </>
-                )}
-              </Button>
-            </div>
-          </DateRange>
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline />
         </section>
 
         {/* Tổng số và phân trang chung một hàng phía trên bảng */}
