@@ -1,24 +1,17 @@
 import { createAccount, expect, loginThroughUi, test } from '../helpers/auth.js'
 import { bearer, createPost, tokenOf } from '../helpers/posts.js'
 
-// Bài mẫu trong dữ liệu seed của backend E2E. Mỗi test mở một bài riêng vì các test chạy
-// song song, mở chung một bài sẽ làm lệch số lượt xem mà test kia đang kiểm tra
-const TITLE = 'Mất ví Louis Vuitton Monogram cỡ nhỏ gần Takashimaya'
-const FOUND_TITLE = 'Nhặt được chìa khóa nhà có móc hình ngôi nhà'
-// Bài của tài khoản seed user01 (mật khẩu cố định trong backend/src/seeds/userSeed.js)
-const OWN_TITLE = 'Mất thẻ sinh viên trong bao nhựa trắng, dây đeo họa tiết lá'
-const SEED_USER = { email: 'user@lostlink.vn', password: 'User@1234' }
 const BACKOFFICE = [
   { role: 'admin', email: 'admin@lostlink.vn', password: 'Admin@123' },
   { role: 'moderator', email: 'mod@lostlink.vn', password: 'Mod@1234' },
 ]
 
-const findCard = async (api, title) => {
-  const res = await api.get(`posts?${new URLSearchParams({ q: title, range: '30d' })}`)
-  expect(res.status()).toBe(200)
-  const card = (await res.json()).data.items.find((item) => item.title === title)
-  expect(card).toBeTruthy()
-  return card
+// Mỗi test tự đăng bài riêng (đã duyệt) nên lượt xem bắt đầu từ 0, test khác không chạm tới
+const createOwnPost = async (api, { type = 'lost', prefix = 'Mất ví da xem chi tiết' } = {}) => {
+  const owner = await createAccount(api)
+  const title = `${prefix} ${Date.now().toString(36)}`
+  const post = await createPost(api, await tokenOf(api, owner), { title, type })
+  return { owner, post, title }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -36,36 +29,33 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
     page,
     api,
   }) => {
-    // Danh sách không tính lượt xem nên lấy số lượt xem hiện tại từ card
-    const card = await findCard(api, TITLE)
+    const { owner, post, title } = await createOwnPost(api)
     const member = await createAccount(api)
 
     await page.goto('/')
     const search = page.getByRole('searchbox', { name: 'Tìm bài đăng' }).filter({ visible: true })
-    await search.fill(TITLE)
+    await search.fill(title)
     await search.press('Enter')
-    await page.getByRole('link', { name: TITLE }).click()
+    await page.getByRole('link', { name: title }).click()
 
-    await expect(page).toHaveURL(new RegExp(`/mat-do/${card.slug}$`))
-    await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/mat-do/${post.slug}$`))
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 
     const author = page.getByRole('complementary', { name: 'Người đăng và hành động' })
-    await expect(author.getByRole('heading', { name: card.author.username })).toBeVisible()
+    await expect(author.getByRole('heading', { name: owner.username })).toBeVisible()
     await expect(author.getByText('Điểm uy tín')).toBeVisible()
     await expect(author.getByText('Đã trao trả')).toBeVisible()
 
     // Guest mở bài không tính lượt xem
-    await expect(page.getByText(`${card.counts.views} lượt xem`)).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: `Bình luận · ${card.counts.comments}` })
-    ).toBeVisible()
+    await expect(page.getByText('0 lượt xem')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Bình luận · 0' })).toBeVisible()
 
     // Guest bấm Thích thì được đưa sang Đăng nhập, đăng nhập xong quay lại bài và được tính một lượt xem
     await page.getByRole('button', { name: /Thích/ }).first().click()
     await expect(page).toHaveURL(/\/login$/)
     await loginThroughUi(page, member)
-    await expect(page).toHaveURL(new RegExp(`/mat-do/${card.slug}$`))
-    await expect(page.getByText(`${card.counts.views + 1} lượt xem`)).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/mat-do/${post.slug}$`))
+    await expect(page.getByText('1 lượt xem')).toBeVisible()
   })
 
   test('mở thẳng liên kết bài không tồn tại thì báo bài không tồn tại hoặc đã bị ẩn', async ({
@@ -78,7 +68,10 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
   })
 
   test('không tải được bài thì báo lỗi và cho thử lại', async ({ page, api }) => {
-    const card = await findCard(api, FOUND_TITLE)
+    const { post, title } = await createOwnPost(api, {
+      type: 'found',
+      prefix: 'Nhặt được ví da xem chi tiết',
+    })
     let failed = false
     // Lần gọi đầu giả lập lỗi server, lần thử lại thì cho qua
     await page.route(/\/api\/posts\/found\//, (route) => {
@@ -91,25 +84,25 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
       })
     })
 
-    await page.goto(`/nhat-duoc/${card.slug}`)
+    await page.goto(`/nhat-duoc/${post.slug}`)
     await expect(page.getByText('Không thể tải bài đăng, vui lòng thử lại.')).toBeVisible()
     await page.getByRole('button', { name: 'Thử lại' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: FOUND_TITLE })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   })
 
   test('chủ bài xem bài của mình: không có nút nhận đồ, báo cáo và không tính lượt xem', async ({
     page,
     api,
   }) => {
-    const card = await findCard(api, OWN_TITLE)
+    const { owner, post, title } = await createOwnPost(api)
 
     await page.goto('/login')
-    await loginThroughUi(page, SEED_USER)
+    await loginThroughUi(page, owner)
     await expect(page.getByRole('button', { name: 'Menu tài khoản' })).toBeVisible()
 
-    await page.goto(`/mat-do/${card.slug}`)
-    await expect(page.getByRole('heading', { level: 1, name: OWN_TITLE })).toBeVisible()
-    await expect(page.getByText(`${card.counts.views} lượt xem`)).toBeVisible()
+    await page.goto(`/mat-do/${post.slug}`)
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    await expect(page.getByText('0 lượt xem')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Tôi đang giữ món này' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Báo cáo bài đăng này/ })).toHaveCount(0)
     // Khối manh mối (gợi ý ghép cặp) chỉ hiện với bài của chính mình
