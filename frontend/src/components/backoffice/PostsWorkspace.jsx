@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import Badge from './Badge'
 import Button from './Button'
@@ -17,13 +17,16 @@ import useStickyToolbar, { activeFilterLabels, scrollPageToTop } from './stickyT
 import ActiveFiltersBadge from './ActiveFiltersBadge'
 import ResetFiltersButton from './ResetFiltersButton'
 import TypeBadge from './TypeBadge'
+import UserAvatar from './UserAvatar'
 import ActionLockNotice from './ActionLockNotice'
 import {
   EMPTY_FILTERS,
+  POST_SORT_OPTIONS,
   STATUS_LABELS,
   canTransitionPostStatus,
   getAllowedPostStatusTransitions,
   hasInvalidRange,
+  timeFirst,
   validateHideReason,
 } from '../../lib/backoffice/posts'
 import {
@@ -34,6 +37,7 @@ import {
   updateBackofficePostVisibility,
 } from '../../lib/backoffice/postsApi'
 import { postPath } from '../../lib/user/homeFeed'
+import { isRowBackgroundClick } from '../../lib/backoffice/rowClick'
 import usePaginatedFilter from '../../hooks/usePaginatedFilter'
 import useBackofficePageSize from '../../hooks/useBackofficePageSize'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'
@@ -53,13 +57,12 @@ const STATUS_TONES = {
   closed: 'info',
 }
 const VISIBILITY_LOCKED_STATUSES = new Set(['pending', 'rejected', 'closed'])
-const TONE_TEXT_CLASSES = {
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  danger: 'text-danger-ink',
-  info: 'text-info',
-  neutral: 'text-neutral',
+const TYPE_LABELS = { lost: 'Mất đồ', found: 'Nhặt được' }
+// Lý do nút ẩn/hiện bị khóa, hiện khi rê chuột vào nút và đọc kèm nút cho trình đọc màn hình
+const VISIBILITY_LOCK_REASONS = {
+  pending: 'Bài chưa được duyệt nên chưa hiện công khai, chưa cần ẩn',
+  rejected: 'Bài đã bị từ chối nên không hiện công khai, không cần ẩn',
+  closed: 'Bài đã đóng nên không đổi trạng thái ẩn/hiện được nữa',
 }
 
 const identityFilter = (items) => items
@@ -68,16 +71,100 @@ function Status({ value, hidden, uniformTextColor = false }) {
   const textClass = uniformTextColor ? 'text-primary' : undefined
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Badge tone={STATUS_TONES[value]}>
-        <span className={textClass}>{STATUS_LABELS[value]}</span>
+      <Badge tone={STATUS_TONES[value]} className="whitespace-nowrap">
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+        <span className={textClass}>{STATUS_LABELS[value] || 'Không xác định'}</span>
       </Badge>
       {hidden && (
         <Badge>
+          <Icon name="eyeOff" size={12} />
           <span className={textClass}>Đã ẩn</span>
         </Badge>
       )}
     </span>
   )
+}
+
+// Nút ẩn/hiện ở cột thao tác. Trạng thái không cho ẩn/hiện thì nút xám hẳn, rê chuột vào thấy lý do
+// (nút đã khóa không nhận chuột nên đặt title ở khung bọc ngoài)
+function VisibilityButton({ post, disabled, onClick }) {
+  const lockReason = VISIBILITY_LOCKED_STATUSES.has(post.status)
+    ? VISIBILITY_LOCK_REASONS[post.status]
+    : ''
+  const label = `${post.hidden ? 'Hiện lại' : 'Ẩn'} bài đăng`
+  const reasonId = `visibility-lock-${post.id}`
+  const button = (
+    <IconButton
+      icon={post.hidden ? 'eyeCheck' : 'eyeOff'}
+      tone={lockReason ? 'muted' : post.hidden ? 'success' : 'danger'}
+      tinted
+      label={label}
+      title={lockReason || label}
+      aria-describedby={lockReason ? reasonId : undefined}
+      disabled={disabled || Boolean(lockReason)}
+      onClick={onClick}
+    />
+  )
+  if (!lockReason) return button
+  return (
+    <span title={lockReason} className="inline-flex cursor-not-allowed">
+      {button}
+      <span id={reasonId} className="sr-only">
+        {lockReason}
+      </span>
+    </span>
+  )
+}
+
+// Bề rộng thẻ danh mục dài nhất (mọi danh mục và các bài đang hiện), để tên người đăng ở các dòng
+// thẳng một cột ngay sau đó. sizer là các thẻ ẩn dùng để đo, đặt ở đâu trong trang cũng được
+function useCategoryBadgeWidth(categoryOptions, posts) {
+  const sizerRef = useRef(null)
+  const [width, setWidth] = useState(0)
+  const names = useMemo(
+    () => [
+      ...new Set(
+        [
+          ...categoryOptions.map((category) => category.name),
+          ...posts.map((post) => post.category),
+        ].filter(Boolean)
+      ),
+    ],
+    [categoryOptions, posts]
+  )
+  const namesKey = names.join('|')
+
+  useLayoutEffect(() => {
+    const sizer = sizerRef.current
+    if (!sizer) return undefined
+    let active = true
+    const measure = () => {
+      if (!active) return
+      const widths = [...sizer.children].map((badge) =>
+        Math.ceil(badge.getBoundingClientRect().width)
+      )
+      setWidth(Math.max(0, ...widths))
+    }
+    measure()
+    // Font tải xong thì chữ đổi bề rộng, đo lại
+    document.fonts?.ready.then(measure)
+    return () => {
+      active = false
+    }
+  }, [namesKey])
+
+  const sizer = (
+    <div
+      ref={sizerRef}
+      aria-hidden="true"
+      className="pointer-events-none invisible absolute flex h-0 flex-col items-start overflow-hidden"
+    >
+      {names.map((name) => (
+        <Badge key={name}>{name}</Badge>
+      ))}
+    </div>
+  )
+  return { width, sizer }
 }
 
 function Location({ children }) {
@@ -286,6 +373,8 @@ export default function PostsWorkspace() {
     initialFilters: EMPTY_FILTERS,
     filterFn: identityFilter,
     pageSize,
+    rememberFilters: true,
+    restoreFilters: !linkedPostId,
   })
   const invalidRange = hasInvalidRange(filters)
   const requestFilters = useMemo(
@@ -297,6 +386,7 @@ export default function PostsWorkspace() {
       from: filters.from,
       to: filters.to,
       query: debouncedQuery,
+      sort: filters.sort,
     }),
     [
       filters.status,
@@ -306,6 +396,7 @@ export default function PostsWorkspace() {
       filters.from,
       filters.to,
       debouncedQuery,
+      filters.sort,
     ]
   )
   const requestKey = JSON.stringify([requestFilters, retryCount, focusKey])
@@ -329,6 +420,7 @@ export default function PostsWorkspace() {
   const missing =
     searchParams.get('missing') === '1' || (rowFocus.key === focusKey && rowFocus.missing)
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const categoryWidth = useCategoryBadgeWidth(categoryOptions, visible)
   const listError = !queryDebouncing && listIsCurrent ? listState.error : ''
   const detailId = modal?.kind === 'detail' ? modal.id : null
   const detailIsCurrent = detailState.id === detailId
@@ -554,6 +646,8 @@ export default function PostsWorkspace() {
     status: (value) => (value === 'hidden' ? 'Đã ẩn' : STATUS_LABELS[value]),
     category: (value) => categoryOptions.find((category) => category.slug === value)?.name || value,
     type: (value) => ({ lost: 'Mất đồ', found: 'Nhặt được' })[value],
+    // Thứ tự sắp xếp không tính là bộ lọc
+    sort: () => '',
   })
 
   return (
@@ -576,60 +670,81 @@ export default function PostsWorkspace() {
         onClear={resetFilters}
       />
       <div ref={toolbarRef} className={toolbarClassName}>
-        <section
-          aria-label="Bộ lọc bài đăng"
-          className="flex flex-wrap items-center gap-x-2 gap-y-2.5"
-        >
-          <FilterSearch
-            value={filters.query}
-            onChange={(event) => changeFilter('query', event.target.value)}
-            placeholder="Tiêu đề, người đăng, khu vực…"
-          />
-          <FilterSelect
-            label="Trạng thái"
-            value={filters.status}
-            onChange={(event) => changeFilter('status', event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-            <option value="hidden">Đã ẩn</option>
-          </FilterSelect>
-          <FilterSelect
-            label="Danh mục"
-            value={filters.category}
-            onChange={(event) => changeFilter('category', event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {categoryOptions.map((category) => (
-              <option key={category.slug} value={category.slug}>
-                {category.name}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect
-            label="Loại bài đăng"
-            value={filters.type}
-            onChange={(event) => changeFilter('type', event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            <option value="lost">Mất đồ</option>
-            <option value="found">Nhặt được</option>
-          </FilterSelect>
-          <FilterSelect
-            label="Khu vực"
-            value={filters.district}
-            onChange={(event) => changeFilter('district', event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {AREA_OPTIONS.map((district) => (
-              <option key={district}>{district}</option>
-            ))}
-          </FilterSelect>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline>
+        {/* Hàng 1: thanh rộng từ 1024px thì một hàng (ô chọn vừa chữ, ô tìm lấy phần dư), hẹp hơn thì lưới.
+            Hàng 2: thời gian bên trái, đặt lại và xuất CSV bên phải */}
+        <section aria-label="Bộ lọc bài đăng" className="@container flex flex-col gap-y-2.5">
+          <div className="grid grid-cols-1 gap-x-2 gap-y-2.5 @md:grid-cols-2 @2xl:grid-cols-3 @5xl:flex @5xl:flex-wrap">
+            <FilterSearch
+              value={filters.query}
+              onChange={(event) => changeFilter('query', event.target.value)}
+              placeholder="Tiêu đề, người đăng, khu vực…"
+              fluid
+            />
+            <FilterSelect
+              label="Trạng thái"
+              fluid
+              value={filters.status}
+              onChange={(event) => changeFilter('status', event.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+              <option value="hidden">Đã ẩn</option>
+            </FilterSelect>
+            <FilterSelect
+              label="Danh mục"
+              fluid
+              value={filters.category}
+              onChange={(event) => changeFilter('category', event.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {categoryOptions.map((category) => (
+                <option key={category.slug} value={category.slug}>
+                  {category.name}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Loại bài đăng"
+              fluid
+              value={filters.type}
+              onChange={(event) => changeFilter('type', event.target.value)}
+            >
+              <option value="">Tất cả</option>
+              <option value="lost">Mất đồ</option>
+              <option value="found">Nhặt được</option>
+            </FilterSelect>
+            <FilterSelect
+              label="Khu vực"
+              fluid
+              value={filters.district}
+              onChange={(event) => changeFilter('district', event.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {AREA_OPTIONS.map((district) => (
+                <option key={district}>{district}</option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Sắp xếp"
+              value={filters.sort}
+              onChange={(event) => changeFilter('sort', event.target.value)}
+              fluid
+            >
+              {POST_SORT_OPTIONS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+          </div>
+          <div className="flex flex-wrap items-start gap-x-2 gap-y-2.5">
+            <div className="min-w-0 flex-1">
+              <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline />
+            </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <ResetFiltersButton
                 label="Đặt lại bộ lọc"
@@ -654,7 +769,7 @@ export default function PostsWorkspace() {
                 )}
               </Button>
             </div>
-          </DateRange>
+          </div>
         </section>
         {/* Tổng số và phân trang chung một hàng phía trên bảng */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -707,16 +822,19 @@ export default function PostsWorkspace() {
         </div>
       )}
 
+      {categoryWidth.sizer}
       <DataTable
         caption="Danh sách bài đăng của cộng đồng"
         minWidth="min-w-[900px]"
         columns={[
-          ['ID', 'w-[10%]'],
-          ['Thông tin bài đăng', 'w-[36%]'],
-          ['Thời gian & Vị trí', 'w-[19%]'],
-          ['Trạng thái', 'w-[12%]'],
-          ['Thống kê', 'w-[12%]'],
-          ['Thao tác', 'w-[11%]'],
+          // Các cột khác rộng cố định vừa nội dung, cột thông tin bài đăng nhận phần còn lại.
+          // Thống kê và thao tác dồn sang phải như bảng người dùng
+          ['ID', 'w-[105px]'],
+          ['Thông tin bài đăng'],
+          ['Thời gian & Vị trí', 'w-[175px]'],
+          ['Trạng thái', 'w-[140px]'],
+          ['Thống kê', 'w-[115px]', 'text-right'],
+          ['Thao tác', 'w-[100px]', 'text-right !pr-4'],
         ]}
         empty={
           !visible.length && (
@@ -755,15 +873,29 @@ export default function PostsWorkspace() {
             key={post.id}
             ref={post.id === focusedPostId ? highlight.targetRef : null}
             data-highlighted={post.id === focusedPostId || undefined}
+            onClick={(event) => {
+              if (!isRowBackgroundClick(event)) return
+              if (post.detailAvailable && post.slug) {
+                window.open(postPath(post), '_blank', 'noopener,noreferrer')
+              } else showUnavailablePostToast()
+            }}
             className={cx(
-              'transition-colors duration-150',
+              'cursor-pointer transition-colors duration-150',
               post.id === focusedPostId ? linkedHighlight : 'hover:bg-[#edf4fc]'
             )}
           >
             <td className={cell}>
-              <span className="whitespace-nowrap text-caption font-semibold text-primary">
+              {/* Màu mã theo loại bài, cùng màu nút Mất đồ / Nhặt được ở bộ lọc trang feed */}
+              <span
+                title={TYPE_LABELS[post.type]}
+                className={cx(
+                  'whitespace-nowrap text-caption font-semibold',
+                  post.type === 'lost' ? 'text-danger-ink' : 'text-success'
+                )}
+              >
                 {post.postCode}
               </span>
+              <span className="sr-only">, {TYPE_LABELS[post.type]}</span>
             </td>
             <td className={cell}>
               {post.detailAvailable && post.slug ? (
@@ -784,27 +916,31 @@ export default function PostsWorkspace() {
                   {post.title}
                 </button>
               )}
-              <Badge>{post.category}</Badge>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span
+                  className="inline-flex shrink-0"
+                  style={{ minWidth: categoryWidth.width || undefined }}
+                >
+                  <Badge>{post.category}</Badge>
+                </span>
+                {post.author && (
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-caption text-ink-muted">
+                    <UserAvatar username={post.author} avatarUrl={post.authorAvatar} />
+                    <span className="sr-only">Người đăng:</span>
+                    <span className="truncate">{post.author}</span>
+                  </span>
+                )}
+              </div>
             </td>
             <td className={cell}>
-              <div className="text-caption font-semibold">{post.dateTime}</div>
+              <div className="text-caption font-semibold">{timeFirst(post.dateTime)}</div>
               <Location>{post.district}</Location>
             </td>
             <td className={cell}>
-              <span
-                className={`inline-flex flex-col items-start gap-1 text-caption font-semibold ${TONE_TEXT_CLASSES[STATUS_TONES[post.status]] || 'text-ink-secondary'}`}
-              >
-                <span>{STATUS_LABELS[post.status] || 'Không xác định'}</span>
-                {post.hidden && (
-                  <span className="inline-flex items-center gap-1 text-neutral">
-                    <Icon name="eyeOff" size={13} />
-                    Đã ẩn
-                  </span>
-                )}
-              </span>
+              <Status value={post.status} hidden={post.hidden} />
             </td>
             <td className={cell}>
-              <div className="flex gap-2 whitespace-nowrap text-caption text-ink-muted">
+              <div className="flex justify-end gap-1.5 whitespace-nowrap text-caption text-ink-muted">
                 {[
                   ['eye', post.views, 'Lượt xem'],
                   ['comment', post.comments, 'Bình luận'],
@@ -814,7 +950,11 @@ export default function PostsWorkspace() {
                     key={icon}
                     title={label}
                     aria-label={`${label}: ${count}`}
-                    className="flex items-center gap-0.5"
+                    // Số 0 mờ đi để số khác 0 (bài có lượt xem, ghép nối) nổi lên
+                    className={cx(
+                      'flex items-center gap-0.5',
+                      count ? 'font-semibold text-ink-secondary' : 'text-ink-subtle opacity-60'
+                    )}
                   >
                     <Icon name={icon} size={13} />
                     {count}
@@ -822,8 +962,8 @@ export default function PostsWorkspace() {
                 ))}
               </div>
             </td>
-            <td className={cell}>
-              <div className="flex flex-wrap gap-1.5">
+            <td data-row-actions className={`${cell} !pr-4`}>
+              <div className="flex flex-nowrap justify-end gap-1.5">
                 <IconButton
                   icon="edit"
                   tone="edit"
@@ -838,14 +978,9 @@ export default function PostsWorkspace() {
                     setModal({ kind: 'edit', id: post.id })
                   }}
                 />
-                <IconButton
-                  icon={post.hidden ? 'eyeCheck' : 'eyeOff'}
-                  tone={post.hidden ? 'success' : 'danger'}
-                  tinted
-                  label={`${post.hidden ? 'Hiện lại' : 'Ẩn'} bài đăng`}
-                  disabled={
-                    actionPending || !canMutate || VISIBILITY_LOCKED_STATUSES.has(post.status)
-                  }
+                <VisibilityButton
+                  post={post}
+                  disabled={actionPending || !canMutate}
                   onClick={() => {
                     setActionError('')
                     setModal({ kind: 'visibility', id: post.id })
@@ -1170,48 +1305,64 @@ export default function PostsWorkspace() {
               Chọn trạng thái mới cho bài đăng
             </legend>
             <div className="flex flex-col gap-2">
-              {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                <label
-                  key={value}
-                  className={`flex items-center gap-3 rounded-lg border p-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-focus ${
-                    canTransitionPostStatus(selected.status, value)
-                      ? 'cursor-pointer border-primary/40 bg-primary-subtle/55 shadow-[0_2px_8px_rgba(25,52,82,0.08)] hover:border-primary/70 hover:bg-primary-subtle has-checked:border-primary has-checked:bg-primary-subtle'
-                      : 'cursor-not-allowed border-line bg-surface'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="postStatus"
-                    value={value}
-                    checked={nextStatus === value}
-                    disabled={!canTransitionPostStatus(selected.status, value)}
-                    onChange={() => {
-                      setNextStatus(value)
-                      if (value !== 'rejected') {
-                        setStatusReason(REJECT_REASONS[0])
-                        setCustomStatusReason('')
-                      }
-                      setStatusReasonError('')
-                      setActionError('')
-                    }}
-                    className="size-4 shrink-0 appearance-none rounded-full border-2 border-ink-muted bg-white transition-colors checked:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
-                    style={{
-                      opacity:
-                        canTransitionPostStatus(selected.status, value) || nextStatus === value
-                          ? 1
-                          : 0.35,
-                      ...(nextStatus === value && {
-                        borderColor: 'var(--color-primary)',
-                        background:
-                          'radial-gradient(circle, var(--color-primary) 0 42%, white 46%)',
-                      }),
-                    }}
-                  />
-                  <Badge tone={STATUS_TONES[value]}>
-                    <span className="text-primary">{label}</span>
-                  </Badge>
-                </label>
-              ))}
+              {Object.entries(STATUS_LABELS).map(([value, label]) => {
+                const allowed = canTransitionPostStatus(selected.status, value)
+                // Trạng thái không chuyển sang được: nền xám, thẻ mất màu và nhạt hẳn.
+                // Trạng thái hiện tại (đang chọn sẵn) giữ màu để người xem biết bài đang ở đâu
+                const current = value === selected.status
+                const unavailable = !allowed && !current && nextStatus !== value
+                return (
+                  <label
+                    key={value}
+                    className={`flex items-center gap-3 rounded-lg border p-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-focus ${
+                      allowed
+                        ? 'cursor-pointer border-primary/40 bg-primary-subtle/55 shadow-[0_2px_8px_rgba(25,52,82,0.08)] hover:border-primary/70 hover:bg-primary-subtle has-checked:border-primary has-checked:bg-primary-subtle'
+                        : unavailable
+                          ? 'cursor-not-allowed border-line-subtle bg-surface-muted'
+                          : 'cursor-not-allowed border-line bg-surface'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="postStatus"
+                      value={value}
+                      checked={nextStatus === value}
+                      disabled={!allowed}
+                      onChange={() => {
+                        setNextStatus(value)
+                        if (value !== 'rejected') {
+                          setStatusReason(REJECT_REASONS[0])
+                          setCustomStatusReason('')
+                        }
+                        setStatusReasonError('')
+                        setActionError('')
+                      }}
+                      className="size-4 shrink-0 appearance-none rounded-full border-2 border-ink-muted bg-white transition-colors checked:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
+                      style={{
+                        opacity: unavailable ? 0.3 : 1,
+                        ...(nextStatus === value && {
+                          borderColor: 'var(--color-primary)',
+                          background:
+                            'radial-gradient(circle, var(--color-primary) 0 42%, white 46%)',
+                        }),
+                      }}
+                    />
+                    <Badge
+                      tone={unavailable ? 'neutral' : STATUS_TONES[value]}
+                      className={unavailable ? 'opacity-55' : undefined}
+                    >
+                      <span className={unavailable ? 'text-ink-subtle' : 'text-primary'}>
+                        {label}
+                      </span>
+                    </Badge>
+                    {current && (
+                      <span className="ml-auto rounded-full border border-line bg-surface px-2 py-0.5 text-caption font-semibold text-ink-muted">
+                        Hiện tại
+                      </span>
+                    )}
+                  </label>
+                )
+              })}
             </div>
           </fieldset>
           {allowedStatusTransitions.length === 0 && (

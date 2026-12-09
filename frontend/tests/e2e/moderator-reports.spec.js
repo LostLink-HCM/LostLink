@@ -183,6 +183,39 @@ test.describe('Hàng đợi report của moderator', () => {
     expect(mocked.requests.some(({ query }) => query?.page === '2')).toBeTruthy()
   })
 
+  test('nút chọn nhanh thời gian điền cả hai ô ngày và lọc theo khoảng đó', async ({ page }) => {
+    const mocked = await mockReports(page, { items: [userReport()], total: 1 })
+    await openReports(page)
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+      new Date()
+    )
+    const [year, month, day] = today.split('-').map(Number)
+    const weekStart = new Date(Date.UTC(year, month - 1, day - 6)).toISOString().slice(0, 10)
+    const display = (value) => value.split('-').reverse().join('/')
+    const presets = filters(page).getByRole('group', { name: 'Thời gian' })
+    const week = presets.getByRole('button', { name: '7 ngày' })
+
+    await week.click()
+    await expect(week).toHaveAttribute('aria-pressed', 'true')
+    await expect(filters(page).getByRole('textbox', { name: 'Từ ngày', exact: true })).toHaveValue(
+      display(weekStart)
+    )
+    await expect(filters(page).getByRole('textbox', { name: 'Đến ngày', exact: true })).toHaveValue(
+      display(today)
+    )
+    await expect
+      .poll(() =>
+        mocked.requests.some(({ query }) => query?.from === weekStart && query?.to === today)
+      )
+      .toBeTruthy()
+
+    await presets.getByRole('button', { name: 'Hôm nay' }).click()
+    await expect(week).toHaveAttribute('aria-pressed', 'false')
+    await expect(filters(page).getByRole('textbox', { name: 'Từ ngày', exact: true })).toHaveValue(
+      display(today)
+    )
+  })
+
   test('click đối tượng bài đăng mở chi tiết ở tab mới', async ({ page }) => {
     const report = postReport()
     await mockReports(page, { items: [report], detail: report })

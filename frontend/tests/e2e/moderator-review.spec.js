@@ -47,6 +47,20 @@ test.describe('Kiểm duyệt bài đăng của moderator', () => {
     await expect(page.getByRole('button', { name: `Đọc bài ${approved.code}` })).toHaveCount(0)
     await expect(titleLink(page, rejectedTitle)).toHaveCount(0)
 
+    // Bấm chỗ trống trên hàng cũng mở bài như bấm tiêu đề; bấm vào cột thao tác thì không
+    const row = queueTable(page)
+      .getByRole('row')
+      .filter({ has: titleLink(page, approvedTitle) })
+    const popups = []
+    page.on('popup', (popup) => popups.push(popup))
+    await row.locator('[data-row-actions]').click({ position: { x: 4, y: 4 } })
+    const fromRowPromise = page.waitForEvent('popup')
+    await row.getByRole('cell').nth(3).click()
+    const fromRow = await fromRowPromise
+    await expect(fromRow).toHaveURL(new RegExp(`/mat-do/${approved.slug}$`))
+    expect(popups).toHaveLength(1)
+    await fromRow.close()
+
     const detailPromise = page.waitForEvent('popup')
     await titleLink(page, approvedTitle).click()
     const detail = await detailPromise
@@ -241,4 +255,22 @@ test.describe('Kiểm duyệt bài đăng của moderator', () => {
       ])
     )
   })
+})
+
+test('moderator xếp hàng chờ cũ nhất trước, lựa chọn được gửi lên server', async ({ page }) => {
+  await page.goto('/moderator/review')
+  await loginThroughUi(page, MODERATOR)
+  await expect(queueTable(page)).toBeVisible()
+  const sort = page
+    .getByRole('region', { name: 'Bộ lọc hàng đợi' })
+    .getByRole('combobox', { name: 'Sắp xếp' })
+  await expect(sort).toHaveValue('newest')
+
+  const oldestResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes('/moderator/posts?') && response.url().includes('sort=oldest')
+  )
+  await sort.selectOption('oldest')
+  expect((await oldestResponse).ok()).toBe(true)
+  await expect(queueTable(page)).toBeVisible()
 })

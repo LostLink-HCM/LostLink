@@ -1,5 +1,6 @@
 import { api } from '../api'
 import { downloadCsvFromApi } from '../csv'
+import { sortParam } from '../backoffice/posts'
 
 const formatDateTime = (value) => {
   const date = new Date(value)
@@ -66,6 +67,7 @@ const pendingPostQueryFilters = (filters = {}) => ({
   area: filters.district,
   from: filters.from,
   to: filters.to,
+  sort: sortParam(filters.sort),
 })
 
 export function downloadModeratorPendingPostsCsv(filters = {}) {

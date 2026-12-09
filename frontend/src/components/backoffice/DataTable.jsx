@@ -18,7 +18,7 @@ export default function DataTable({
 }) {
   return (
     <div
-      className="overflow-x-auto rounded-xl border border-line-strong bg-surface shadow-card lg:overflow-clip"
+      className="overflow-x-auto rounded-xl border border-tone bg-surface shadow-card lg:overflow-clip"
       tabIndex={ariaLabel ? 0 : undefined}
       role={ariaLabel ? 'region' : undefined}
       aria-label={ariaLabel}
@@ -43,7 +43,8 @@ export default function DataTable({
                 key={label}
                 scope="col"
                 className={cx(
-                  'sticky top-(--sticky-offset,0px) z-10 bg-primary-soft transition-[top] duration-200 px-2.5 py-2.5 text-caption font-bold tracking-wide whitespace-nowrap text-tone uppercase shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--color-tone)_30%,transparent)]',
+                  // Hàng tiêu đề cùng màu chủ đạo của role (như nút trang đang chọn), chữ trắng
+                  'sticky top-(--sticky-offset,0px) z-10 bg-tone px-2.5 py-2.5 text-caption font-bold tracking-wide whitespace-nowrap text-white uppercase transition-[top] duration-200',
                   headingClass
                 )}
               >

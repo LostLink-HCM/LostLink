@@ -9,6 +9,9 @@ import {
 } from '../../lib/admin/dashboard'
 import { getAdminDashboard } from '../../api/adminDashboard'
 import Icon from '../../components/common/Icon'
+import DateInput from '../../components/backoffice/DateInput'
+import { DATE_INPUT_ERRORS } from '../../lib/backoffice/dateInput'
+import useStoredFilters from '../../hooks/useStoredFilters'
 import IconButton from '../../components/backoffice/IconButton'
 import { cx, focusRing } from '../../components/backoffice/classes'
 
@@ -635,12 +638,18 @@ function Panel({ title, description, icon, headingIcon, badge, children, classNa
 
 export default function Dashboard() {
   const [today] = useState(localDate)
-  const [filters, setFilters] = useState(() => ({ ...periodRange(7, today), area: '' }))
+  // Khoảng thời gian và khu vực nhớ lại khi quay về trang
+  const [filters, setFilters] = useStoredFilters({ ...periodRange(7, today), area: '' })
   const [loadedReport, setLoadedReport] = useState(null)
   const [requestError, setRequestError] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const [areaOptions, setAreaOptions] = useState([])
-  const error = rangeError(filters)
+  // Lỗi gõ ngày sai hoặc ngày tương lai ở từng ô, ưu tiên báo trước lỗi khoảng ngày
+  const [inputErrors, setInputErrors] = useState({ from: '', to: '' })
+  // Tăng khi đặt lại để hai ô ngày dựng lại theo giá trị mặc định
+  const [resetCount, setResetCount] = useState(0)
+  const inputError = inputErrors.from || inputErrors.to
+  const error = inputError ? DATE_INPUT_ERRORS[inputError] : rangeError(filters)
   const hasCurrentReport =
     loadedReport?.from === filters.from &&
     loadedReport?.to === filters.to &&
@@ -674,6 +683,8 @@ export default function Dashboard() {
   }
   const reset = () => {
     setFilters({ ...periodRange(7, today), area: '' })
+    setInputErrors({ from: '', to: '' })
+    setResetCount((count) => count + 1)
     setRequestError('')
   }
 
@@ -702,34 +713,36 @@ export default function Dashboard() {
         className="mb-[22px] grid grid-cols-[minmax(160px,1fr)_minmax(160px,1fr)_minmax(220px,1.35fr)_auto] items-end gap-4 rounded-xl border border-[#d3dfeb] bg-white px-[22px] py-5 shadow-[0_6px_18px_rgba(25,52,82,0.08)] max-[1200px]:grid-cols-2 max-[1200px]:gap-4 max-[600px]:mb-4 max-[600px]:gap-x-3 max-[600px]:gap-y-3.5 max-[600px]:p-4"
         aria-label="Bộ lọc Dashboard"
       >
-        <label className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold text-[#435970]">
-          Từ ngày
-          <input
-            type="date"
-            value={filters.from}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'admin-date-error' : undefined}
-            onChange={(event) => setFilter('from', event.target.value)}
-            className={cx(
-              'h-[42px] w-full min-w-0 rounded-lg border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15',
-              focusRing
-            )}
-          />
-        </label>
-        <label className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold text-[#435970]">
-          Đến ngày
-          <input
-            type="date"
-            value={filters.to}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'admin-date-error' : undefined}
-            onChange={(event) => setFilter('to', event.target.value)}
-            className={cx(
-              'h-[42px] w-full min-w-0 rounded-lg border border-[#acbfd6] bg-white px-3 text-sm font-medium text-[#334b67] outline-none [color-scheme:light] focus:border-primary focus:ring-2 focus:ring-primary/15',
-              focusRing
-            )}
-          />
-        </label>
+        {[
+          ['from', 'Từ ngày', 'Chọn từ ngày trên lịch'],
+          ['to', 'Đến ngày', 'Chọn đến ngày trên lịch'],
+        ].map(([key, label, calendarLabel]) => (
+          <label
+            key={key}
+            className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold text-[#435970]"
+          >
+            {label}
+            <DateInput
+              key={`${filters[key]}|${resetCount}`}
+              id={`admin-date-${key}`}
+              value={filters[key]}
+              onChange={(value) => setFilter(key, value)}
+              today={today}
+              min={key === 'to' ? filters.from : undefined}
+              max={key === 'from' ? filters.to : undefined}
+              rangeFrom={filters.from}
+              rangeTo={filters.to}
+              calendarLabel={calendarLabel}
+              invalid={!!error}
+              describedBy={error ? 'admin-date-error' : undefined}
+              onErrorChange={(kind) => setInputErrors((current) => ({ ...current, [key]: kind }))}
+              className={cx(
+                'h-[42px] w-full min-w-0 rounded-lg border border-[#acbfd6] bg-white px-3 pr-10 text-sm font-medium text-[#334b67] outline-none placeholder:font-normal placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15',
+                focusRing
+              )}
+            />
+          </label>
+        ))}
         <label className="flex min-w-0 flex-col gap-2 text-[13px] font-semibold text-[#435970] max-[600px]:col-span-full">
           Khu vực
           <select

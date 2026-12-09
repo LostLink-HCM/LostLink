@@ -6,6 +6,9 @@ import AnalyticsTracker from './components/AnalyticsTracker.jsx'
 import './styles/tailwind.css'
 import App from './App.jsx'
 import AuthProvider from './auth/AuthProvider.jsx'
+import { installSelectWheelFallback } from './lib/selectWheel'
+
+installSelectWheelFallback()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

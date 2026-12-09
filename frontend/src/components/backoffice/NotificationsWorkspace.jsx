@@ -15,6 +15,7 @@ import {
 } from '../../api/backofficeNotifications'
 import { NOTIFICATION_FILTER_TYPES, NOTIFICATION_TYPES } from '../../lib/backoffice/notifications'
 import { onSocket } from '../../lib/socket'
+import useStoredFilters from '../../hooks/useStoredFilters'
 
 const notificationTone = {
   review: 'bg-primary-soft text-primary',
@@ -85,11 +86,26 @@ function sortNotifications(notifications) {
   )
 }
 
+const NOTIFICATION_FILTERS = { filter: 'all', type: 'all', query: '', from: '', to: '' }
+
 export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
-  const [filter, setFilter] = useState('all')
-  const [type, setType] = useState('all')
-  const [query, setQuery] = useState('')
-  const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  // Bộ lọc nhớ lại khi quay về trang
+  const [filters, setFilters] = useStoredFilters(NOTIFICATION_FILTERS)
+  const { filter, type, query } = filters
+  const dateRange = useMemo(
+    () => ({ from: filters.from, to: filters.to }),
+    [filters.from, filters.to]
+  )
+  const setFilterValue = (key) => (value) =>
+    setFilters((previous) => ({ ...previous, [key]: value }))
+  const setFilter = setFilterValue('filter')
+  const setType = setFilterValue('type')
+  const setQuery = setFilterValue('query')
+  const setDateRange = (update) =>
+    setFilters((previous) => ({
+      ...previous,
+      ...(typeof update === 'function' ? update({ from: previous.from, to: previous.to }) : update),
+    }))
   const [result, setResult] = useState(null)
   const [unreadCount, setUnreadCount] = useState(0)
   const [listError, setListError] = useState(null)
@@ -133,8 +149,7 @@ export default function NotificationsWorkspace({ onUnreadCountChange, role }) {
     Number(filter !== 'all') +
     Number(type !== 'all') +
     Number(Boolean(query.trim())) +
-    Number(Boolean(dateRange.from)) +
-    Number(Boolean(dateRange.to))
+    Number(Boolean(dateRange.from || dateRange.to))
 
   useEffect(() => {
     currentKeyRef.current = requestKey

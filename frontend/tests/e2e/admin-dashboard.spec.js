@@ -115,8 +115,8 @@ test.describe('Dashboard admin', () => {
     await openDashboard(page)
 
     const filters = FILTERS(page)
-    await filters.getByLabel('Từ ngày').fill('2026-11-01')
-    await filters.getByLabel('Đến ngày').fill('2026-11-10')
+    await filters.getByRole('textbox', { name: /^Từ ngày/ }).fill('2026-11-01')
+    await filters.getByRole('textbox', { name: /^Đến ngày/ }).fill('2026-11-10')
     await filters.getByRole('combobox', { name: 'Khu vực' }).selectOption('Quận Bình Thạnh')
 
     await expect.poll(() => requests.at(-1)?.searchParams.get('area')).toBe('Quận Bình Thạnh')

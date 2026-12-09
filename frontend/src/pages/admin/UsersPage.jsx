@@ -12,7 +12,7 @@ import useStickyToolbar, {
 } from '../../components/backoffice/stickyToolbar'
 import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
 import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
-import { cx, focusRing, linkedHighlight } from '../../components/backoffice/classes'
+import { cx, focusRing, linkedHighlight, roleTextTones } from '../../components/backoffice/classes'
 import {
   isCurrentUser,
   USER_ACTIONS,
@@ -68,12 +68,6 @@ const roleTones = {
   user: 'bg-neutral-soft text-ink-secondary',
   moderator: 'bg-primary-soft text-primary',
   admin: 'bg-info-soft text-info',
-}
-
-const roleTextTones = {
-  user: 'text-ink-secondary',
-  moderator: 'text-primary',
-  admin: 'text-info',
 }
 
 const roleIcons = { user: 'user', moderator: 'shield', admin: 'crown' }
@@ -698,6 +692,8 @@ export default function Users() {
     initialFilters: USER_FILTERS,
     filterFn: identityFilter,
     pageSize,
+    rememberFilters: true,
+    restoreFilters: !linkedUserId,
   })
   const requestFilters = useMemo(
     () => ({

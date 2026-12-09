@@ -107,11 +107,11 @@
   --color-neutral-soft: #e9edf3;
 
   --color-sidebar: #0b1930;
-  /* Màu chủ đạo theo role cho nút chính, phân trang, tiêu đề bảng: cùng họ xanh với nền sidebar
-     nhưng sáng hơn để mảng nhỏ vẫn ra màu xanh, không thành đen.
-     Giá trị ở đây là của moderator, layout gắn data-backoffice-tone để đổi sang admin */
+  /* Màu theo role (moderator; data-backoffice-tone đổi sang admin). tone: nút chính, phân trang,
+     đầu bảng, sáng hơn nền sidebar để mảng nhỏ không thành đen. tone-deep: nền sidebar */
   --color-tone: #1a3a78;
   --color-tone-hover: #224a94;
+  --color-tone-deep: #0b1f45;
   --color-sidebar-ink: #dce8f7;
 
   /* Thang cỡ chữ, nhỏ nhất 12px để bảng vẫn dễ đọc */
@@ -532,27 +532,20 @@
 [data-backoffice-tone='admin'] {
   --color-tone: #13285a;
   --color-tone-hover: #1d3874;
+  --color-tone-deep: #060c1a;
 }
 
-/* Sidebar khu quản trị đậm để nổi trên nền trang sáng: admin xanh gần đen, moderator navy */
+/* Sidebar quản trị: viền focus trắng cho nổi trên nền đậm, bóng đổ và viền sáng tách khỏi nội dung */
 .backoffice-sidebar {
-  /* Viền focus xanh nhạt bị chìm trên nền xanh nên đổi sang trắng */
   --color-focus: #ffffff;
-  background: #0b1f45;
-  /* Bóng đổ sang vùng nội dung và đường sáng mảnh ở mép phải để tách sidebar khỏi nền trang */
+  background: var(--color-tone-deep);
   box-shadow:
     6px 0 24px -10px rgb(11 25 48 / 0.55),
     inset -1px 0 0 rgb(255 255 255 / 0.14);
 }
 
-[data-backoffice-tone='admin'] .backoffice-sidebar {
-  background: #060c1a;
-}
-
-/* Danh sách sổ xuống của ô chọn (.ui-select) cùng kiểu với giao diện: bo góc, bóng đổ, lựa chọn
-   thẳng lề (không ăn theo lề trái của ô), rê vào nền navy nhạt, lựa chọn đang chọn có dấu ✓.
-   Chỉ trình duyệt hỗ trợ ô chọn tùy biến (Chrome, Edge) mới áp dụng, nơi khác giữ danh sách gốc.
-   .ui-select-own-icon: ô đã có mũi tên riêng (Icon ngay sau ô) nên ẩn mũi tên mặc định */
+/* Danh sách của ô chọn .ui-select theo kiểu giao diện (bo góc, bóng, dấu ✓). Chỉ Chrome, Edge áp dụng,
+   nơi khác giữ danh sách gốc. .ui-select-own-icon: ô có mũi tên riêng nên ẩn mũi tên mặc định */
 @supports (appearance: base-select) {
   .ui-select,
   .ui-select::picker(select) {
@@ -570,6 +563,8 @@
     padding: 0.3rem;
     min-inline-size: anchor-size(self-inline);
     max-block-size: 18rem;
+    /* Lăn tới cuối danh sách không kéo trang theo */
+    overscroll-behavior: contain;
     border: 1px solid var(--color-line-strong);
     border-radius: 0.75rem;
     background: var(--color-surface);
@@ -630,6 +625,12 @@
 
   .ui-select:open::picker-icon {
     rotate: 180deg;
+  }
+
+  /* Opera (xem lib/selectWheel.js): khóa cuộn trang khi danh sách mở, giữ chỗ thanh cuộn để trang không xô */
+  :root.select-wheel-fallback:has(.ui-select:open) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
 
   .ui-select-own-icon::picker-icon {
