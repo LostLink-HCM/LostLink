@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import usePageMeta from '../../hooks/usePageMeta'
 import useTimeOfDay from '../../hooks/useTimeOfDay'
 import AuthScene from './scene/AuthScene'
 import Ground from './scene/Ground'
@@ -29,6 +30,8 @@ function motionPaused() {
 }
 
 export default function AuthLayout({ children }) {
+  // Trang đăng nhập, đăng ký, khôi phục mật khẩu không cần lên kết quả tìm kiếm
+  usePageMeta({ noindex: true })
   const time = useTimeOfDay()
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const [paused, setPaused] = useState(motionPaused)

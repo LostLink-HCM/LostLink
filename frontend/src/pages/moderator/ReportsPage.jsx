@@ -528,6 +528,7 @@ export default function Reports() {
             <tr
               key={report.id}
               ref={report.id === linkedReport?.id && highlight.active ? highlight.targetRef : null}
+              data-highlighted={(report.id === linkedReport?.id && highlight.active) || undefined}
               className={cx(
                 'transition-colors duration-150',
                 report.id === linkedReport?.id && highlight.active

@@ -29,6 +29,7 @@ import { SKY_STARS } from '../../components/user/home/skyStars'
 import { useMatchCount } from '../../hooks/useMatchCount'
 import { markFeedPostViewed } from '../../hooks/usePostFeed'
 import useBackofficeActionLock from '../../hooks/useBackofficeActionLock'
+import usePageMeta from '../../hooks/usePageMeta'
 import {
   formatCount,
   placeLabel,
@@ -143,6 +144,17 @@ function BackToList() {
 export default function PostDetailPage({ type }) {
   const { slug } = useParams()
   const { post, error, loading, reload } = usePostDetail(type, slug)
+  usePageMeta(
+    post
+      ? {
+          title: post.title,
+          description: `${post.type === 'lost' ? 'Mất đồ' : 'Nhặt được đồ'} tại ${placeLabel(post)}. ${post.desc ?? ''}`,
+          path: postPath(post),
+          // Bài chưa duyệt, đã đóng chỉ chủ bài xem được
+          noindex: !post.isPublic,
+        }
+      : { noindex: Boolean(error) }
+  )
 
   useEffect(() => {
     window.scrollTo(0, 0)

@@ -18,6 +18,7 @@
     "test:e2e": "playwright test --shard=1/2 --output=tests/results/shard-1 && playwright test --shard=2/2 --output=tests/results/shard-2"
   },
   "dependencies": {
+    "@marsidev/react-turnstile": "^1.6.4",
     "@sentry/react": "^11.12.0",
     "@vietmap/vietmap-gl-js": "6.0.1",
     "react": "^19.3.1",

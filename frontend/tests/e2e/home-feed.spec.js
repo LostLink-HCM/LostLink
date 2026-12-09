@@ -43,12 +43,6 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-const DETAIL_TEST_TITLES = [
-  'Mất ví Louis Vuitton Monogram cỡ nhỏ gần Takashimaya',
-  'Nhặt được chìa khóa nhà có móc hình ngôi nhà',
-  'Mất thẻ sinh viên trong bao nhựa trắng, dây đeo họa tiết lá',
-]
-
 test.describe('UC01 - Xem danh sách tin mới', () => {
   test('mở bài rồi quay lại: giữ danh sách và vị trí cuộn, không tải lại, bài vừa mở hiện Đã xem', async ({
     page,
@@ -60,7 +54,8 @@ test.describe('UC01 - Xem danh sách tin mới', () => {
     await expect(cards(page)).toHaveCount(PAGE_SIZE)
 
     const titles = await cardTitles(page)
-    const title = titles.slice(4).find((item) => !DETAIL_TEST_TITLES.includes(item))
+    // Chọn bài thứ năm để trang phải cuộn xuống mới thấy
+    const title = titles[4]
     const card = cards(page).filter({ hasText: title })
     await card.scrollIntoViewIfNeeded()
     await expect(card.getByText('Đã xem')).toHaveCount(0)

@@ -12,8 +12,10 @@ import {
   TermsCheckbox,
   TextLink,
 } from '../../components/auth/AuthControls'
+import Captcha from '../../components/auth/Captcha'
 import GoogleSignIn from '../../components/auth/GoogleSignIn'
 import PasswordChecklist from '../../components/auth/PasswordChecklist'
+import useCaptcha from '../../hooks/useCaptcha'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -25,6 +27,7 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   // Email đã đăng ký nhưng chưa nhập mã: cho đi thẳng tới trang xác thực
   const [pendingEmail, setPendingEmail] = useState('')
+  const captcha = useCaptcha()
 
   const onChange = (e) => {
     const { name, value } = e.target
@@ -43,9 +46,15 @@ export default function RegisterPage() {
 
     setLoading(true)
     try {
-      const res = await authApi.register({ ...form, emailOptIn, acceptTerms: agreed })
+      const res = await authApi.register({
+        ...form,
+        emailOptIn,
+        acceptTerms: agreed,
+        captchaToken: captcha.token,
+      })
       navigate('/verify-email', { state: { ...res.data, justSent: true } })
     } catch (err) {
+      captcha.reset()
       const { acceptTerms: termsError, ...rest } = err.fieldErrors ?? {}
       setFieldErrors(rest)
       // Lỗi điều khoản không gắn với ô nhập nào nên hiện ở khung báo lỗi chung
@@ -117,7 +126,9 @@ export default function RegisterPage() {
 
         <TermsCheckbox checked={agreed} onChange={setAgreed} />
 
-        <PrimaryButton type="submit" disabled={loading}>
+        <Captcha key={captcha.key} onToken={captcha.setToken} />
+
+        <PrimaryButton type="submit" disabled={loading || !captcha.ready}>
           {loading ? 'Đang gửi…' : 'Gửi mã xác thực'}
         </PrimaryButton>
       </form>

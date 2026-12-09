@@ -36,6 +36,8 @@ projects:
                 sync: false
               - key: SENTRY_DSN
                 sync: false
+              - key: TURNSTILE_SECRET_KEY
+                sync: false
 
           - type: web
             name: lostlink
@@ -50,6 +52,10 @@ projects:
               - type: rewrite
                 source: /api/*
                 destination: https://lostlink-api-158f.onrender.com/api/*
+              # Sitemap do backend sinh từ bài công khai, phải đứng trước rule /* về index.html
+              - type: rewrite
+                source: /sitemap.xml
+                destination: https://lostlink-api-158f.onrender.com/api/sitemap.xml
               - type: rewrite
                 source: /*
                 destination: /index.html
@@ -61,4 +67,6 @@ projects:
               - key: VITE_GOOGLE_CLIENT_ID
                 sync: false
               - key: VITE_FEEDBACK_FORM_URL
+                sync: false
+              - key: VITE_TURNSTILE_SITE_KEY
                 sync: false

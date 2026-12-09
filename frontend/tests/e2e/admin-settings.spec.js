@@ -1,4 +1,4 @@
-import { expect, loginThroughUi, test as base } from '../helpers/auth.js'
+import { expect, loginThroughUi, resetSystemSettings, test as base } from '../helpers/auth.js'
 import { WEB_PORT } from '../setup/ports.js'
 import { DEFAULT_SETTINGS, SETTINGS_KEYS_BY_TAB } from '../../src/lib/admin/settings.js'
 
@@ -103,6 +103,7 @@ const test = base.extend({
 
 test.describe('Cấu hình hệ thống của admin', () => {
   test('tải các giá trị từ backend thật và hiển thị đầy đủ bốn tab', async ({ page, api }) => {
+    await resetSystemSettings()
     await openSettings(page)
     const login = await api.post('auth/login', { data: ADMIN })
     expect(login.status()).toBe(200)

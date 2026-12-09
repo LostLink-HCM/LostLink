@@ -102,6 +102,12 @@ export async function mailCount(to) {
   return (await res.json()).length
 }
 
+// Đưa cấu hình hệ thống về trạng thái chưa khởi tạo, route này chỉ có ở server E2E
+export async function resetSystemSettings() {
+  const res = await fetch(`http://localhost:${MAILBOX_PORT}/reset-settings`, { method: 'POST' })
+  expect(res.status).toBe(204)
+}
+
 // Tạo tài khoản qua API, mặc định đã xác thực email
 export async function createAccount(api, { verified = true } = {}) {
   const account = newAccount()

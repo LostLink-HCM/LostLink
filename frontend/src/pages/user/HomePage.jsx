@@ -15,6 +15,7 @@ import PostCard from '../../components/user/home/PostCard'
 import RightRail from '../../components/user/home/RightRail'
 import StickyPanel from '../../components/user/home/StickyPanel'
 import useInfiniteScroll from '../../hooks/useInfiniteScroll'
+import usePageMeta from '../../hooks/usePageMeta'
 import usePostFeed from '../../hooks/usePostFeed'
 import {
   DEFAULT_FILTERS,
@@ -26,6 +27,16 @@ import {
 // Dùng chung cho Trang chủ và Tin hot gần đây (hot), cùng bộ lọc, chỉ khác cách sắp xếp
 export default function HomePage({ hot = false }) {
   const { user } = useAuth()
+  usePageMeta(
+    hot
+      ? {
+          title: 'Tin nổi bật',
+          description:
+            'Những tin mất đồ, nhặt được đồ được quan tâm nhiều nhất gần đây tại TP.HCM.',
+          path: '/trending',
+        }
+      : { path: '/' }
+  )
   const { now, search, keyword, filters, interactions, setHeroSearchPassed } = useOutletContext()
   const { draft, setDraft, applied, setApplied } = filters
   const [filterError, setFilterError] = useState('')

@@ -1097,6 +1097,7 @@ export default function Users() {
           <tr
             key={account.id}
             ref={account.id === focusedUserId ? highlight.targetRef : null}
+            data-highlighted={account.id === focusedUserId || undefined}
             onClick={(event) => {
               if (event.target.closest('button, a, input, select')) return
               if (window.getSelection()?.toString()) return

@@ -108,6 +108,7 @@ function SettingField({
       </label>
       <div
         ref={linkedRef}
+        data-highlighted={linkedHighlighted || undefined}
         className={cx(
           'flex h-9 items-center overflow-hidden rounded-lg border transition focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/20',
           error
@@ -407,6 +408,7 @@ function QuickReplyManager({
           <div
             key={reply.id}
             ref={isLinked(reply) && reply.id === linkedReplyIds[0] ? linkedRef : null}
+            data-highlighted={isLinked(reply) || undefined}
             className={cx(
               'flex items-start gap-3 border-l-3 p-3 transition-colors',
               highlightChanges && changedReply(reply)

@@ -19,13 +19,31 @@ Object.assign(process.env, {
   BREVO_API_KEY: '',
   EMAIL_HOST: '',
   SENTRY_DSN: '',
+  TURNSTILE_SECRET_KEY: '',
 })
 
 const outbox = []
 
+// Xóa cấu hình hệ thống đã lưu để test khởi tạo cấu hình không phụ thuộc thứ tự chạy
+const resetSettings = async () => {
+  const { QuickReply, SystemConfig } = require('../../src/models')
+  const { SETTING_KEYS, QUICK_REPLY_MARKERS } = require('../../src/config/systemSettings')
+  const keys = [...SETTING_KEYS, ...Object.values(QUICK_REPLY_MARKERS)]
+  await Promise.all([SystemConfig.deleteMany({ key: { $in: keys } }), QuickReply.deleteMany({})])
+}
+
 const startMailbox = () =>
   http
-    .createServer((req, res) => {
+    .createServer(async (req, res) => {
+      if (req.method === 'POST' && req.url === '/reset-settings') {
+        try {
+          await resetSettings()
+          res.writeHead(204).end()
+        } catch (err) {
+          res.writeHead(500).end(String(err))
+        }
+        return
+      }
       const { searchParams } = new URL(req.url, 'http://localhost')
       const to = searchParams.get('to')?.toLowerCase()
       const mails = outbox.filter((mail) => !to || mail.to === to)

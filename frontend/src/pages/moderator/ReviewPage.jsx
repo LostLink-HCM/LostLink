@@ -521,6 +521,7 @@ export default function Review() {
             <tr
               key={post.id}
               ref={post.id === highlightedPostId ? highlight.targetRef : null}
+              data-highlighted={post.id === highlightedPostId || undefined}
               className={cx(
                 'transition-colors duration-150',
                 post.id === highlightedPostId ? linkedHighlight : 'hover:bg-[#edf4fc]'

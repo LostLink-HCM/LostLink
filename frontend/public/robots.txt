@@ -1,0 +1,16 @@
+# Trang cần đăng nhập và trang quản trị không cần lên kết quả tìm kiếm
+# Trang đăng nhập, đăng ký vẫn cho đọc để máy tìm kiếm thấy thẻ noindex trên trang
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /moderator
+Disallow: /posts/
+Disallow: /users/
+Disallow: /matches
+Disallow: /notifications
+Disallow: /saved
+Disallow: /settings
+Disallow: /messages
+
+Sitemap: https://lostlink.website/sitemap.xml

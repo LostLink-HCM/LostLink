@@ -25,6 +25,7 @@ const adminAuditLogRoutes = require('./adminAuditLogRoutes')
 const adminCategoryRoutes = require('./adminCategoryRoutes')
 const adminDashboardRoutes = require('./adminDashboardRoutes')
 const backofficeNotificationRoutes = require('./backofficeNotificationRoutes')
+const { getSitemap } = require('../controllers/sitemapController')
 
 const router = Router()
 
@@ -38,6 +39,9 @@ router.get('/health', (req, res) => {
     uptime: process.uptime(),
   })
 })
+
+// Frontend chuyển /sitemap.xml về đây (rewrite trên Render)
+router.get('/sitemap.xml', getSitemap)
 
 router.use('/auth', authRoutes)
 router.use('/posts', postRoutes)
