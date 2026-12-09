@@ -154,6 +154,12 @@ describe('Kiểm duyệt bài đăng - API', () => {
       [newer.id, older.id]
     )
     assert.equal(res.body.data.total, 2)
+    const oldest = await modApi.get(`${path}?sort=oldest`)
+    assert.equal(oldest.status, 200)
+    assert.deepEqual(
+      oldest.body.data.items.map((item) => item.id),
+      [older.id, newer.id]
+    )
 
     await Post.deleteMany({ status: 'pending' })
     assert.deepEqual((await modApi.get(path)).body.data, { items: [], total: 0 })
@@ -285,6 +291,7 @@ describe('Kiểm duyệt bài đăng - API', () => {
       [{ from: '2026-11-12', to: '2026-11-10' }, 'from'],
       [{ q: 'a'.repeat(101) }, 'q'],
       [{ q: ['vi', 'tien'] }, 'q'],
+      [{ sort: 'oldest-first' }, 'sort'],
     ]) {
       const res = await modApi.get(path).query(query)
       assert.equal(res.status, 422, JSON.stringify(query))

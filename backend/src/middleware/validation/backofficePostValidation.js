@@ -2,6 +2,7 @@ const { body, param, query } = require('express-validator')
 
 const { AREAS } = require('../../config/areas')
 const Post = require('../../models/Post')
+const { POST_SORTS } = require('../../utils/postSort')
 const { isVnDate } = require('../../utils/vnTime')
 
 const optionalString = (field, message) =>
@@ -35,6 +36,9 @@ const listPostsRules = [
   optionalString('q', 'Từ khóa không hợp lệ.')
     .isLength({ max: 100 })
     .withMessage('Từ khóa tối đa 100 ký tự.'),
+  optionalString('sort', 'Thứ tự sắp xếp không hợp lệ.')
+    .isIn(POST_SORTS)
+    .withMessage('Thứ tự sắp xếp không hợp lệ.'),
 ]
 
 const statusRules = [

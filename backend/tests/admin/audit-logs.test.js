@@ -161,6 +161,8 @@ describe('Nhật ký thao tác - API quản trị', () => {
 
   test('giữ snapshot khi tài khoản bị xóa, trả actor hệ thống và chỉ xuất các field trạng thái cho phép', async () => {
     const actor = await createUser({ username: 'former.mod', email: 'former@example.com' })
+    const avatarUrl = 'https://cdn.example.com/former-mod.png'
+    await User.updateOne({ _id: actor._id }, { avatarUrl })
     const saved = await addLog({
       actor: actor._id,
       actorRole: 'moderator',
@@ -183,12 +185,15 @@ describe('Nhật ký thao tác - API quản trị', () => {
     })
     const beforeDeletion = await getLogs({ entityType: 'Category' })
     assert.equal(beforeDeletion.body.data.items[0].entityExists, true)
+    // Người thực hiện còn tài khoản thì kèm ảnh đại diện để bảng hiện avatar
+    const [withAvatar] = (await getLogs({ actorRole: 'moderator' })).body.data.items
+    assert.deepEqual(withAvatar.actor, { id: actor.id, username: 'former.mod', avatarUrl })
     await Category.deleteOne({ _id: category._id })
     await User.deleteMany({ _id: { $in: [actor._id, member._id] } })
     const response = await getLogs()
     assert.equal(response.status, 200)
     const log = response.body.data.items.find(({ id }) => id === saved.id)
-    assert.deepEqual(log.actor, { id: actor.id, username: 'former.mod' })
+    assert.deepEqual(log.actor, { id: actor.id, username: 'former.mod', avatarUrl: '' })
     assert.equal(log.actorRole, 'moderator')
     assert.equal(log.detail.displayCode, member.username)
     assert.equal(log.detail.entityName, member.username)
@@ -243,7 +248,11 @@ describe('Nhật ký thao tác - API quản trị', () => {
       'status',
       'unhide',
     ])
-    assert.deepEqual(byAction.approve.actor, { id: moderator.id, username: moderator.username })
+    assert.deepEqual(byAction.approve.actor, {
+      id: moderator.id,
+      username: moderator.username,
+      avatarUrl: '',
+    })
     assert.equal(byAction.approve.actorRole, 'moderator')
     assert.equal(byAction.approve.detail.displayCode, approved.code)
     assert.deepEqual(byAction.status.detail.before, { status: 'pending' })
@@ -292,7 +301,7 @@ describe('Nhật ký thao tác - API quản trị', () => {
       ['unlock', { role: 'user', status: 'locked' }, { role: 'user', status: 'active' }, ''],
     ]) {
       const log = byAction[action]
-      assert.deepEqual(log.actor, { id: admin.id, username: admin.username })
+      assert.deepEqual(log.actor, { id: admin.id, username: admin.username, avatarUrl: '' })
       assert.equal(log.actorRole, 'admin')
       assert.equal(log.entityId, member.id)
       assert.equal(log.detail.displayCode, member.username)
@@ -339,7 +348,7 @@ describe('Nhật ký thao tác - API quản trị', () => {
     assert.deepEqual(templates.detail.before, initial.body.data.quickReplies)
     assert.deepEqual(templates.detail.after, replies)
     for (const log of [config, templates])
-      assert.deepEqual(log.actor, { id: admin.id, username: admin.username })
+      assert.deepEqual(log.actor, { id: admin.id, username: admin.username, avatarUrl: '' })
     assert.equal(await AuditLog.countDocuments(), 3)
   })
 
