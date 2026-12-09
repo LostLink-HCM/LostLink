@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { todayVnKey } from '../../lib/user/homeFeed'
 import Icon from './Icon'
 
 const focusRing =
@@ -51,8 +52,8 @@ export default function MiniCalendar({
   onPick,
   onClose,
 }) {
-  // Lấy ngày hôm nay một lần lúc mở lịch
-  const [today] = useState(() => toKey(new Date()))
+  // Hôm nay theo giờ Việt Nam như các ô ngày, máy đặt múi giờ khác vẫn đúng ngày. Lấy một lần lúc mở lịch
+  const [today] = useState(() => todayVnKey())
   const [cursor, setCursor] = useState(() => clamp(value || today, min, max))
   // days: lưới ngày; months: bấm tiêu đề để chọn tháng và năm nhanh
   const [mode, setMode] = useState('days')

@@ -22,6 +22,12 @@ const waitForAudit = (page, params = {}) =>
     const query = new URL(response.url()).searchParams
     return Object.entries(params).every(([key, value]) => query.get(key) === value)
   })
+// Múi giờ mà lúc chạy test đang khác ngày với Việt Nam (UTC-12 lệch 19 giờ, UTC+14 lệch 7 giờ nên luôn
+// có một múi khác ngày), để bắt lỗi lấy ngày theo giờ máy như khi CI chạy lúc 0h giờ Việt Nam
+const dayIn = (timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
+const OTHER_DAY_ZONE = ['Etc/GMT+12', 'Pacific/Kiritimati'].find(
+  (zone) => dayIn(zone) !== dayIn('Asia/Ho_Chi_Minh')
+)
 const openAudit = async (page) => {
   await page.goto('/admin/audit-log')
   await loginThroughUi(page, ADMIN)
@@ -612,28 +618,33 @@ test.describe('Nhật ký thao tác của admin', () => {
     ).toBeTruthy()
   })
 
-  test('chọn ngày bằng lịch nổi và chặn ngày trong tương lai', async ({ page }) => {
-    await mockJournal(page)
-    await openAudit(page)
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
-      new Date()
-    )
-    const from = filters(page).getByRole('textbox', { name: /^Từ ngày/ })
-    const calendar = page.getByRole('dialog', { name: 'Chọn từ ngày trên lịch' })
+  // Trình duyệt đặt múi giờ đang khác ngày với Việt Nam: lịch vẫn phải lấy "hôm nay" theo giờ Việt Nam
+  test.describe('trình duyệt khác múi giờ Việt Nam', () => {
+    test.use({ timezoneId: OTHER_DAY_ZONE })
 
-    await page.getByRole('button', { name: 'Chọn từ ngày trên lịch' }).click()
-    await expect(calendar).toBeVisible()
-    const picked = waitForAudit(page, { from: today })
-    await calendar.getByRole('button', { name: 'Hôm nay' }).click()
-    expect((await picked).ok()).toBeTruthy()
-    await expect(calendar).toHaveCount(0)
-    await expect(from).toHaveValue(today.split('-').reverse().join('/'))
-    await expect(from).toBeFocused()
+    test('chọn ngày bằng lịch nổi và chặn ngày trong tương lai', async ({ page }) => {
+      await mockJournal(page)
+      await openAudit(page)
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+        new Date()
+      )
+      const from = filters(page).getByRole('textbox', { name: /^Từ ngày/ })
+      const calendar = page.getByRole('dialog', { name: 'Chọn từ ngày trên lịch' })
 
-    const to = filters(page).getByRole('textbox', { name: /^Đến ngày/ })
-    await to.fill('01/01/2999')
-    await expect(page.getByRole('alert')).toContainText('Không chọn ngày trong tương lai.')
-    await expect(to).toHaveAttribute('aria-invalid', 'true')
+      await page.getByRole('button', { name: 'Chọn từ ngày trên lịch' }).click()
+      await expect(calendar).toBeVisible()
+      const picked = waitForAudit(page, { from: today })
+      await calendar.getByRole('button', { name: 'Hôm nay' }).click()
+      expect((await picked).ok()).toBeTruthy()
+      await expect(calendar).toHaveCount(0)
+      await expect(from).toHaveValue(today.split('-').reverse().join('/'))
+      await expect(from).toBeFocused()
+
+      const to = filters(page).getByRole('textbox', { name: /^Đến ngày/ })
+      await to.fill('01/01/2999')
+      await expect(page.getByRole('alert')).toContainText('Không chọn ngày trong tương lai.')
+      await expect(to).toHaveAttribute('aria-invalid', 'true')
+    })
   })
 
   test('phản hồi tìm kiếm cũ về chậm không ghi đè kết quả tìm kiếm mới', async ({ page }) => {
