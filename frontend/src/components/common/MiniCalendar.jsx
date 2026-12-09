@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import Icon from '../../common/Icon'
-import { cx, focusRing } from '../classes'
+import Icon from './Icon'
+
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+const cx = (...classes) => classes.filter(Boolean).join(' ')
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
@@ -117,7 +120,7 @@ export default function MiniCalendar({
           onClose()
         }
       }}
-      className="mt-2 rounded-xl border border-line bg-surface p-2.5 shadow-soft motion-safe:animate-ll-fade"
+      className="rounded-xl border border-line bg-surface p-2.5 shadow-dialog motion-safe:animate-ll-fade"
     >
       {mode === 'days' ? (
         <div className="mb-1.5 flex items-center justify-between">
