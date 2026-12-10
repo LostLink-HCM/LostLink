@@ -14,7 +14,7 @@ const { normalizeText } = require('../utils/text')
 const { endOfVnDay, startOfVnDay } = require('../utils/vnTime')
 
 const targetModels = {
-  User: [User, 'username'],
+  User: [User, 'username avatarUrl'],
   Post: [Post, 'code title'],
   Category: [Category, 'name slug'],
   SystemConfig: [SystemConfig, 'key'],
@@ -153,6 +153,7 @@ const listAuditLogs = async (
                 log.detail?.actorUsername ||
                 actor?.username ||
                 (log.actor ? 'Tài khoản đã xóa' : 'Không xác định'),
+              avatarUrl: actor?.avatarUrl || '',
             },
       actorRole: log.actorRole,
       action: log.action,

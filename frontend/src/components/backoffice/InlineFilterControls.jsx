@@ -1,6 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../common/Icon'
 
+const widthProps = (fluid, width, { flex, minWidth } = {}) =>
+  fluid
+    ? {
+        className: 'relative block w-full',
+        style: { flex, minWidth: `min(${minWidth}px, 100%)` },
+      }
+    : {
+        className: 'relative block max-w-full min-w-0 flex-none max-sm:flex-[1_1_100%]',
+        style: { width },
+      }
+
+// Trong hàng flex, ô tìm kiếm nhận hết phần dư sau các ô chọn, hẹp nhất 120px (chữ gợi ý dài thì
+// bị cắt bớt). Hàng không đủ chỗ thì ô chọn cuối xuống dòng, giữ nguyên bề rộng
+const SEARCH_FLUID = { flex: '1 1 120px', minWidth: 120 }
+
 export function FilterSearch({
   value,
   onChange,
@@ -8,6 +23,7 @@ export function FilterSearch({
   ariaLabel = 'Tìm kiếm',
   maxLength = 100,
   minWidth = 230,
+  fluid = false,
 }) {
   const placeholderRef = useRef(null)
   const [width, setWidth] = useState(minWidth)
@@ -23,10 +39,7 @@ export function FilterSearch({
   }, [minWidth, placeholder])
 
   return (
-    <span
-      className="relative block max-w-full min-w-0 flex-none max-sm:flex-[1_1_100%]"
-      style={{ width }}
-    >
+    <span {...widthProps(fluid, width, SEARCH_FLUID)}>
       <span
         ref={placeholderRef}
         aria-hidden="true"
@@ -52,11 +65,20 @@ export function FilterSearch({
   )
 }
 
-export function FilterSelect({ label, value, onChange, children, ariaLabel = label }) {
+export function FilterSelect({
+  label,
+  value,
+  onChange,
+  children,
+  ariaLabel = label,
+  fluid = false,
+}) {
   const prefixRef = useRef(null)
   const optionRef = useRef(null)
   const selectRef = useRef(null)
-  const [dimensions, setDimensions] = useState({ prefixWidth: 0, width: 165 })
+  // minWidth: vừa nhãn và lựa chọn đang chọn. Trong hàng flex ô chọn chỉ rộng đúng chừng này
+  // (chọn giá trị dài thì ô dài ra, không bị cắt chữ)
+  const [dimensions, setDimensions] = useState({ prefixWidth: 0, width: 165, minWidth: 0 })
 
   useLayoutEffect(() => {
     const prefix = prefixRef.current
@@ -65,28 +87,35 @@ export function FilterSelect({ label, value, onChange, children, ariaLabel = lab
     if (!prefix || !option || !select) return undefined
     const measure = () => {
       let longestOption = 0
+      let selectedOption = 0
       for (const item of select.options) {
         option.textContent = item.textContent
         longestOption = Math.max(longestOption, option.offsetWidth)
+        if (item.selected) selectedOption = option.offsetWidth
       }
       const prefixWidth = prefix.offsetWidth
       const width = Math.max(165, Math.ceil(prefixWidth + longestOption + 43))
+      const minWidth = Math.ceil(prefixWidth + selectedOption + 43)
       setDimensions((current) =>
-        current.prefixWidth === prefixWidth && current.width === width
+        current.prefixWidth === prefixWidth &&
+        current.width === width &&
+        current.minWidth === minWidth
           ? current
-          : { prefixWidth, width }
+          : { prefixWidth, width, minWidth }
       )
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(prefix)
     return () => observer.disconnect()
-  }, [children, label])
+  }, [children, label, value])
 
   return (
     <span
-      className="relative block max-w-full min-w-0 flex-none max-sm:flex-[1_1_100%]"
-      style={{ width: dimensions.width }}
+      {...widthProps(fluid, dimensions.width, {
+        flex: `0 0 ${dimensions.minWidth}px`,
+        minWidth: dimensions.minWidth,
+      })}
     >
       <span
         ref={optionRef}

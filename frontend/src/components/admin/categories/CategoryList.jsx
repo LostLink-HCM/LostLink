@@ -146,7 +146,7 @@ export default function CategoryList({ categories, total, loading = false, selec
               id={listboxId}
               role="listbox"
               aria-label="Danh sách danh mục"
-              className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-72 overflow-auto rounded-xl border border-line-strong bg-surface p-1.25 shadow-[0_14px_32px_-12px_rgb(11_25_48/0.35),0_2px_6px_-2px_rgb(11_25_48/0.12)]"
+              className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-72 overflow-auto overscroll-contain rounded-xl border border-line-strong bg-surface p-1.25 shadow-[0_14px_32px_-12px_rgb(11_25_48/0.35),0_2px_6px_-2px_rgb(11_25_48/0.12)]"
             >
               {filtered.map((category, index) => {
                 const active = index === activeIndex

@@ -26,7 +26,7 @@ const preparePost = async (api, label, { approve = false } = {}) => {
   const token = await tokenOf(api, account)
   const title = `${label} ${account.username}`
   const post = await createPost(api, token, { title, approve })
-  return { ...post, title }
+  return { ...post, title, author: account.username }
 }
 
 test('người dùng thường không được truy cập trang quản lý bài đăng của moderator và admin', async ({
@@ -54,6 +54,16 @@ for (const manager of MANAGERS) {
       await openWorkspace(page, manager)
       await searchFor(page, post.title)
 
+      // Dòng có người đăng, trạng thái dạng thẻ, nút ẩn bị khóa kèm lý do
+      const row = rowOf(page, post.title)
+      await expect(row.getByText(post.author, { exact: true })).toBeVisible()
+      await expect(row.getByText('Chờ xét duyệt', { exact: true })).toBeVisible()
+      const hideButton = row.getByRole('button', { name: 'Ẩn bài đăng', exact: true })
+      await expect(hideButton).toBeDisabled()
+      await expect(hideButton).toHaveAccessibleDescription(
+        'Bài chưa được duyệt nên chưa hiện công khai, chưa cần ẩn'
+      )
+
       const detailPromise = page.waitForEvent('popup')
       await rowOf(page, post.title).getByRole('link', { name: post.title, exact: true }).click()
       const detail = await detailPromise
@@ -63,6 +73,18 @@ for (const manager of MANAGERS) {
       await expect(detail.getByRole('heading', { level: 1, name: post.title })).toBeVisible()
       await expect(detail.getByRole('region', { name: 'Thao tác kiểm duyệt' })).toBeVisible()
       await detail.close()
+
+      // Bấm chỗ trống trên hàng cũng mở bài; bấm vào cột thao tác (kể cả nút bị khóa) thì không
+      const popups = []
+      page.on('popup', (popup) => popups.push(popup))
+      await hideButton.click({ force: true })
+      await row.locator('[data-row-actions]').click({ position: { x: 4, y: 4 } })
+      const fromRowPromise = page.waitForEvent('popup')
+      await row.getByRole('cell').nth(2).click()
+      const fromRow = await fromRowPromise
+      await expect(fromRow).toHaveURL(detail.url())
+      expect(popups).toHaveLength(1)
+      await fromRow.close()
     })
 
     test('tìm kiếm, lọc trạng thái và Đã ẩn, danh mục, loại tin, khu vực; báo rỗng và đặt lại', async ({
@@ -251,6 +273,10 @@ for (const manager of MANAGERS) {
         .getByRole('button', { name: 'Cập nhật trạng thái bài đăng' })
         .click()
       const edit = page.getByRole('dialog', { name: 'Cập nhật trạng thái', exact: true })
+      // Trạng thái hiện tại của bài có nhãn riêng
+      await expect(
+        edit.locator('label').filter({ hasText: 'Chờ xét duyệt' }).getByText('Hiện tại')
+      ).toBeVisible()
       await edit.getByRole('radio', { name: 'Đang tìm', exact: true }).check()
       await edit.getByRole('button', { name: 'Hủy', exact: true }).click()
       await expect(
@@ -274,3 +300,96 @@ for (const manager of MANAGERS) {
     })
   })
 }
+
+test('lăn chuột trong danh sách chọn của bộ lọc chỉ cuộn danh sách, không kéo trang theo', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 700 })
+  await openWorkspace(page, MANAGERS[0])
+  // Trang dài như khi bảng có nhiều dòng, rồi cuộn lên lại để thanh bộ lọc hiện ra
+  await page.evaluate(() => {
+    const spacer = document.createElement('div')
+    spacer.style.height = '3000px'
+    document.querySelector('main').append(spacer)
+  })
+  await page.mouse.move(700, 500)
+  await page.mouse.wheel(0, 600)
+  await page.waitForTimeout(300)
+  await page.mouse.wheel(0, -200)
+  await page.waitForTimeout(300)
+
+  await page.getByRole('combobox', { name: /Danh mục/ }).click()
+  const firstOption = page.locator('select:open option').first()
+  await expect(firstOption).toBeVisible()
+  const box = await firstOption.boundingBox()
+  await page.mouse.move(box.x + 40, box.y + 60)
+  const pageTop = await page.evaluate(() => window.scrollY)
+  expect(pageTop).toBeGreaterThan(0)
+  // Lăn nhiều nấc như chuột thật: danh sách tới cuối rồi vẫn không chuyển sang cuộn trang
+  for (let notch = 0; notch < 6; notch += 1) {
+    await page.mouse.wheel(0, 100)
+    await page.waitForTimeout(200)
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageTop)
+  await expect(page.locator('select:open')).toHaveCount(1)
+})
+
+test('bộ lọc còn nguyên khi sang trang khác rồi quay lại, đặt lại thì không nhớ nữa', async ({
+  page,
+}) => {
+  await openWorkspace(page, MANAGERS[0])
+  const filters = page.getByRole('region', { name: 'Bộ lọc bài đăng' })
+  const status = filters.getByRole('combobox', { name: 'Trạng thái' })
+  const type = filters.getByRole('combobox', { name: 'Loại bài đăng' })
+  await status.selectOption('pending')
+  await type.selectOption('lost')
+
+  const sidebar = page.getByRole('navigation').first()
+  await sidebar.getByRole('link', { name: /^Hàng đợi report/ }).click()
+  await expect(page).toHaveURL(/\/moderator\/reports$/)
+  await sidebar.getByRole('link', { name: /^Tất cả bài đăng/ }).click()
+  await expect(table(page)).toBeVisible()
+  await expect(status).toHaveValue('pending')
+  await expect(type).toHaveValue('lost')
+
+  await page.getByRole('button', { name: /^Đặt lại bộ lọc/ }).click()
+  await expect(status).toHaveValue('')
+  await sidebar.getByRole('link', { name: /^Hàng đợi report/ }).click()
+  await sidebar.getByRole('link', { name: /^Tất cả bài đăng/ }).click()
+  await expect(table(page)).toBeVisible()
+  await expect(status).toHaveValue('')
+  await expect(type).toHaveValue('')
+})
+
+test('sắp xếp cũ nhất trước theo thời gian đăng, không tính là bộ lọc, đặt lại thì về mới nhất', async ({
+  page,
+}) => {
+  await openWorkspace(page, MANAGERS[0])
+  const filters = page.getByRole('region', { name: 'Bộ lọc bài đăng' })
+  const sort = filters.getByRole('combobox', { name: 'Sắp xếp' })
+  await expect(sort).toHaveValue('newest')
+
+  const oldestResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes('/backoffice/posts?') && response.url().includes('sort=oldest')
+  )
+  await sort.selectOption('oldest')
+  expect((await oldestResponse).ok()).toBe(true)
+  // Thời gian đăng hiện dạng "hh:mm dd/mm/yyyy": dòng trên không mới hơn dòng dưới
+  const times = await table(page)
+    .getByRole('row')
+    .locator('td:nth-child(3) > div:first-child')
+    .allTextContents()
+  const keys = times.map((text) => {
+    const [time, date] = text.trim().split(' ')
+    return `${date.split('/').reverse().join('-')} ${time}`
+  })
+  expect(keys.length).toBeGreaterThan(1)
+  expect(keys).toEqual([...keys].sort())
+  // Chỉ đổi thứ tự thì chưa có bộ lọc nào để đặt lại
+  await expect(page.getByRole('button', { name: /^Đặt lại bộ lọc/ })).toHaveCount(0)
+
+  await filters.getByRole('combobox', { name: 'Loại bài đăng' }).selectOption('lost')
+  await page.getByRole('button', { name: /^Đặt lại bộ lọc/ }).click()
+  await expect(sort).toHaveValue('newest')
+})

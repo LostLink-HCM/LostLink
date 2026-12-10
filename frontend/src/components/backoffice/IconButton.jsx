@@ -29,6 +29,8 @@ const tintedTones = {
     'border-danger/20 bg-danger-soft text-danger-ink enabled:hover:border-danger enabled:hover:bg-danger enabled:hover:text-white',
   success:
     'border-success/20 bg-success-soft text-success-ink enabled:hover:border-success enabled:hover:bg-success enabled:hover:text-white',
+  // Nút không dùng được ở dòng này: xám hẳn để không lẫn với nút màu đang bấm được
+  muted: 'border-line bg-surface-muted text-ink-subtle',
 }
 
 const sizes = {
@@ -46,6 +48,7 @@ export default function IconButton({
   tinted = false,
   size = 32,
   bordered = false,
+  title,
   className,
   ...props
 }) {
@@ -56,7 +59,7 @@ export default function IconButton({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={title ?? label}
       className={cx(
         'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-45',
         !colored && !tinted && 'text-ink-subtle',

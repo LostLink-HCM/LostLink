@@ -5,6 +5,8 @@ vi.mock('../../src/lib/api', () => ({ api: { get: vi.fn() } }))
 import { api } from '../../src/lib/api'
 import { listAuditLogs } from '../../src/api/auditLogs.js'
 import {
+  AUDIT_ACTIONS,
+  auditActionTone,
   auditActorName,
   auditChanges,
   auditDestination,
@@ -18,6 +20,16 @@ import {
 beforeEach(() => vi.resetAllMocks())
 
 describe('Nhật ký thao tác - dữ liệu và API frontend', () => {
+  it('mỗi hành động có màu thẻ theo tính chất; hành động lạ dùng màu trung tính', () => {
+    for (const action of Object.keys(AUDIT_ACTIONS))
+      expect(auditActionTone(action)).not.toBe('neutral')
+    expect(auditActionTone('lock')).toBe('danger')
+    expect(auditActionTone('approve')).toBe('success')
+    expect(auditActionTone('warn')).toBe('warning')
+    expect(auditActionTone('update')).toBe('primary')
+    expect(auditActionTone('unknown')).toBe('neutral')
+  })
+
   it('gửi đúng endpoint, trang và các bộ lọc; bỏ giá trị trống và trả metadata backend', async () => {
     const data = { items: [], total: 0, page: 1, pageSize: 7, totalPages: 1 }
     api.get.mockResolvedValue({ data })

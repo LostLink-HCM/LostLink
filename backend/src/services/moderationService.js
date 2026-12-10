@@ -10,6 +10,7 @@ const { escapeRegex, lowercaseText, normalizeText } = require('../utils/text')
 const { endOfVnDay, startOfVnDay } = require('../utils/vnTime')
 const { updatePostWithAudit } = require('./postAuditService')
 const { assertAvailableForMutation } = require('./backofficeActionLockService')
+const { postSortOrder } = require('../utils/postSort')
 
 const categoryNotFound = () =>
   new ApiError(
@@ -90,7 +91,7 @@ const toReviewPost = (post) => ({
   imageCount: post.images?.length ?? 0,
 })
 
-const listPendingPosts = async ({ type, category, area, from, to, q }) => {
+const listPendingPosts = async ({ type, category, area, from, to, q, sort }) => {
   const filter = { status: 'pending' }
 
   if (type) filter.type = type
@@ -100,7 +101,7 @@ const listPendingPosts = async ({ type, category, area, from, to, q }) => {
   await addSearchFilter(filter, q)
 
   const posts = await Post.find(filter)
-    .sort({ createdAt: -1, _id: -1 })
+    .sort(postSortOrder(sort))
     .populate('category', 'slug name icon')
     .populate('owner', 'username avatarUrl reputationScore')
     .lean()

@@ -1,11 +1,8 @@
 import useRevealOnScrollUp from '../../hooks/useRevealOnScrollUp'
 import { cx } from './classes'
 
-// Thanh công cụ của trang có bảng (bộ lọc + tổng số + phân trang): màn hình lớn thì dính dưới
-// thanh tiêu đề trang (48px), cuộn xuống thì khuất, cuộn lên thì hiện lại. Tiêu đề bảng
-// (DataTable) đọc --sticky-offset nên luôn dính ngay dưới thanh khi thanh đang hiện.
-// rootClassName/rootStyle gắn vào khung trang, toolbarRef/toolbarClassName gắn vào thanh.
-// hidden/reveal dùng cho nhãn "Đang lọc" trên thanh tiêu đề (ActiveFiltersBadge)
+// Thanh bộ lọc + phân trang dính dưới tiêu đề trang (màn lớn): cuộn xuống thì khuất, cuộn lên thì hiện.
+// Đầu bảng đọc --sticky-offset để dính ngay dưới thanh
 export default function useStickyToolbar() {
   const { ref, hidden, height, reveal } = useRevealOnScrollUp()
 
@@ -34,22 +31,34 @@ export function scrollPageToTop() {
 
 const formatDay = (value) => value.split('-').reverse().join('/')
 
-// Danh sách nhãn của các bộ lọc đang khác mặc định, cho nhãn "Đang lọc".
-// describe[key](value) trả về nhãn hiển thị, trả về rỗng thì bỏ qua bộ lọc đó.
-// Mặc định: ô tìm kiếm hiện trong ngoặc kép, ngày hiện "Từ"/"Đến", còn lại hiện nguyên giá trị
+// Nhãn các bộ lọc khác mặc định (cho "Đang lọc" và số trên nút đặt lại). describe[key] trả rỗng thì bỏ qua.
+// Từ ngày và Đến ngày gộp thành một nhãn, tính là một bộ lọc
 export function activeFilterLabels(filters, defaults, describe = {}) {
-  const fallback = {
-    query: (value) => `“${value.trim()}”`,
-    from: (value) => `Từ ${formatDay(value)}`,
-    to: (value) => `Đến ${formatDay(value)}`,
+  const fallback = { query: (value) => `“${value.trim()}”` }
+  const changed = (key) => {
+    const value = filters[key] ?? ''
+    return (
+      value !== defaults[key] && !(typeof value === 'string' && !value.trim() && !defaults[key])
+    )
   }
+  let dateShown = false
   return Object.keys(defaults)
-    .filter((key) => {
-      const value = filters[key] ?? ''
-      return (
-        value !== defaults[key] && !(typeof value === 'string' && !value.trim() && !defaults[key])
-      )
+    .filter(changed)
+    .map((key) => {
+      if (key !== 'from' && key !== 'to') {
+        return (describe[key] || fallback[key] || String)(filters[key] ?? '')
+      }
+      if (dateShown) return ''
+      dateShown = true
+      return dateRangeLabel(changed('from') && filters.from, changed('to') && filters.to)
     })
-    .map((key) => (describe[key] || fallback[key] || String)(filters[key] ?? ''))
     .filter(Boolean)
+}
+
+// Nhãn khoảng thời gian: đủ hai đầu thì "03/12/2026 – 09/12/2026", thiếu một đầu thì "Từ …" / "Đến …"
+export function dateRangeLabel(from, to) {
+  if (from && to) return from === to ? formatDay(from) : `${formatDay(from)} – ${formatDay(to)}`
+  if (from) return `Từ ${formatDay(from)}`
+  if (to) return `Đến ${formatDay(to)}`
+  return ''
 }

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { AREAS } from '../../../data/homeFeed'
 import { useFeedCategories } from '../../../hooks/useFeedCategories'
 import { TIME_RANGES, TYPE_LABELS, todayVnKey } from '../../../lib/user/homeFeed'
+import FloatingPanel from '../../common/FloatingPanel'
 import Icon from '../../common/Icon'
+import MiniCalendar from '../../common/MiniCalendar'
 import Button from '../Button'
 import { cx, focusRing } from '../classes'
 import CategoryIcon from './CategoryIcon'
 import DateField from './DateField'
-import MiniCalendar from './MiniCalendar'
 
 const DATE_LABELS = { from: 'Từ ngày', to: 'Đến ngày' }
 const ALL_ICON = '/images/categories/tat-ca.png'
@@ -68,9 +69,10 @@ export default function FeedFilters({
   scrollBody = false,
   categoryPicker = true,
 }) {
-  // Ô ngày đang mở lịch ('from' | 'to' | null), lịch hiện ngay dưới hai ô
+  // Ô ngày đang mở lịch ('from' | 'to' | null), lịch nổi ngay dưới hai ô
   const [picking, setPicking] = useState(null)
   const dateBoxRef = useRef(null)
+  const calendarRef = useRef(null)
   const calendarId = `${idPrefix}-calendar`
 
   const closeCalendar = () => {
@@ -82,11 +84,12 @@ export default function FeedFilters({
     closeCalendar()
   }
 
-  // Bấm ra ngoài khu chọn ngày thì đóng lịch
+  // Bấm ra ngoài hai ô ngày và lịch thì đóng lịch
   useEffect(() => {
     if (!picking) return
     const onPointerDown = (e) => {
-      if (!dateBoxRef.current?.contains(e.target)) setPicking(null)
+      const inside = [dateBoxRef, calendarRef].some((ref) => ref.current?.contains(e.target))
+      if (!inside) setPicking(null)
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
@@ -228,30 +231,30 @@ export default function FeedFilters({
               )
             })}
           </div>
-          <div ref={dateBoxRef}>
-            <div className="grid grid-cols-2 gap-2">
-              {['from', 'to'].map((key) => (
-                <div key={key}>
-                  <label
-                    htmlFor={`${idPrefix}-${key}`}
-                    className="mb-0.5 block text-tiny font-medium text-ink-secondary"
-                  >
-                    {DATE_LABELS[key]}
-                  </label>
-                  <DateField
-                    id={`${idPrefix}-${key}`}
-                    value={draft[key]}
-                    open={picking === key}
-                    controls={calendarId}
-                    onToggle={() => setPicking((current) => (current === key ? null : key))}
-                    invalid={Boolean(error)}
-                    describedBy={error ? `${idPrefix}-error` : undefined}
-                    className={dateClass(Boolean(draft[key]))}
-                  />
-                </div>
-              ))}
-            </div>
-            {picking && (
+          <div ref={dateBoxRef} className="grid grid-cols-2 gap-2">
+            {['from', 'to'].map((key) => (
+              <div key={key}>
+                <label
+                  htmlFor={`${idPrefix}-${key}`}
+                  className="mb-0.5 block text-tiny font-medium text-ink-secondary"
+                >
+                  {DATE_LABELS[key]}
+                </label>
+                <DateField
+                  id={`${idPrefix}-${key}`}
+                  value={draft[key]}
+                  open={picking === key}
+                  controls={calendarId}
+                  onToggle={() => setPicking((current) => (current === key ? null : key))}
+                  invalid={Boolean(error)}
+                  describedBy={error ? `${idPrefix}-error` : undefined}
+                  className={dateClass(Boolean(draft[key]))}
+                />
+              </div>
+            ))}
+          </div>
+          {picking && (
+            <FloatingPanel anchorRef={dateBoxRef} panelRef={calendarRef}>
               <MiniCalendar
                 // Đổi ô thì dựng lại lịch để mở đúng tháng của ô đó
                 key={picking}
@@ -265,8 +268,8 @@ export default function FeedFilters({
                 onPick={pickDate}
                 onClose={closeCalendar}
               />
-            )}
-          </div>
+            </FloatingPanel>
+          )}
           {error && (
             <p
               id={`${idPrefix}-error`}

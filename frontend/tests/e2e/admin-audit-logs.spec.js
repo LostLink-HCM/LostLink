@@ -8,6 +8,9 @@ const CORS = {
   'Access-Control-Allow-Credentials': 'true',
 }
 const endpoint = /\/api\/admin\/audit-logs(?:\?.*)?$/
+// Ảnh đại diện 1x1 dạng data URL để bảng tải được ảnh mà không cần máy chủ ảnh
+const AVATAR =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 const table = (page) => page.getByRole('table', { name: 'Nhật ký thao tác của Admin và Moderator' })
 const rows = (page) => table(page).locator('tbody tr')
 const filters = (page) => page.getByRole('region', { name: 'Bộ lọc nhật ký thao tác' })
@@ -19,6 +22,12 @@ const waitForAudit = (page, params = {}) =>
     const query = new URL(response.url()).searchParams
     return Object.entries(params).every(([key, value]) => query.get(key) === value)
   })
+// Múi giờ mà lúc chạy test đang khác ngày với Việt Nam (UTC-12 lệch 19 giờ, UTC+14 lệch 7 giờ nên luôn
+// có một múi khác ngày), để bắt lỗi lấy ngày theo giờ máy như khi CI chạy lúc 0h giờ Việt Nam
+const dayIn = (timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
+const OTHER_DAY_ZONE = ['Etc/GMT+12', 'Pacific/Kiritimati'].find(
+  (zone) => dayIn(zone) !== dayIn('Asia/Ho_Chi_Minh')
+)
 const openAudit = async (page) => {
   await page.goto('/admin/audit-log')
   await loginThroughUi(page, ADMIN)
@@ -72,7 +81,10 @@ const mockJournal = async (page, extraEntries = []) => {
   ].map((log, index) => ({
     ...log,
     entityId: (index + 1).toString(16).padStart(24, '0'),
-    actor: log.actorRole === 'system' ? null : { username: log.actorRole },
+    actor:
+      log.actorRole === 'system'
+        ? null
+        : { username: log.actorRole, avatarUrl: log.actorRole === 'admin' ? AVATAR : '' },
   }))
   await page.route(endpoint, async (route) => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams)
@@ -395,6 +407,12 @@ test.describe('Nhật ký thao tác của admin', () => {
     const requests = await mockJournal(page)
     await openAudit(page)
     await expect(rows(page)).toHaveCount(2)
+    // Người thực hiện có ảnh đại diện thì hiện ảnh, chưa có ảnh thì hiện chữ cái đầu
+    const actorCells = rows(page).locator('td:nth-child(2)')
+    await expect(actorCells.first().locator('img')).toHaveAttribute('src', AVATAR)
+    await expect(actorCells.first()).toContainText('admin')
+    await expect(actorCells.nth(1).locator('img')).toHaveCount(0)
+    await expect(actorCells.nth(1)).toContainText('moderator')
     const pagination = page.getByRole('navigation', { name: 'Phân trang', exact: true })
     const secondPage = waitForAudit(page, { page: '2' })
     await pagination.getByRole('button', { name: 'Trang 2', exact: true }).click()
@@ -598,6 +616,35 @@ test.describe('Nhật ký thao tác của admin', () => {
     expect(
       requests.every((query) => !query.from || !query.to || query.from <= query.to)
     ).toBeTruthy()
+  })
+
+  // Trình duyệt đặt múi giờ đang khác ngày với Việt Nam: lịch vẫn phải lấy "hôm nay" theo giờ Việt Nam
+  test.describe('trình duyệt khác múi giờ Việt Nam', () => {
+    test.use({ timezoneId: OTHER_DAY_ZONE })
+
+    test('chọn ngày bằng lịch nổi và chặn ngày trong tương lai', async ({ page }) => {
+      await mockJournal(page)
+      await openAudit(page)
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+        new Date()
+      )
+      const from = filters(page).getByRole('textbox', { name: /^Từ ngày/ })
+      const calendar = page.getByRole('dialog', { name: 'Chọn từ ngày trên lịch' })
+
+      await page.getByRole('button', { name: 'Chọn từ ngày trên lịch' }).click()
+      await expect(calendar).toBeVisible()
+      const picked = waitForAudit(page, { from: today })
+      await calendar.getByRole('button', { name: 'Hôm nay' }).click()
+      expect((await picked).ok()).toBeTruthy()
+      await expect(calendar).toHaveCount(0)
+      await expect(from).toHaveValue(today.split('-').reverse().join('/'))
+      await expect(from).toBeFocused()
+
+      const to = filters(page).getByRole('textbox', { name: /^Đến ngày/ })
+      await to.fill('01/01/2999')
+      await expect(page.getByRole('alert')).toContainText('Không chọn ngày trong tương lai.')
+      await expect(to).toHaveAttribute('aria-invalid', 'true')
+    })
   })
 
   test('phản hồi tìm kiếm cũ về chậm không ghi đè kết quả tìm kiếm mới', async ({ page }) => {

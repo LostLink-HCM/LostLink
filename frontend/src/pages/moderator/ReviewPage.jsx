@@ -22,7 +22,9 @@ import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
 import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
 import TypeBadge from '../../components/backoffice/TypeBadge'
 import { REJECT_REASONS } from '../../lib/moderator/moderation'
+import { POST_SORT_OPTIONS } from '../../lib/backoffice/posts'
 import { postPath } from '../../lib/user/homeFeed'
+import { isRowBackgroundClick } from '../../lib/backoffice/rowClick'
 import {
   approveModeratorPendingPost,
   downloadModeratorPendingPostsCsv,
@@ -40,7 +42,15 @@ import { AREAS } from '../../data/homeFeed'
 
 const AREA_OPTIONS = [...AREAS].sort((left, right) => left.localeCompare(right, 'vi'))
 
-const EMPTY_FILTERS = { category: '', type: '', district: '', from: '', to: '', query: '' }
+const EMPTY_FILTERS = {
+  category: '',
+  type: '',
+  district: '',
+  from: '',
+  to: '',
+  query: '',
+  sort: 'newest',
+}
 
 const keepServerFilteredPosts = (posts) => posts
 
@@ -113,14 +123,19 @@ export default function Review() {
     initialFilters: EMPTY_FILTERS,
     filterFn: keepServerFilteredPosts,
     pageSize,
+    rememberFilters: true,
+    restoreFilters: !linkedPostId,
   })
+  // Có lọc hoặc xếp cũ nhất trước thì lấy danh sách từ server; còn lại dùng hàng chờ realtime
+  // (đã xếp mới nhất trước)
   const hasActiveFilters = Boolean(
     filters.query.trim() ||
     filters.category ||
     filters.type ||
     filters.district ||
     filters.from ||
-    filters.to
+    filters.to ||
+    filters.sort !== EMPTY_FILTERS.sort
   )
   const invalidDateRange = Boolean(filters.from && filters.to && filters.from > filters.to)
   const listLoading = hasActiveFilters ? filterLoading : reviewLoading
@@ -362,6 +377,8 @@ export default function Review() {
   const activeFilters = activeFilterLabels(filters, EMPTY_FILTERS, {
     category: (value) => posts.find((post) => post.categorySlug === value)?.category || value,
     type: (value) => ({ lost: 'Mất đồ', found: 'Nhặt được' })[value],
+    // Thứ tự sắp xếp không tính là bộ lọc
+    sort: () => '',
   })
 
   return (
@@ -420,6 +437,17 @@ export default function Review() {
             <option value="">Tất cả</option>
             {AREA_OPTIONS.map((district) => (
               <option key={district}>{district}</option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            label="Sắp xếp"
+            value={filters.sort}
+            onChange={(event) => changeFilter('sort', event.target.value)}
+          >
+            {POST_SORT_OPTIONS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
             ))}
           </FilterSelect>
           <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -522,8 +550,13 @@ export default function Review() {
               key={post.id}
               ref={post.id === highlightedPostId ? highlight.targetRef : null}
               data-highlighted={post.id === highlightedPostId || undefined}
+              onClick={(event) => {
+                if (isRowBackgroundClick(event)) {
+                  window.open(postPath(post), '_blank', 'noopener,noreferrer')
+                }
+              }}
               className={cx(
-                'transition-colors duration-150',
+                'cursor-pointer transition-colors duration-150',
                 post.id === highlightedPostId ? linkedHighlight : 'hover:bg-[#edf4fc]'
               )}
             >
@@ -551,7 +584,7 @@ export default function Review() {
                 <span className="text-small font-semibold text-ink">{post.category}</span>
                 <Meta icon="pin">{post.location}</Meta>
               </td>
-              <td className={cell}>
+              <td data-row-actions className={cell}>
                 <div className="flex flex-wrap gap-1.5">
                   <IconButton
                     icon="check"

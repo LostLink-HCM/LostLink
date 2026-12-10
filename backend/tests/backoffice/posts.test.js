@@ -165,6 +165,14 @@ describe('Quản lý tất cả bài đăng - moderator và admin', () => {
       assert.equal(res.body.data.total, 6)
       assert.deepEqual(idsOf(res), posts.map((post) => post.id).reverse())
       assert.ok(res.body.data.items.some((post) => post.isHidden))
+      const newest = await actor.api.get(`${path}?sort=newest`)
+      assert.deepEqual(idsOf(newest), posts.map((post) => post.id).reverse())
+      const oldest = await actor.api.get(`${path}?sort=oldest`)
+      assert.equal(oldest.status, 200)
+      assert.deepEqual(
+        idsOf(oldest),
+        posts.map((post) => post.id)
+      )
     }
     await Post.deleteMany({})
     assert.deepEqual((await api.get(path)).body.data, { items: [], total: 0 })
@@ -313,6 +321,7 @@ describe('Quản lý tất cả bài đăng - moderator và admin', () => {
       [{ from: '2026-11-12', to: '2026-11-10' }, 'from'],
       [{ q: 'a'.repeat(101) }, 'q'],
       [{ q: ['vi', 'tien'] }, 'q'],
+      [{ sort: 'views' }, 'sort'],
     ]) {
       const res = await api.get(path).query(query)
       assert.equal(res.status, 422, JSON.stringify(query))

@@ -19,6 +19,27 @@ export const AUDIT_ACTIONS = {
   dismiss: 'Bỏ qua báo cáo',
 }
 export const AUDIT_ROLES = { admin: 'Admin', moderator: 'Moderator', system: 'Hệ thống' }
+// Màu thẻ hành động theo tính chất: đỏ là chặn hoặc gỡ, xanh lá là cho phép hoặc khôi phục,
+// vàng là nhắc nhở hoặc hạn chế, xanh dương là thêm hoặc chỉnh sửa
+const AUDIT_ACTION_TONES = {
+  lock: 'danger',
+  reject: 'danger',
+  delete: 'danger',
+  hide: 'danger',
+  revoke: 'danger',
+  approve: 'success',
+  unlock: 'success',
+  unhide: 'success',
+  grant: 'success',
+  warn: 'warning',
+  restrict: 'warning',
+  dismiss: 'warning',
+  create: 'primary',
+  update: 'primary',
+  initialize: 'primary',
+  status: 'primary',
+}
+export const auditActionTone = (action) => AUDIT_ACTION_TONES[action] || 'neutral'
 
 export const AUDIT_ENTITY_TYPES = {
   User: 'Tài khoản',

@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react'
+import useStoredFilters from './useStoredFilters'
 
-export default function usePaginatedFilter({ items, initialFilters, filterFn, pageSize }) {
-  const [filters, setFilters] = useState(() => ({ ...initialFilters }))
+// rememberFilters: nhớ bộ lọc khi rời trang rồi quay lại (useStoredFilters)
+// restoreFilters = false khi mở trang từ liên kết tới một dòng cụ thể
+export default function usePaginatedFilter({
+  items,
+  initialFilters,
+  filterFn,
+  pageSize,
+  rememberFilters = false,
+  restoreFilters = true,
+}) {
+  const [filters, setFilters] = useStoredFilters(initialFilters, {
+    enabled: rememberFilters,
+    restore: restoreFilters,
+  })
   const [page, setPage] = useState(1)
 
   const filteredItems = useMemo(() => filterFn(items, filters), [filterFn, filters, items])

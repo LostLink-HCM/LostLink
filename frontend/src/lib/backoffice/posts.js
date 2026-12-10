@@ -32,7 +32,17 @@ export const EMPTY_FILTERS = {
   from: '',
   to: '',
   query: '',
+  sort: 'newest',
 }
+
+// Thứ tự danh sách bài đăng ở trang quản trị, mặc định mới nhất trước
+export const POST_SORT_OPTIONS = [
+  { value: 'newest', label: 'Mới nhất' },
+  { value: 'oldest', label: 'Cũ nhất' },
+]
+
+// Chỉ gửi sort khi khác mặc định, server tự xếp mới nhất trước
+export const sortParam = (sort) => (sort === 'oldest' ? 'oldest' : undefined)
 
 export function validateHideReason(reason = '') {
   if (!reason.trim()) return 'Vui lòng nhập lý do ẩn bài đăng.'
@@ -51,6 +61,12 @@ export function setPostHidden(posts, id, hidden, reason = '') {
 export function postDateKey(dateTime) {
   const [day, month, year] = dateTime.split(' ')[0].split('/')
   return `${year}-${month}-${day}`
+}
+
+// Hiển thị giờ trước ngày: '09/12/2026 21:41' → '21:41 09/12/2026'. Chuỗi không có giờ thì giữ nguyên
+export function timeFirst(dateTime) {
+  const [date, time] = dateTime.split(' ')
+  return time ? `${time} ${date}` : dateTime
 }
 
 export function hasInvalidRange({ from, to }) {

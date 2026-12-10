@@ -30,6 +30,7 @@ import {
 import { postPath } from '../../lib/user/homeFeed'
 import { profilePath } from '../../lib/user/profiles'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'
+import useStoredFilters from '../../hooks/useStoredFilters'
 import useBackofficeActionLock from '../../hooks/useBackofficeActionLock'
 import { cx, linkedHighlight } from '../../components/backoffice/classes'
 
@@ -182,10 +183,10 @@ export default function Reports() {
   const linkedTargetType = ['post', 'user'].includes(targetTypeParam) ? targetTypeParam : ''
   const linkedTargetId = linkedTargetType ? searchParams.get('targetId') : ''
   const focusKey = linkedTargetId ? `${location.key}:${linkedTargetType}:${linkedTargetId}` : null
-  const [filters, setFilters] = useState(() => ({
-    ...EMPTY_FILTERS,
-    ...(linkedTargetType && { targetType: linkedTargetType }),
-  }))
+  const [filters, setFilters] = useStoredFilters(EMPTY_FILTERS, {
+    restore: !linkedTargetId,
+    overrides: linkedTargetType ? { targetType: linkedTargetType } : undefined,
+  })
   const [page, setPage] = useState(1)
   const [targetLookupPending, setTargetLookupPending] = useState(Boolean(linkedTargetId))
   const [linkedTargetFound, setLinkedTargetFound] = useState(null)

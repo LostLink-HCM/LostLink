@@ -3,6 +3,7 @@ import * as authApi from '../api/auth'
 import { recordUserActivity } from '../api/users'
 import { SESSION_EXPIRED_EVENT, refreshSession } from '../lib/api'
 import { setAccessToken } from '../lib/session'
+import { clearStoredFilters } from '../lib/backoffice/storedFilters'
 import { AuthContext } from './AuthContext'
 
 const ACTIVITY_INTERVAL_MS = 60 * 1000
@@ -56,7 +57,9 @@ export default function AuthProvider({ children }) {
   }, [userId])
 
   // Nhận { user, accessToken } từ login, login Google hoặc verify-email
+  // Bộ lọc đã nhớ của trang quản trị thuộc về phiên đăng nhập, đổi phiên thì xóa
   const signIn = useCallback(({ user: nextUser, accessToken }) => {
+    clearStoredFilters()
     setAccessToken(accessToken)
     setUser(nextUser)
   }, [])
@@ -67,6 +70,7 @@ export default function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     // Lỗi mạng vẫn xoá phiên ở FE, cookie sẽ tự hết hạn
     await authApi.logout().catch(() => {})
+    clearStoredFilters()
     setAccessToken(null)
     setUser(null)
   }, [])

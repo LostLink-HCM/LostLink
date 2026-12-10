@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { downloadAuditLogsCsv, listAuditLogs } from '../../api/auditLogs'
+import Badge from '../../components/backoffice/Badge'
 import Button from '../../components/backoffice/Button'
 import DataTable, { cell } from '../../components/backoffice/DataTable'
 import DateRange from '../../components/backoffice/DateRange'
 import EmptyState from '../../components/backoffice/EmptyState'
-import Field, { Input, Select } from '../../components/backoffice/Field'
+import { FilterSearch, FilterSelect } from '../../components/backoffice/InlineFilterControls'
 import Icon from '../../components/common/Icon'
 import Pagination from '../../components/backoffice/Pagination'
+import UserAvatar from '../../components/backoffice/UserAvatar'
+import { cx, roleTextTones } from '../../components/backoffice/classes'
 import useStickyToolbar, {
   activeFilterLabels,
   scrollPageToTop,
@@ -15,11 +18,13 @@ import useStickyToolbar, {
 import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
 import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
 import useBackofficePageSize from '../../hooks/useBackofficePageSize'
+import useStoredFilters from '../../hooks/useStoredFilters'
 import {
   AUDIT_ACTIONS,
   AUDIT_ENTITY_TYPES,
   AUDIT_FILTERS,
   AUDIT_ROLES,
+  auditActionTone,
   auditActorName,
   auditDestination,
   auditDetail,
@@ -70,7 +75,7 @@ function AuditDetails({ log }) {
 
 export default function AuditLog() {
   const fallbackPageSize = useBackofficePageSize()
-  const [filters, setFilters] = useState(AUDIT_FILTERS)
+  const [filters, setFilters] = useStoredFilters(AUDIT_FILTERS)
   const [page, setPage] = useState(1)
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [retryCount, setRetryCount] = useState(0)
@@ -208,89 +213,83 @@ export default function AuditLog() {
       <div ref={toolbarRef} className={toolbarClassName}>
         <section
           aria-label="Bộ lọc nhật ký thao tác"
-          className="rounded-xl border border-line bg-surface p-4 shadow-card"
+          className="@container flex flex-col gap-y-2.5"
         >
-          <div className="grid grid-cols-[minmax(220px,1.35fr)_repeat(3,minmax(0,1fr))] gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
-            <Field label="Tìm kiếm" error={fieldErrors.q}>
-              {(props) => (
-                <Input
-                  {...props}
-                  type="search"
-                  maxLength={100}
-                  value={filters.query}
-                  onChange={(event) => changeFilter('query', event.target.value)}
-                  placeholder="Tên hoặc nội dung thao tác…"
-                />
-              )}
-            </Field>
-            <Field label="Vai trò" error={fieldErrors.actorRole}>
-              {(props) => (
-                <Select
-                  {...props}
-                  value={filters.actorRole}
-                  onChange={(event) => changeFilter('actorRole', event.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(AUDIT_ROLES).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Hành động" error={fieldErrors.action}>
-              {(props) => (
-                <Select
-                  {...props}
-                  value={filters.action}
-                  onChange={(event) => changeFilter('action', event.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(AUDIT_ACTIONS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Đối tượng" error={fieldErrors.entityType}>
-              {(props) => (
-                <Select
-                  {...props}
-                  value={filters.entityType}
-                  onChange={(event) => changeFilter('entityType', event.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(AUDIT_ENTITY_TYPES).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
+          {/* Cùng kiểu thanh lọc với trang bài đăng: tìm kiếm và các ô chọn một hàng, thời gian hàng dưới */}
+          <div className="grid grid-cols-1 gap-x-2 gap-y-2.5 @md:grid-cols-2 @3xl:flex @3xl:flex-wrap">
+            <FilterSearch
+              value={filters.query}
+              onChange={(event) => changeFilter('query', event.target.value)}
+              placeholder="Tên hoặc nội dung thao tác…"
+              fluid
+            />
+            <FilterSelect
+              label="Vai trò"
+              value={filters.actorRole}
+              onChange={(event) => changeFilter('actorRole', event.target.value)}
+              fluid
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(AUDIT_ROLES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Hành động"
+              value={filters.action}
+              onChange={(event) => changeFilter('action', event.target.value)}
+              fluid
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(AUDIT_ACTIONS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Đối tượng"
+              value={filters.entityType}
+              onChange={(event) => changeFilter('entityType', event.target.value)}
+              fluid
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(AUDIT_ENTITY_TYPES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
           </div>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter}>
-            <div className="ml-auto flex gap-2 max-sm:basis-full max-sm:justify-end">
+          <div className="flex flex-wrap items-start gap-x-2 gap-y-2.5">
+            <div className="min-w-0 flex-1">
+              <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline />
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <ResetFiltersButton
                 label="Đặt lại bộ lọc nhật ký"
                 count={activeFilters.length}
                 onClick={resetFilters}
+                className="shadow-md"
               />
-              <Button onClick={exportLogs} disabled={loading || csvExporting || !data?.total}>
+              <Button
+                className="shadow-md"
+                onClick={exportLogs}
+                disabled={loading || csvExporting || !data?.total}
+              >
                 {csvExporting ? (
                   'Đang xuất…'
                 ) : (
                   <>
-                    <Icon name="download" size={16} />
+                    <Icon name="download" />
                     Xuất CSV
                   </>
                 )}
               </Button>
             </div>
-          </DateRange>
+          </div>
         </section>
 
         {csvError && (
@@ -317,7 +316,8 @@ export default function AuditLog() {
           >
             <p className="min-w-0 flex-1">
               Không tải được nhật ký thao tác. {error}{' '}
-              {[fieldErrors.from, fieldErrors.to, fieldErrors.page].filter(Boolean).join(' ')}
+              {/* Ô lọc gọn không có chỗ báo lỗi riêng nên lỗi từng ô gom vào đây */}
+              {Object.values(fieldErrors).filter(Boolean).join(' ')}
             </p>
             <Button onClick={() => setRetryCount((count) => count + 1)}>Thử lại</Button>
           </div>
@@ -385,13 +385,41 @@ export default function AuditLog() {
                 </time>
               </td>
               <td className={cell}>
-                <span className="text-small font-semibold text-ink">{auditActorName(log)}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {log.actorRole === 'system' ? (
+                    <span
+                      aria-hidden="true"
+                      className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-muted text-ink-muted ring-1 ring-line"
+                    >
+                      <Icon name="settings" size={14} />
+                    </span>
+                  ) : (
+                    <UserAvatar
+                      username={auditActorName(log)}
+                      avatarUrl={log.actor?.avatarUrl}
+                      size={28}
+                    />
+                  )}
+                  {/* Tên tô màu theo vai trò, cùng màu thẻ vai trò ở trang người dùng */}
+                  <span
+                    className={cx(
+                      'truncate text-small font-semibold',
+                      roleTextTones[log.actorRole] || 'text-ink-secondary'
+                    )}
+                  >
+                    {auditActorName(log)}
+                  </span>
+                </span>
               </td>
               <td className={cell}>
-                <span className="inline-flex items-center gap-1.5 text-small text-ink-secondary">
-                  <Icon name={actionIcons[log.action] || 'history'} size={15} />
+                <Badge tone={auditActionTone(log.action)}>
+                  <Icon
+                    name={actionIcons[log.action] || 'history'}
+                    size={13}
+                    className="shrink-0"
+                  />
                   {AUDIT_ACTIONS[log.action] || log.action}
-                </span>
+                </Badge>
               </td>
               <td className={cell}>
                 <div className="flex flex-col gap-1 text-small text-ink-secondary">

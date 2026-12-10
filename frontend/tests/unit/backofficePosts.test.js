@@ -8,6 +8,8 @@ import { api } from '../../src/lib/api'
 import {
   hasInvalidRange,
   isWithinDateRange,
+  sortParam,
+  timeFirst,
   validateHideReason,
 } from '../../src/lib/backoffice/posts.js'
 import {
@@ -260,5 +262,25 @@ describe('Quản lý tất cả bài đăng - xử lý dữ liệu frontend', ()
     api.post.mockRejectedValue(error)
     await expect(approveBackofficePendingPost('post-1')).rejects.toBe(error)
     await expect(rejectBackofficePendingPost('post-1', 'Ảnh không rõ')).rejects.toBe(error)
+  })
+})
+
+describe('timeFirst', () => {
+  it('đưa giờ lên trước ngày', () => {
+    expect(timeFirst('09/12/2026 21:41')).toBe('21:41 09/12/2026')
+  })
+
+  it('giữ nguyên chuỗi không có giờ', () => {
+    expect(timeFirst('09/12/2026')).toBe('09/12/2026')
+    expect(timeFirst('')).toBe('')
+  })
+})
+
+describe('sortParam', () => {
+  it('chỉ gửi sort khi xếp cũ nhất trước', () => {
+    expect(sortParam('oldest')).toBe('oldest')
+    expect(sortParam('newest')).toBeUndefined()
+    expect(sortParam(undefined)).toBeUndefined()
+    expect(sortParam('views')).toBeUndefined()
   })
 })

@@ -1,5 +1,6 @@
 import { api } from '../api'
 import { downloadCsvFromApi } from '../csv'
+import { sortParam } from './posts'
 
 const formatDateTime = (value) => {
   const date = new Date(value)
@@ -42,6 +43,7 @@ export function toBackofficePost(post) {
     location: [place, post.area].filter(Boolean).join(', '),
     district: post.area || '',
     author: author.username || '',
+    authorAvatar: author.avatarUrl || '',
     reputation: author.reputationScore ?? null,
     desc: post.description || '',
     images: Array.isArray(post.images) ? post.images : post.coverImage ? [post.coverImage] : [],
@@ -92,6 +94,7 @@ const postQueryFilters = (filters = {}) => ({
   area: filters.district,
   from: filters.from,
   to: filters.to,
+  sort: sortParam(filters.sort),
 })
 
 export function downloadBackofficePostsCsv(filters = {}) {

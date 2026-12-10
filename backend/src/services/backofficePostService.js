@@ -18,6 +18,7 @@ const { ACTIVE_MATCH_STATES } = require('./postService')
 const { updatePostWithAudit } = require('./postAuditService')
 const { assertAvailableForMutation } = require('./backofficeActionLockService')
 const { emitReviewQueueChanged } = require('./moderatorReviewQueueEvents')
+const { postSortOrder } = require('../utils/postSort')
 
 const MATCHABLE_STATUSES = ['searching', 'contacted']
 const FINAL_STATUSES = ['closed', 'returned']
@@ -172,7 +173,7 @@ const buildPostFilter = async ({ status, isHidden, type, category, area, from, t
 const listPosts = async (filters) => {
   const filter = await buildPostFilter(filters)
 
-  const posts = await populatedPostQuery(Post.find(filter)).sort({ createdAt: -1, _id: -1 }).lean()
+  const posts = await populatedPostQuery(Post.find(filter)).sort(postSortOrder(filters.sort)).lean()
   const matchCounts = await matchCountsFor(posts.map((post) => post._id))
 
   return {
@@ -214,7 +215,7 @@ const matchingPostsFor = async (postIds) => {
 
 const listPostsForCsv = async (filters) => {
   const filter = await buildPostFilter(filters)
-  const posts = await populatedPostQuery(Post.find(filter)).sort({ createdAt: -1, _id: -1 }).lean()
+  const posts = await populatedPostQuery(Post.find(filter)).sort(postSortOrder(filters.sort)).lean()
   const postIds = posts.map((post) => post._id)
   const [matchCounts, matchingPosts] = await Promise.all([
     matchCountsFor(postIds),
