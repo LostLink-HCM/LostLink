@@ -57,6 +57,9 @@ const toUser = (user) =>
 
 const toPost = (post, includeDescription = false) => {
   if (!post) return null
+  const imageUrls = [...(post.images || [])]
+    .sort((a, b) => a.order - b.order)
+    .map((image) => image.url)
   return {
     id: String(post._id),
     code: post.code,
@@ -72,9 +75,10 @@ const toPost = (post, includeDescription = false) => {
     owner: toUser(post.owner),
     area: post.area,
     placeName: post.placeName,
+    coverImage: imageUrls[0] ?? null,
     ...(includeDescription && {
       description: post.description || '',
-      images: (post.images || []).sort((a, b) => a.order - b.order).map((image) => image.url),
+      images: imageUrls,
     }),
     createdAt: post.createdAt,
   }

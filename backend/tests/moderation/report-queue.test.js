@@ -221,6 +221,23 @@ describe('Hàng đợi report của Moderator - API', () => {
     assert.ok(response.body.data.relatedHistory.length >= 1)
   })
 
+  test('danh sách report bài đăng trả ảnh đại diện là ảnh đầu tiên của bài', async () => {
+    await makePostReport({
+      postFields: {
+        images: [
+          { url: 'https://example.com/second.jpg', order: 1 },
+          { url: 'https://example.com/first.jpg', order: 0 },
+        ],
+      },
+    })
+
+    const response = await modApi.get(path).query({ targetType: 'post' })
+    assert.equal(response.status, 200)
+    const [item] = response.body.data.items
+    assert.equal(item.target.coverImage, 'https://example.com/first.jpg')
+    assert.equal(item.target.images, undefined)
+  })
+
   test('chi tiết report tài khoản trả người bị báo cáo và không cho ẩn bài đăng', async () => {
     const { report } = await makeUserReport()
 

@@ -13,6 +13,7 @@ import Icon from '../../components/common/Icon'
 import IconButton from '../../components/backoffice/IconButton'
 import Notice from '../../components/backoffice/Notice'
 import Pagination from '../../components/backoffice/Pagination'
+import UserAvatar from '../../components/backoffice/UserAvatar'
 import useStickyToolbar, {
   activeFilterLabels,
   scrollPageToTop,
@@ -20,13 +21,13 @@ import useStickyToolbar, {
 import ActiveFiltersBadge from '../../components/backoffice/ActiveFiltersBadge'
 import ResetFiltersButton from '../../components/backoffice/ResetFiltersButton'
 import { REPORT_ACTIONS, SEVERITY_LABELS } from '../../lib/moderator/moderation'
+import { REPORT_REASON_LABELS } from '../../lib/moderator/reportQueue'
 import {
   getModeratorReport,
   downloadModeratorReportsCsv,
   listModeratorReports,
-  REPORT_REASON_LABELS,
   resolveModeratorReport,
-} from '../../lib/moderator/reportQueue'
+} from '../../api/moderatorReports'
 import { postPath } from '../../lib/user/homeFeed'
 import { profilePath } from '../../lib/user/profiles'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'
@@ -49,11 +50,11 @@ const SEVERITY_TEXT_CLASSES = {
   low: 'text-success',
 }
 const REPORT_COLUMNS = [
-  ['Thời gian', 'w-[18%]'],
-  ['Đối tượng', 'w-[14%]'],
-  ['Số lượng', 'w-[12%]', 'text-center'],
+  ['Thời gian', 'w-[15%]'],
+  ['Đối tượng', 'w-[20%]'],
+  ['Số lượng', 'w-[10%]', 'text-center'],
   ['Người báo cáo', 'w-[17%]'],
-  ['Mức độ', 'w-[15%]'],
+  ['Mức độ', 'w-[14%]'],
   ['Thao tác', 'w-[24%]', 'text-center'],
 ]
 const POST_REPORT_COLUMNS = [
@@ -70,6 +71,38 @@ function Severity({ value }) {
     <span className={`font-semibold ${SEVERITY_TEXT_CLASSES[value] || 'text-ink-muted'}`}>
       {SEVERITY_LABELS[value] || value}
     </span>
+  )
+}
+
+// Ảnh đầu tiên của bài; bài không có ảnh hoặc ảnh lỗi thì hiện ô ảnh trống
+function PostCover({ src }) {
+  const [failedSrc, setFailedSrc] = useState('')
+  const showImage = src && failedSrc !== src
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-tone/6 text-ink-subtle ring-1 ring-line"
+    >
+      {showImage ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover"
+          onError={() => setFailedSrc(src)}
+        />
+      ) : (
+        <Icon name="image" size={16} />
+      )}
+    </span>
+  )
+}
+
+function TargetImage({ report }) {
+  return report.targetType === 'post' ? (
+    <PostCover src={report.targetImage} />
+  ) : (
+    <UserAvatar username={report.target?.username} avatarUrl={report.targetImage} size={32} />
   )
 }
 
@@ -543,26 +576,30 @@ export default function Reports() {
                     {report.displayCode}
                   </strong>
                 )}
-                <div className="mt-1.5 flex items-center gap-1 text-caption text-ink">
-                  <Icon name="calendar" size={13} />
+                <div
+                  className={cx('text-caption text-ink', report.targetType === 'post' && 'mt-1.5')}
+                >
                   {report.time}
                 </div>
               </td>
               <td className={cell}>
-                {targetPath(report) ? (
-                  <Link
-                    to={targetPath(report)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mb-1.5 block text-small font-semibold leading-relaxed text-ink hover:text-primary hover:underline"
-                  >
-                    {report.targetTitle}
-                  </Link>
-                ) : (
-                  <span className="mb-1.5 block text-small font-semibold leading-relaxed text-ink">
-                    {report.targetTitle}
-                  </span>
-                )}
+                <div className="flex items-center gap-2.5">
+                  <TargetImage report={report} />
+                  {targetPath(report) ? (
+                    <Link
+                      to={targetPath(report)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-w-0 text-small font-semibold leading-relaxed text-ink hover:text-primary hover:underline"
+                    >
+                      {report.targetTitle}
+                    </Link>
+                  ) : (
+                    <span className="min-w-0 text-small font-semibold leading-relaxed text-ink">
+                      {report.targetTitle}
+                    </span>
+                  )}
+                </div>
               </td>
               <td className={`${cell} text-center`}>
                 <span className="text-small font-semibold text-ink">{report.reportCount || 1}</span>
