@@ -10,7 +10,7 @@ import {
   getModeratorPendingPost,
   listModeratorPendingPosts,
   rejectModeratorPendingPost,
-} from '../../src/lib/moderator/reviewPosts.js'
+} from '../../src/api/moderatorPosts.js'
 
 beforeEach(() => vi.resetAllMocks())
 

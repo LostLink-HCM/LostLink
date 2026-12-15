@@ -1,4 +1,4 @@
-import { api } from '../api'
+import { api } from '../lib/api'
 
 const isDatabaseId = (value) => /^[a-f\d]{24}$/i.test(value || '')
 

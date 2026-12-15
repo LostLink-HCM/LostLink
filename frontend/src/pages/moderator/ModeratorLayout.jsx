@@ -4,7 +4,7 @@ import { createEmptyMessageState } from '../../lib/backoffice/messages'
 import useBackofficeUnreadCount from '../../hooks/useBackofficeUnreadCount'
 import useBackofficeMessageUnreadCount from '../../hooks/useBackofficeMessageUnreadCount'
 import useSystemSettings from '../../hooks/useSystemSettings'
-import { listModeratorPendingPosts } from '../../lib/moderator/reviewPosts'
+import { listModeratorPendingPosts } from '../../api/moderatorPosts'
 import { onSocket } from '../../lib/socket'
 
 const navigation = [

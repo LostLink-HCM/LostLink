@@ -9,18 +9,17 @@ import {
   hasInvalidRange,
   isWithinDateRange,
   sortParam,
-  timeFirst,
+  toBackofficePost,
   validateHideReason,
 } from '../../src/lib/backoffice/posts.js'
 import {
   getBackofficePost,
   listBackofficePosts,
-  toBackofficePost,
   approveBackofficePendingPost,
   rejectBackofficePendingPost,
   updateBackofficePostStatus,
   updateBackofficePostVisibility,
-} from '../../src/lib/backoffice/postsApi.js'
+} from '../../src/api/backofficePosts.js'
 
 beforeEach(() => vi.resetAllMocks())
 
@@ -35,15 +34,17 @@ describe('Quản lý tất cả bài đăng - xử lý dữ liệu frontend', ()
   it('khoảng ngày bao gồm mốc biên, chấp nhận một đầu ngày, chặn ngày kết thúc trước ngày bắt đầu', () => {
     const range = { from: '2026-11-10', to: '2026-11-12' }
     expect(hasInvalidRange(range)).toBe(false)
-    expect(isWithinDateRange('10/11/2026 00:00', range)).toBe(true)
-    expect(isWithinDateRange('12/11/2026 23:59', range)).toBe(true)
-    expect(isWithinDateRange('13/11/2026 00:00', range)).toBe(false)
-    expect(isWithinDateRange('09/11/2026 23:59', range)).toBe(false)
-    expect(isWithinDateRange('11/11/2026 12:00', { from: '2026-11-10' })).toBe(true)
-    expect(isWithinDateRange('11/11/2026 12:00', { to: '2026-11-12' })).toBe(true)
+    expect(isWithinDateRange('00:00 10/11/2026', range)).toBe(true)
+    expect(isWithinDateRange('23:59 12/11/2026', range)).toBe(true)
+    expect(isWithinDateRange('00:00 13/11/2026', range)).toBe(false)
+    expect(isWithinDateRange('23:59 09/11/2026', range)).toBe(false)
+    expect(isWithinDateRange('12:00 11/11/2026', { from: '2026-11-10' })).toBe(true)
+    expect(isWithinDateRange('12:00 11/11/2026', { to: '2026-11-12' })).toBe(true)
+    // Chuỗi chỉ có ngày vẫn so sánh được
+    expect(isWithinDateRange('11/11/2026', range)).toBe(true)
     const invalid = { from: '2026-11-12', to: '2026-11-10' }
     expect(hasInvalidRange(invalid)).toBe(true)
-    expect(isWithinDateRange('11/11/2026 12:00', invalid)).toBe(false)
+    expect(isWithinDateRange('12:00 11/11/2026', invalid)).toBe(false)
   })
 
   it('danh sách giữ trạng thái xử lý độc lập với ẩn/hiện cho từng bài', async () => {
@@ -132,7 +133,7 @@ describe('Quản lý tất cả bài đăng - xử lý dữ liệu frontend', ()
       detailAvailable: true,
       category: 'Ví & tiền',
       categorySlug: 'vi-tien',
-      dateTime: '12/11/2026 09:30',
+      dateTime: '09:30 12/11/2026',
       author: 'nam',
       reputation: 0,
       location: 'Chợ Bến Thành → Nhà thờ Đức Bà, Quận 1',
@@ -146,7 +147,7 @@ describe('Quản lý tất cả bài đăng - xử lý dữ liệu frontend', ()
       statusHistory: [
         {
           status: 'rejected',
-          dateTime: '12/11/2026 00:00',
+          dateTime: '00:00 12/11/2026',
           reason: 'Thiếu ảnh',
           changedBy: 'moderator01',
         },
@@ -262,17 +263,6 @@ describe('Quản lý tất cả bài đăng - xử lý dữ liệu frontend', ()
     api.post.mockRejectedValue(error)
     await expect(approveBackofficePendingPost('post-1')).rejects.toBe(error)
     await expect(rejectBackofficePendingPost('post-1', 'Ảnh không rõ')).rejects.toBe(error)
-  })
-})
-
-describe('timeFirst', () => {
-  it('đưa giờ lên trước ngày', () => {
-    expect(timeFirst('09/12/2026 21:41')).toBe('21:41 09/12/2026')
-  })
-
-  it('giữ nguyên chuỗi không có giờ', () => {
-    expect(timeFirst('09/12/2026')).toBe('09/12/2026')
-    expect(timeFirst('')).toBe('')
   })
 })
 

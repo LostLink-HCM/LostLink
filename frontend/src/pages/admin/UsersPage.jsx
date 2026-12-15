@@ -26,7 +26,8 @@ import {
   downloadAdminUsersCsv,
   getAdminUser,
   listAdminUsers,
-} from '../../lib/admin/usersApi'
+} from '../../api/adminUsers'
+import { formatDateTime } from '../../lib/dateTime'
 import usePaginatedFilter from '../../hooks/usePaginatedFilter'
 import useBackofficePageSize from '../../hooks/useBackofficePageSize'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'
@@ -40,10 +41,7 @@ const completedActions = {
 }
 const number = (value) => new Intl.NumberFormat('vi-VN').format(value)
 const date = (value) => (value ? new Date(value).toLocaleDateString('vi-VN') : 'Chưa có')
-const dateTime = (value) =>
-  value
-    ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
-    : 'Chưa có'
+const dateTime = (value) => formatDateTime(value) || 'Chưa có'
 
 const avatarTones = {
   blue: 'bg-primary-soft text-primary',

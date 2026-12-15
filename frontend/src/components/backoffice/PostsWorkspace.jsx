@@ -26,7 +26,6 @@ import {
   canTransitionPostStatus,
   getAllowedPostStatusTransitions,
   hasInvalidRange,
-  timeFirst,
   validateHideReason,
 } from '../../lib/backoffice/posts'
 import {
@@ -35,7 +34,7 @@ import {
   downloadBackofficePostsCsv,
   updateBackofficePostStatus,
   updateBackofficePostVisibility,
-} from '../../lib/backoffice/postsApi'
+} from '../../api/backofficePosts'
 import { postPath } from '../../lib/user/homeFeed'
 import { isRowBackgroundClick } from '../../lib/backoffice/rowClick'
 import usePaginatedFilter from '../../hooks/usePaginatedFilter'
@@ -933,7 +932,7 @@ export default function PostsWorkspace() {
               </div>
             </td>
             <td className={cell}>
-              <div className="text-caption font-semibold">{timeFirst(post.dateTime)}</div>
+              <div className="text-caption font-semibold">{post.dateTime}</div>
               <Location>{post.district}</Location>
             </td>
             <td className={cell}>

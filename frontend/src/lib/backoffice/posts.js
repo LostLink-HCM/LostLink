@@ -1,3 +1,5 @@
+import { formatDateTime } from '../dateTime'
+
 export const STATUS_LABELS = {
   pending: 'Chờ xét duyệt',
   searching: 'Đang tìm',
@@ -57,16 +59,62 @@ export function setPostHidden(posts, id, hidden, reason = '') {
   )
 }
 
-// So sánh ngày theo lịch, không đổi múi giờ.
+// '21:41 09/12/2026' → '2026-12-09' để so sánh ngày theo lịch, không đổi múi giờ
 export function postDateKey(dateTime) {
-  const [day, month, year] = dateTime.split(' ')[0].split('/')
+  const date = dateTime.split(' ').find((part) => part.includes('/')) || ''
+  const [day, month, year] = date.split('/')
   return `${year}-${month}-${day}`
 }
 
-// Hiển thị giờ trước ngày: '09/12/2026 21:41' → '21:41 09/12/2026'. Chuỗi không có giờ thì giữ nguyên
-export function timeFirst(dateTime) {
-  const [date, time] = dateTime.split(' ')
-  return time ? `${time} ${date}` : dateTime
+export function toBackofficePost(post) {
+  const category = post.category || {}
+  const author = post.author || {}
+  const counts = post.counts || {}
+  const place = post.placeNameTo
+    ? (post.placeName || '') + ' → ' + post.placeNameTo
+    : post.placeName
+
+  return {
+    id: post.id,
+    postCode: post.code || '',
+    slug: post.slug || '',
+    detailAvailable: Boolean(post.detailAvailable),
+    title: post.title || '',
+    category: category.name || '',
+    categorySlug: category.slug || '',
+    type: post.type,
+    status: post.status,
+    dateTime: formatDateTime(post.createdAt),
+    location: [place, post.area].filter(Boolean).join(', '),
+    district: post.area || '',
+    author: author.username || '',
+    authorAvatar: author.avatarUrl || '',
+    reputation: author.reputationScore ?? null,
+    desc: post.description || '',
+    images: Array.isArray(post.images) ? post.images : post.coverImage ? [post.coverImage] : [],
+    statusHistory: Array.isArray(post.statusHistory)
+      ? post.statusHistory.map(({ status, note, changedAt, changedBy }) => ({
+          status,
+          dateTime: formatDateTime(changedAt),
+          reason: note || '',
+          changedBy: changedBy || 'Hệ thống',
+        }))
+      : [],
+    views: counts.views ?? 0,
+    likes: counts.likes ?? 0,
+    comments: counts.comments ?? 0,
+    saves: counts.saves ?? 0,
+    matches: counts.matches ?? 0,
+    hidden: Boolean(post.isHidden),
+    hiddenReason: post.hiddenReason || '',
+    matchingPosts: Array.isArray(post.matchingPosts)
+      ? post.matchingPosts.map((match) => ({
+          id: match.id,
+          score: match.score,
+          post: toBackofficePost(match.post),
+        }))
+      : [],
+  }
 }
 
 export function hasInvalidRange({ from, to }) {
