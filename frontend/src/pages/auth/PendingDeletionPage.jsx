@@ -10,16 +10,8 @@ import {
   TextLink,
 } from '../../components/auth/AuthControls'
 import AuthLayout from '../../components/auth/AuthLayout'
+import { formatDateTime } from '../../lib/dateTime'
 import { homePathFor } from '../../lib/session'
-
-const formatDateTime = (iso) =>
-  new Date(iso).toLocaleString('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
 
 // Tài khoản đang chờ xóa chỉ được hủy yêu cầu hoặc đăng xuất
 export default function PendingDeletionPage() {
