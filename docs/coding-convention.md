@@ -2,15 +2,21 @@
 
 ## 1. Required tools
 
-| Tool         | Scope                    | Config                           | Command                                   | CI                                        |
-| ------------ | ------------------------ | -------------------------------- | ----------------------------------------- | ----------------------------------------- |
-| Prettier     | Whole repo (JS, JSX, MD) | `.prettierrc`, `.prettierignore` | `npm run format` / `npm run format:check` | Job `Format (prettier)`                   |
-| EditorConfig | Whole repo               | `.editorconfig`                  | Applied by the editor                     | –                                         |
-| oxlint       | `backend/`, `frontend/`  | `.oxlintrc.json` in each folder  | `npm run lint` in each folder             | Job `Backend (lint)`, `Frontend (lint …)` |
-| gitleaks     | Git history              | Default                          | –                                         | Job `Secret scan (gitleaks)`              |
+| Tool         | Scope                         | Config                           | Command                                   | CI                                        |
+| ------------ | ----------------------------- | -------------------------------- | ----------------------------------------- | ----------------------------------------- |
+| Prettier     | Whole repo (JS, JSX, MD)      | `.prettierrc`, `.prettierignore` | `npm run format` / `npm run format:check` | Job `Format (prettier)`                   |
+| EditorConfig | Whole repo                    | `.editorconfig`                  | Applied by the editor                     | –                                         |
+| oxlint       | `backend/`, `frontend/`       | `.oxlintrc.json` in each folder  | `npm run lint` in each folder             | Job `Backend (lint)`, `Frontend (lint …)` |
+| jscpd        | `backend/src`, `frontend/src` | `.jscpd.json`                    | `npm run duplication:check`               | Job `Duplication (jscpd)`                 |
+| gitleaks     | Git history                   | Default                          | –                                         | Job `Secret scan (gitleaks)`              |
 
-Run the CI checks locally with `npm run ci` (at the repo root): format, lint, backend tests, frontend
-unit tests, build, E2E and audit. Only the Docker image scan and the secret scan run on GitHub alone.
+Run the CI checks locally with `npm run ci` (at the repo root): format, duplication, lint, backend
+tests, frontend unit tests, build, E2E and audit. Only the Docker image scan and the secret scan run
+on GitHub alone.
+
+**Duplication target: at most 3%** of the lines in `backend/src` and `frontend/src` (tests are not
+counted). `jscpd` exits with an error above the threshold, so CI blocks the PR; the HTML report is
+uploaded as the `jscpd-report` artifact.
 
 **Lint target: 0 errors, 0 warnings.** The `lint` script runs `oxlint --deny-warnings`, so a single
 warning fails the command and CI blocks the PR. Backend-specific rules (`backend/.oxlintrc.json`):
