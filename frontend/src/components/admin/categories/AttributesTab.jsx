@@ -16,6 +16,7 @@ import {
   validateAttribute,
 } from '../../../lib/admin/categories'
 import { M_LEVELS, MATCH_ROLES, formatNumber, formatPercent } from '../../../lib/admin/matching'
+import { formatDateTime } from '../../../lib/dateTime'
 import { inputClass, labelClass } from './styles'
 import { ConfirmDeleteDialog, FormError, Panel, SaveBar, Segmented, TextListField } from './ui'
 
@@ -367,11 +368,7 @@ function AttributeForm({
                   nhận trao trả. Ở {value.mRecommendation.matchingPairs} cặp trong số đó, hai bài
                   ghi cùng giá trị cho thuộc tính này.
                   {value.mRecommendation.calculatedAt && (
-                    <>
-                      {' '}
-                      Cập nhật lúc{' '}
-                      {new Date(value.mRecommendation.calculatedAt).toLocaleString('vi-VN')}.
-                    </>
+                    <> Cập nhật lúc {formatDateTime(value.mRecommendation.calculatedAt)}.</>
                   )}
                 </p>
               </>

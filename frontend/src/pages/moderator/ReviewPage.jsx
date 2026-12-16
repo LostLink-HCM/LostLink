@@ -31,7 +31,7 @@ import {
   getModeratorPendingPost,
   listModeratorPendingPosts,
   rejectModeratorPendingPost,
-} from '../../lib/moderator/reviewPosts'
+} from '../../api/moderatorPosts'
 import usePaginatedFilter from '../../hooks/usePaginatedFilter'
 import useBackofficePageSize from '../../hooks/useBackofficePageSize'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'

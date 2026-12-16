@@ -1,3 +1,5 @@
+import { formatDateTime } from '../dateTime'
+
 export const TIME_RANGES = [
   { value: 'all', label: 'Tất cả', short: 'Tất cả' },
   { value: '24h', label: '24 giờ qua', short: '24 giờ', hours: 24 },
@@ -121,22 +123,6 @@ const vnClock = (date) =>
     hour12: false,
   }).format(date)
 
-const formatVnDateTime = (value) => {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: VN_TIME_ZONE,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)
-  const fields = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]))
-  return `${fields.day}/${fields.month}/${fields.year} ${fields.hour}:${fields.minute}`
-}
-
 function vnDayLabel(date, now) {
   const key = vnDayKey(date)
   if (key === vnDayKey(now)) return 'Hôm nay'
@@ -213,7 +199,7 @@ export const toDetailPost = (detail, now = Date.now()) => ({
   statusHistory: Array.isArray(detail.statusHistory)
     ? detail.statusHistory.map(({ status, note, changedAt, changedBy }) => ({
         status,
-        dateTime: formatVnDateTime(changedAt),
+        dateTime: formatDateTime(changedAt),
         reason: note || '',
         changedBy: changedBy || 'Hệ thống',
       }))

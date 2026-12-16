@@ -28,6 +28,27 @@ jobs:
       - run: npm ci
       - run: npm run format:check
 
+  # Tỷ lệ mã trùng lặp trong backend/src và frontend/src, vượt ngưỡng ở .jscpd.json thì đỏ
+  duplication:
+    name: Duplication (jscpd)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run duplication:check
+      - name: Upload duplication report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jscpd-report
+          path: jscpd-report
+          retention-days: 7
+
   backend:
     name: Backend (lint)
     runs-on: ubuntu-latest
@@ -193,7 +214,7 @@ jobs:
   # Chỉ chạy trên main khi mọi job khác xanh: đẩy đúng image đã quét lên GHCR rồi báo Render deploy
   publish:
     name: Publish & deploy backend
-    needs: [format, backend, frontend, e2e, audit, docker, secrets]
+    needs: [format, duplication, backend, frontend, e2e, audit, docker, secrets]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # GitHub tự ghi một lần deploy vào mục Deployments / Environments của repo. Dùng lại

@@ -11,7 +11,7 @@ import {
   isCurrentUser,
   userActionUnavailable,
 } from '../../src/lib/admin/users.js'
-import { applyAdminUserAction, getAdminUser, listAdminUsers } from '../../src/lib/admin/usersApi.js'
+import { applyAdminUserAction, getAdminUser, listAdminUsers } from '../../src/api/adminUsers.js'
 
 const admin = { id: 'admin-1', username: 'root', email: 'root@example.com', role: 'admin' }
 

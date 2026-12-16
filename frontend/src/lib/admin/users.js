@@ -44,6 +44,19 @@ export const USER_ACTIONS = {
   },
 }
 
+const AVATAR_TONES = ['blue', 'purple', 'teal', 'amber']
+
+// Dữ liệu API sang dạng hiển thị: thêm tên, chữ viết tắt và màu avatar cố định theo id
+export const toAdminUser = (user) => {
+  const colorIndex = [...user.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0)
+  return {
+    ...user,
+    name: user.username,
+    initials: user.username.slice(0, 2).toUpperCase(),
+    color: AVATAR_TONES[colorIndex % AVATAR_TONES.length],
+  }
+}
+
 const normalize = (value) =>
   String(value || '')
     .normalize('NFD')

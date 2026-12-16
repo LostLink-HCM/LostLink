@@ -44,7 +44,7 @@ import {
   approveBackofficePendingPost,
   getBackofficePost,
   rejectBackofficePendingPost,
-} from '../../lib/backoffice/postsApi'
+} from '../../api/backofficePosts'
 import { STATUS_LABELS } from '../../lib/backoffice/posts'
 import { REJECT_REASONS } from '../../lib/moderator/moderation'
 

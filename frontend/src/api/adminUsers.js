@@ -1,22 +1,12 @@
-import { api } from '../api'
-import { downloadCsvFromApi } from '../csv'
+import { api } from '../lib/api'
+import { downloadCsvFromApi } from '../lib/csv'
+import { toAdminUser } from '../lib/admin/users'
 
-const AVATAR_TONES = ['blue', 'purple', 'teal', 'amber']
 const ACTION_PATHS = {
   lock: 'lock',
   unlock: 'unlock',
   grant: 'grant-moderator',
   revoke: 'revoke-moderator',
-}
-
-const toAdminUser = (user) => {
-  const colorIndex = [...user.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0)
-  return {
-    ...user,
-    name: user.username,
-    initials: user.username.slice(0, 2).toUpperCase(),
-    color: AVATAR_TONES[colorIndex % AVATAR_TONES.length],
-  }
 }
 
 export async function listAdminUsers({ query = '', role = '', status = '', sort = 'newest' } = {}) {

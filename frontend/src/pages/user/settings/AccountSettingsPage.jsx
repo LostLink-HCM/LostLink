@@ -21,6 +21,7 @@ import {
   validateOtp,
   validatePasswordChange,
 } from '../../../lib/user/settings'
+import { formatDateTime } from '../../../lib/dateTime'
 
 const EMPTY_PASSWORDS = { current: '', next: '', confirm: '' }
 const DELETE_WARNING =
@@ -31,15 +32,6 @@ const PASSWORD_FIELDS = {
   newPassword: 'next',
   confirmPassword: 'confirm',
 }
-
-const formatDateTime = (iso) =>
-  new Date(iso).toLocaleString('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
 
 const messageOf = (error, field) =>
   error.status >= 400 && error.status < 500

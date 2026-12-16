@@ -1,0 +1,11 @@
+{
+  "path": ["backend/src", "frontend/src"],
+  "format": ["javascript", "jsx", "css"],
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**"],
+  "minTokens": 50,
+  "minLines": 5,
+  "threshold": 3,
+  "reporters": ["console", "html"],
+  "output": "jscpd-report",
+  "noTips": true
+}

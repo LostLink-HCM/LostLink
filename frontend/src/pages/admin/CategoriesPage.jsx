@@ -30,9 +30,10 @@ import {
   updateAdminCategoryContents,
   updateAdminCategoryGeneral,
   updateAdminCategoryRelations,
-} from '../../lib/admin/categoriesApi'
+} from '../../api/adminCategories'
 import { DEFAULT_SETTINGS } from '../../lib/admin/settings'
 import { withoutCategory } from '../../lib/admin/categories'
+import { formatDateTime } from '../../lib/dateTime'
 
 const byOrder = (a, b) => a.order - b.order || a.name.localeCompare(b.name, 'vi')
 const CATEGORY_TAB_LABELS = {
@@ -305,7 +306,7 @@ export default function Categories() {
               <span className="whitespace-nowrap">
                 Cập nhật lần cuối{' '}
                 <time dateTime={categoryState.updatedAt}>
-                  {new Date(categoryState.updatedAt).toLocaleString('vi-VN')}
+                  {formatDateTime(categoryState.updatedAt)}
                 </time>
               </span>
             ) : (

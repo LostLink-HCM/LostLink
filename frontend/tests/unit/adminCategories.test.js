@@ -34,7 +34,7 @@ import {
   updateAdminCategoryContents,
   updateAdminCategoryGeneral,
   updateAdminCategoryRelations,
-} from '../../src/lib/admin/categoriesApi.js'
+} from '../../src/api/adminCategories.js'
 
 beforeEach(() => vi.resetAllMocks())
 

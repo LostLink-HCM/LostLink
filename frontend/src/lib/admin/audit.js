@@ -1,3 +1,4 @@
+import { formatDateTime } from '../dateTime'
 import { SETTINGS_KEYS_BY_TAB } from './settings'
 
 export const AUDIT_ACTIONS = {
@@ -59,21 +60,7 @@ export const AUDIT_FILTERS = {
   to: '',
 }
 
-export const formatAuditDate = (value) => {
-  const date = value ? new Date(value) : null
-  if (!date || Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-    .format(date)
-    .replace(',', '')
-}
+export const formatAuditDate = (value) => formatDateTime(value) || '—'
 
 const detailObject = (log) => (log.detail && typeof log.detail === 'object' ? log.detail : {})
 

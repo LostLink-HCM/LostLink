@@ -9,6 +9,7 @@ import Dialog from '../../components/backoffice/Dialog'
 import IconButton from '../../components/backoffice/IconButton'
 import Icon from '../../components/common/Icon'
 import { formatNumber, formatPercent } from '../../lib/admin/matching'
+import { formatDateTime } from '../../lib/dateTime'
 import {
   ADVANCED_FIELDS,
   DEFAULT_SETTINGS,
@@ -858,9 +859,7 @@ function SettingsEditor({ initialSettings, onSaved, registerNavigationGuard, rea
             <span>
               Cập nhật lần cuối
               <strong className="ml-1.5 inline text-small font-semibold text-[#465f7b]">
-                {saved.updatedAt
-                  ? new Date(saved.updatedAt).toLocaleString('vi-VN')
-                  : 'Chưa có lần lưu'}
+                {formatDateTime(saved.updatedAt) || 'Chưa có lần lưu'}
               </strong>
             </span>
           </div>

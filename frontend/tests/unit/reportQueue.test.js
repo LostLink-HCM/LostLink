@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../src/lib/api', () => ({ api: { get: vi.fn(), patch: vi.fn() } }))
 
 import { api } from '../../src/lib/api'
+import { REPORT_REASON_LABELS } from '../../src/lib/moderator/reportQueue.js'
 import {
   getModeratorReport,
   listModeratorReports,
-  REPORT_REASON_LABELS,
   resolveModeratorReport,
-} from '../../src/lib/moderator/reportQueue.js'
+} from '../../src/api/moderatorReports.js'
 
 beforeEach(() => vi.resetAllMocks())
 
@@ -19,7 +19,8 @@ const postReport = (overrides = {}) => ({
     id: 'post-1',
     code: 'F181126001',
     title: 'Nhặt được ví',
-    owner: { id: 'user-1', username: 'nguyenvana' },
+    coverImage: 'https://example.com/vi.jpg',
+    owner: { id: 'user-1', username: 'nguyenvana', avatarUrl: 'https://example.com/owner.jpg' },
   },
   reporter: { id: 'reporter-1', username: 'baocao' },
   reason: 'spam',
@@ -45,6 +46,7 @@ describe('Hàng đợi report - adapter API frontend', () => {
           id: 'report-1',
           displayCode: 'F181126001',
           targetTitle: 'Nhặt được ví',
+          targetImage: 'https://example.com/vi.jpg',
           reportedUser: 'nguyenvana',
           reporter: 'baocao',
         }),
@@ -107,7 +109,7 @@ describe('Hàng đợi report - adapter API frontend', () => {
       data: {
         id: 'report-user',
         targetType: 'user',
-        target: { id: 'user-2', username: 'tranthib' },
+        target: { id: 'user-2', username: 'tranthib', avatarUrl: 'https://example.com/b.jpg' },
         reporter: null,
         reason: 'harassment',
         createdAt: '2026-11-18T01:30:00.000Z',
@@ -119,6 +121,7 @@ describe('Hàng đợi report - adapter API frontend', () => {
     expect(result).toMatchObject({
       displayCode: 'tranthib',
       targetTitle: 'tranthib',
+      targetImage: 'https://example.com/b.jpg',
       reportedUser: 'tranthib',
       reporter: 'Tài khoản đã xóa',
     })
@@ -141,6 +144,7 @@ describe('Hàng đợi report - adapter API frontend', () => {
     expect(result).toMatchObject({
       displayCode: 'missing',
       targetTitle: 'Bài đăng không còn tồn tại',
+      targetImage: '',
       reportedUser: '',
       reporter: 'Tài khoản đã xóa',
       time: '',
