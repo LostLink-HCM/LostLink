@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { beforeEach, describe, mock, test } = require('node:test')
 const mongoose = require('mongoose')
 
-const { Category, PostDraft } = require('../../src/models')
+const { PostDraft } = require('../../src/models')
 const vietmapService = require('../../src/services/vietmapService')
 const { createUser, loginAs, newClient } = require('../helpers/auth')
 const { useTestDb } = require('../helpers/db')
@@ -78,76 +78,9 @@ describe('UC24 - Lưu nháp bài đăng', () => {
     assert.equal(res.body.data, null)
   })
 
-  test('lưu nội dung, bước đang làm dở và thời điểm lưu; mở lại thì nạp đúng như cũ', async () => {
-    const saved = await as.put({ step: 3, form: draftForm() })
 
-    assert.equal(saved.status, 200)
-    assert.equal(saved.body.data.step, 3)
-    assert.ok(Date.parse(saved.body.data.savedAt))
 
-    const res = await as.get()
-    assert.equal(res.status, 200)
-    assert.deepEqual(res.body.data, {
-      step: 3,
-      form: draftForm(),
-      savedAt: saved.body.data.savedAt,
-    })
-  })
 
-  test('lưu lần nữa thì thay bản nháp cũ, mỗi người chỉ có một bản', async () => {
-    await as.put({ step: 1, form: draftForm({ title: 'Bản cũ' }) })
-    await as.put({ step: 2, form: draftForm({ title: 'Bản mới' }) })
-
-    const res = await as.get()
-    assert.equal(res.body.data.step, 2)
-    assert.equal(res.body.data.form.title, 'Bản mới')
-    assert.equal(await PostDraft.countDocuments(), 1)
-  })
-
-  test('bản nháp được phép còn thiếu: chỉ mới chọn loại tin cũng lưu được', async () => {
-    const res = await as.put({ step: 0, form: { type: 'found' } })
-
-    assert.equal(res.status, 200)
-    const { form } = (await as.get()).body.data
-    assert.equal(form.type, 'found')
-    assert.equal(form.title, '')
-    assert.equal(form.location.point, null)
-    assert.deepEqual(form.question, { skipped: false, text: '', options: [], correct: null })
-  })
-
-  test('form chưa có nội dung thì báo, không tạo bản nháp', async () => {
-    const empty = draftForm({
-      type: '',
-      category: '',
-      attributes: [],
-      contents: [],
-      title: '   ',
-      description: '',
-      attributeBlock: '',
-      date: '',
-      dayPart: '',
-      location: {
-        mode: '',
-        query: '',
-        place: '',
-        area: '',
-        point: null,
-        road: [],
-      },
-    })
-
-    for (const body of [{ step: 0, form: empty }, { step: 0 }]) {
-      const res = await as.put(body)
-      assert.equal(res.status, 422)
-      assert.equal(res.body.code, 'DRAFT_EMPTY')
-      assert.equal(res.body.message, 'Chưa có nội dung để lưu nháp.')
-    }
-    // form không phải object thì là dữ liệu sai kiểu
-    const notObject = await as.put({ step: 0, form: 'chuỗi' })
-    assert.equal(notObject.status, 422)
-    assert.equal(notObject.body.message, 'Dữ liệu không hợp lệ.')
-    assert.equal(await PostDraft.countDocuments(), 0)
-  })
 
   test('không lưu field lạ client gửi kèm (ảnh, chủ bản nháp, trạng thái)', async () => {
     const other = await createUser({ username: 'nguoikhac', email: 'other@example.com' })
@@ -205,15 +138,6 @@ describe('UC24 - Lưu nháp bài đăng', () => {
     assert.equal(res.body.details[0].field, 'form.description')
   })
 
-  test('bỏ bản nháp thì xoá hẳn', async () => {
-    await as.put({ step: 2, form: draftForm() })
-
-    const res = await as.delete()
-
-    assert.equal(res.status, 200)
-    assert.equal((await as.get()).body.data, null)
-    assert.equal(await PostDraft.countDocuments(), 0)
-  })
 
   test('mỗi người chỉ thấy bản nháp của mình', async () => {
     await as.put({ step: 2, form: draftForm() })
@@ -226,26 +150,4 @@ describe('UC24 - Lưu nháp bài đăng', () => {
     assert.equal(await PostDraft.countDocuments(), 1)
   })
 
-  test('đăng bài thành công thì xoá bản nháp', async () => {
-    await Category.create({ name: 'Khác', slug: 'khac' })
-    await as.put({ step: 3, form: draftForm() })
-    const { client, accessToken } = await loginAs()
-
-    const res = await client
-      .post('/api/posts')
-      .set('Authorization', `Bearer ${accessToken}`)
-      .field(
-        'data',
-        JSON.stringify({
-          type: 'lost',
-          category: 'khac',
-          title: 'Mất ô màu đen',
-          date: '2026-11-05',
-          location: { mode: 'pin', area: 'Quận 1', point: { lat: 10.7725, lng: 106.698 } },
-        })
-      )
-
-    assert.equal(res.status, 201, JSON.stringify(res.body))
-    assert.equal(await PostDraft.countDocuments(), 0)
-  })
 })

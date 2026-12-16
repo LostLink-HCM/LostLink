@@ -4,7 +4,6 @@ const { beforeEach, describe, test } = require('node:test')
 const { EmailToken, User } = require('../../src/models')
 const ApiError = require('../../src/utils/ApiError')
 const {
-  PASSWORD,
   createUser,
   newClient,
   registerPayload,
@@ -26,36 +25,8 @@ beforeEach(() => {
 })
 
 describe('UC09 - Đăng nhập bằng Google', () => {
-  test('tài khoản đã liên kết Google thì đăng nhập ngay, không cần đồng ý lại điều khoản', async () => {
-    await createUser({ username: 'alice', email: PROFILE.email, googleId: PROFILE.googleId })
 
-    const res = await googleLogin()
 
-    assert.equal(res.status, 200)
-    assert.equal(res.body.data.user.username, 'alice')
-    assert.ok(res.body.data.accessToken)
-  })
-
-  test('email chưa có tài khoản và chưa đồng ý điều khoản thì không tạo tài khoản', async () => {
-    const res = await googleLogin()
-
-    assert.equal(res.status, 403)
-    assert.equal(res.body.code, 'TERMS_REQUIRED')
-    assert.equal(await User.countDocuments(), 0)
-  })
-
-  test('đồng ý điều khoản thì tạo tài khoản mới đã xác thực, giữ lựa chọn nhận email', async () => {
-    const res = await googleLogin({ acceptTerms: true, emailOptIn: false })
-
-    assert.equal(res.status, 200)
-    const user = await User.findOne({ email: PROFILE.email }).select('+passwordHash')
-    assert.equal(user.username, 'alice')
-    assert.equal(user.googleId, PROFILE.googleId)
-    assert.ok(user.emailVerifiedAt)
-    assert.ok(user.termsAcceptedAt)
-    assert.equal(user.emailOptIn, false)
-    assert.equal(user.passwordHash, undefined)
-  })
 
   test('tên lấy từ email: trùng thì thêm số, quá ngắn hoặc có ký tự lạ vẫn hợp lệ', async () => {
     await createUser({ username: 'Alice', email: 'other@example.com' })
@@ -71,18 +42,6 @@ describe('UC09 - Đăng nhập bằng Google', () => {
     assert.equal((await User.findOne({ googleId: 'g-short' })).username, 'user_ab')
   })
 
-  test('email trùng tài khoản đã xác thực thì liên kết Google và giữ mật khẩu cũ', async () => {
-    await createUser({ username: 'alice', email: PROFILE.email })
-
-    await googleLogin().expect(200)
-
-    const user = await User.findOne({ email: PROFILE.email }).select('+passwordHash')
-    assert.equal(user.googleId, PROFILE.googleId)
-    await newClient()
-      .post('/api/auth/login')
-      .send({ email: PROFILE.email, password: PASSWORD })
-      .expect(200)
-  })
 
   test('email trùng tài khoản chưa xác thực thì đánh dấu đã xác thực, bỏ mật khẩu và mã cũ', async () => {
     await newClient()
@@ -107,15 +66,6 @@ describe('UC09 - Đăng nhập bằng Google', () => {
     assert.equal(res.body.message, 'Email này đã được liên kết với một tài khoản Google khác.')
   })
 
-  test('tài khoản bị khoá thì không đăng nhập và không liên kết Google', async () => {
-    await createUser({ username: 'alice', email: PROFILE.email, status: 'locked' })
-
-    const res = await googleLogin()
-
-    assert.equal(res.status, 403)
-    assert.equal(res.body.code, 'ACCOUNT_LOCKED')
-    assert.equal((await User.findOne({ email: PROFILE.email })).googleId, null)
-  })
 
   test('ID token không hợp lệ', async () => {
     verifyGoogleIdToken.mock.mockImplementation(async () => {

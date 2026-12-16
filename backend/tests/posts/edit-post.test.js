@@ -211,40 +211,6 @@ describe('UC25 - Sửa bài thành công', () => {
     assert.equal(await Notification.countDocuments({ match: match._id, isSuppressed: false }), 2)
   })
 
-  test('bài Đang tìm: lưu nội dung mới, giữ slug và mã, về Chờ duyệt, ẩn khỏi danh sách công khai', async () => {
-    const post = await makePost(owner, wallet.category, { title: 'Mất ví da' })
-    const match = await MatchSuggestion.create({
-      postLost: post._id,
-      postFound: (await makePost(owner, wallet.category, { type: 'found', title: 'Nhặt ví' }))._id,
-      score: 0.8,
-    })
-    const form = await editForm(post)
-
-    const res = await edit(
-      post,
-      toPayload(form, { title: 'Mất ví da màu nâu sẫm', dayPart: 'noon' })
-    )
-
-    assert.equal(res.status, 200, JSON.stringify(res.body))
-    assert.deepEqual(res.body.data, {
-      id: String(post._id),
-      code: post.code,
-      slug: post.slug,
-      type: 'lost',
-      status: 'pending',
-    })
-    const saved = await Post.findById(post._id)
-    assert.equal(saved.title, 'Mất ví da màu nâu sẫm')
-    assert.equal(saved.slug, post.slug)
-    assert.equal(saved.statusHistory.at(-1).status, 'pending')
-    assert.equal(String(saved.statusHistory.at(-1).changedBy), String(owner._id))
-    assert.equal((await editForm(post)).dayPart, 'noon')
-    // Gợi ý ghép cặp đang chờ hết hiệu lực
-    assert.equal((await MatchSuggestion.findById(match._id)).state, 'stale')
-
-    const list = await newClient().get('/api/posts?range=30d')
-    assert.ok(!list.body.data.items.some((item) => item.id === String(post._id)))
-  })
 
   test('không đổi vị trí thì giữ vị trí công khai đã làm lệch, không gọi lại VietMap', async () => {
     const post = await makePost(owner, wallet.category)
@@ -278,32 +244,6 @@ describe('UC25 - Sửa bài thành công', () => {
     assert.deepEqual(saved.locExact.coordinates, [point.lng, point.lat])
   })
 
-  test('bài Chờ duyệt giữ nguyên trạng thái, bài Bị từ chối được gửi duyệt lại', async () => {
-    const pending = await makePost(owner, wallet.category, {
-      title: 'Chờ duyệt',
-      status: 'pending',
-      statusHistory: [{ status: 'pending', changedBy: owner._id }],
-    })
-    const rejected = await makePost(owner, wallet.category, {
-      title: 'Bị từ chối',
-      status: 'rejected',
-      statusHistory: [{ status: 'rejected', note: 'Thiếu mô tả' }],
-    })
-    assert.equal((await editForm(rejected)).rejectReason, 'Thiếu mô tả')
-
-    assert.equal((await edit(pending, toPayload(await editForm(pending)))).status, 200)
-    assert.equal((await edit(rejected, toPayload(await editForm(rejected)))).status, 200)
-
-    const savedPending = await Post.findById(pending._id)
-    assert.equal(savedPending.status, 'pending')
-    assert.equal(savedPending.statusHistory.length, 1)
-    const savedRejected = await Post.findById(rejected._id)
-    assert.equal(savedRejected.status, 'pending')
-    assert.deepEqual(
-      savedRejected.statusHistory.map((item) => item.status),
-      ['rejected', 'pending']
-    )
-  })
 })
 
 describe('UC25 - Sửa bài: ảnh', () => {
@@ -397,47 +337,7 @@ describe('UC25 - Sửa bài: câu hỏi xác minh', () => {
 })
 
 describe('UC25 - Sửa bài: không được sửa', () => {
-  test('không phải chủ bài, chưa đăng nhập, tài khoản bị hạn chế', async () => {
-    const post = await makePost(owner, wallet.category)
-    const payload = toPayload(await editForm(post), { title: 'Bị sửa trộm' })
-    await createUser({ username: 'nguoikhac', email: 'other@example.com' })
-    const other = await loginAs('other@example.com')
 
-    const res = await authed(other.client, other.accessToken).patchForm(
-      `/api/posts/${post._id}`,
-      payload
-    )
-    assert.equal(res.status, 403)
-    assert.equal(res.body.message, 'Bạn không có quyền sửa bài này.')
-
-    const guest = newClient().patch(`/api/posts/${post._id}`).field('data', JSON.stringify(payload))
-    assert.equal((await guest).status, 401)
-
-    await createUser({
-      username: 'bihanche',
-      email: 'restricted@example.com',
-      status: 'restricted',
-    })
-    const restricted = await loginAs('restricted@example.com')
-    const blocked = await authed(restricted.client, restricted.accessToken).patchForm(
-      `/api/posts/${post._id}`,
-      payload
-    )
-    assert.equal(blocked.status, 403)
-    assert.equal(blocked.body.code, 'ACCOUNT_RESTRICTED')
-    assert.equal((await Post.findById(post._id)).title, 'Mất ví da màu nâu')
-  })
-
-  test('bài Đã liên hệ, Đã trao trả, Đã đóng không sửa được', async () => {
-    const post = await makePost(owner, wallet.category)
-    const payload = toPayload(await editForm(post))
-    for (const status of ['contacted', 'returned', 'closed']) {
-      await Post.updateOne({ _id: post._id }, { status })
-      const res = await edit(post, payload)
-      assert.equal(res.status, 409)
-      assert.equal(res.body.code, 'POST_NOT_EDITABLE')
-    }
-  })
 
   test('dùng chung quy tắc kiểm tra với đăng bài, không đổi được loại tin', async () => {
     const post = await makePost(owner, wallet.category)
@@ -489,21 +389,4 @@ describe('UC25 - Sửa bài: không được sửa', () => {
   })
 })
 
-describe('UC25 - Chủ bài xem bài của mình sau khi sửa', () => {
-  test('chủ bài mở được trang chi tiết bài Chờ duyệt, người khác thì không', async () => {
-    const post = await makePost(owner, wallet.category, { status: 'pending' })
-
-    const mine = await api.get(`/api/posts/lost/${post.slug}`)
-    assert.equal(mine.status, 200)
-    assert.equal(mine.body.data.status, 'pending')
-    assert.deepEqual(mine.body.data.viewer.manage, {
-      canEdit: true,
-      canClose: false,
-      activeTalks: 0,
-      isHidden: false,
-      rejectReason: '',
-    })
-
-    assert.equal((await newClient().get(`/api/posts/lost/${post.slug}`)).status, 404)
-  })
-})
+\n

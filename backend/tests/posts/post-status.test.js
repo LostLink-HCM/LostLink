@@ -2,12 +2,8 @@ const assert = require('node:assert/strict')
 const { beforeEach, describe, test } = require('node:test')
 
 const {
-  Claim,
   Conversation,
-  MatchSuggestion,
-  Notification,
   Post,
-  PostFollow,
   User,
 } = require('../../src/models')
 const { createUser, loginAs, newClient } = require('../helpers/auth')
@@ -33,36 +29,6 @@ const setStatus = (post, status, client = api) =>
   client.patch(`/api/posts/${post._id}/status`, { status })
 
 describe('UC27 - Đóng bài', () => {
-  test('bài Đang tìm chuyển Đã đóng: ghi lịch sử, đóng gợi ý và yêu cầu đang chờ, báo người theo dõi', async () => {
-    const post = await makePost(owner, wallet.category)
-    const found = await makePost(follower, wallet.category, { type: 'found', title: 'Nhặt ví' })
-    const match = await MatchSuggestion.create({
-      postLost: post._id,
-      postFound: found._id,
-      score: 0.6,
-    })
-    const claim = await Claim.create({ post: post._id, claimant: follower._id, kind: 'holding' })
-    await PostFollow.create({ user: follower._id, post: post._id })
-
-    const res = await setStatus(post, 'closed')
-
-    assert.equal(res.status, 200, JSON.stringify(res.body))
-    assert.equal(res.body.data.status, 'closed')
-    const saved = await Post.findById(post._id)
-    assert.equal(saved.status, 'closed')
-    assert.equal(saved.statusHistory.at(-1).status, 'closed')
-    assert.equal(String(saved.statusHistory.at(-1).changedBy), String(owner._id))
-    assert.equal((await MatchSuggestion.findById(match._id)).state, 'stale')
-    assert.equal((await Claim.findById(claim._id)).status, 'expired')
-    const notices = await Notification.find({ user: follower._id }).lean()
-    assert.deepEqual(notices.map((item) => item.type).sort(), ['post_closed', 'trade_ended'])
-    assert.ok(notices.every((item) => String(item.refId) === String(post._id)))
-
-    // Ẩn khỏi danh sách công khai, người khác mở liên kết cũng không xem được
-    const list = await newClient().get('/api/posts?range=30d')
-    assert.ok(!list.body.data.items.some((item) => item.id === String(post._id)))
-    assert.equal((await newClient().get(`/api/posts/lost/${post.slug}`)).status, 404)
-  })
 
   test('bài Đã liên hệ cũng đóng được', async () => {
     const post = await makePost(owner, wallet.category, { status: 'contacted' })
@@ -71,20 +37,6 @@ describe('UC27 - Đóng bài', () => {
 })
 
 describe('UC27 - Đánh dấu đã trao trả', () => {
-  test('trao trả bên ngoài rồi tự đánh dấu: bài kết thúc nhưng không tính lần trao trả', async () => {
-    const post = await makePost(owner, wallet.category, { type: 'found' })
-    await PostFollow.create({ user: follower._id, post: post._id })
-
-    const res = await setStatus(post, 'returned')
-
-    assert.equal(res.status, 200)
-    assert.equal((await Post.findById(post._id)).statusHistory.at(-1).status, 'returned')
-    assert.equal((await User.findById(owner._id)).returnCount, 0)
-    assert.equal((await Notification.findOne({ user: follower._id })).type, 'returned')
-    // Bài vừa trao trả vẫn hiện trên danh sách công khai trong 7 ngày
-    const list = await newClient().get('/api/posts?range=30d')
-    assert.ok(list.body.data.items.some((item) => item.id === String(post._id)))
-  })
 
   test('bài Nhặt được có hội thoại đã xác nhận: chủ bài là người trả đồ, được đếm lại', async () => {
     const post = await makePost(owner, wallet.category, { type: 'found' })

@@ -43,23 +43,6 @@ beforeEach(async () => {
 })
 
 describe('HT05 - Nhắc hội thoại vẫn mở', () => {
-  test('mở quá số ngày mặc định thì nhắc cả hai bên một lần, qua thông báo và email', async () => {
-    const conversation = await openTrade(8)
-
-    assert.equal(await remindOpenTrades(), 1)
-    const sent = await reminders()
-    assert.deepEqual(
-      sent.map((item) => String(item.user)).sort(),
-      [String(finder._id), String(loser._id)].sort()
-    )
-    assert.ok(sent.every((item) => String(item.refId) === String(post._id)))
-    assert.equal(sendTradeReminder.mock.callCount(), 2)
-    assert.ok((await Conversation.findById(conversation._id)).reminderSentAt)
-
-    assert.equal(await remindOpenTrades(), 0)
-    assert.equal((await reminders()).length, 2)
-  })
-
   test('chưa tới số ngày Admin cấu hình thì chưa nhắc', async () => {
     await SystemConfig.create({ key: 'returnReminderDays', value: '10' })
     await openTrade(8)

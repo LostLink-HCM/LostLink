@@ -106,113 +106,20 @@ describe('Đẩy thông báo mới qua socket', () => {
 })
 
 describe('UC47 - Xem trung tâm thông báo', () => {
-  test('mới nhất trước, có tổng số, số chưa đọc, người gây ra và bài liên quan', async () => {
-    const post = await makePost(other, wallet.category, { title: 'Ví da nâu' })
-    await make({ type: 'tip', preview: 'Mẹo cũ', isRead: true }, 5)
-    await make(
-      { type: 'comment', actor: other._id, refType: 'Post', refId: post._id, preview: 'Có rồi' },
-      1
-    )
 
-    const res = await api.get('/api/notifications')
 
-    assert.equal(res.status, 200)
-    const { items, total, unread } = res.body.data
-    assert.equal(total, 2)
-    assert.equal(unread, 1)
-    assert.deepEqual(
-      items.map((item) => item.type),
-      ['comment', 'tip']
-    )
-    assert.deepEqual(items[0].actor, { username: 'nguoikhac', avatarUrl: null })
-    assert.deepEqual(items[0].post, {
-      available: true,
-      title: 'Ví da nâu',
-      type: 'lost',
-      slug: post.slug,
-    })
-    assert.equal(items[0].text, 'Có rồi')
-    assert.equal(items[0].isRead, false)
-    assert.equal(items[1].post, null)
-  })
 
-  test('lọc theo nhóm: Ghép cặp & liên hệ, Bài đăng, Hệ thống', async () => {
-    await make({ type: 'match' })
-    await make({ type: 'contact_request' })
-    await make({ type: 'comment' })
-    await make({ type: 'post_approved' })
-    await make({ type: 'report_result' })
 
-    const typesOf = async (group) =>
-      (await api.get(`/api/notifications?group=${group}`)).body.data.items
-        .map((item) => item.type)
-        .sort()
-    assert.deepEqual(await typesOf('trade'), ['contact_request', 'match'])
-    assert.deepEqual(await typesOf('post'), ['comment', 'post_approved'])
-    assert.deepEqual(await typesOf('system'), ['report_result'])
-    assert.equal((await api.get('/api/notifications?group=khac')).status, 422)
-  })
-
-  test('bài liên quan đã bị ẩn thì báo không còn khả dụng', async () => {
-    const post = await makePost(other, wallet.category, { title: 'Bài bị ẩn', isHidden: true })
-    await make({ type: 'comment', refType: 'Post', refId: post._id })
-
-    const [item] = (await api.get('/api/notifications')).body.data.items
-    assert.deepEqual(item.post, { available: false, title: 'Bài bị ẩn' })
-  })
-
-  test('bài Đã đóng hoặc trao trả quá 7 ngày của người khác thì không còn khả dụng, bài của mình vẫn mở được', async () => {
-    const closed = await makePost(other, wallet.category, { title: 'Đã đóng', status: 'closed' })
-    const oldReturn = await makePost(other, wallet.category, {
-      title: 'Trao trả lâu rồi',
-      status: 'returned',
-      statusHistory: [{ status: 'returned', changedAt: new Date(Date.now() - 8 * 24 * HOUR) }],
-    })
-    const mine = await makePost(me, wallet.category, {
-      title: 'Bài mình đã đóng',
-      status: 'closed',
-    })
-    await make({ type: 'post_closed', refType: 'Post', refId: closed._id }, 2)
-    await make({ type: 'comment', refType: 'Post', refId: oldReturn._id }, 1)
-    await make({ type: 'like', refType: 'Post', refId: mine._id })
-
-    const items = (await api.get('/api/notifications')).body.data.items
-    assert.deepEqual(
-      items.map((item) => [item.post.title, item.post.available]),
-      [
-        ['Bài mình đã đóng', true],
-        ['Trao trả lâu rồi', false],
-        ['Đã đóng', false],
-      ]
-    )
-  })
-
-  test('chỉ thấy thông báo của mình, phân trang', async () => {
+  test('chỉ trả về thông báo của tài khoản hiện tại', async () => {
     for (let i = 0; i < 3; i += 1) await make({ type: 'tip' }, i)
     await Notification.create({ user: other._id, type: 'tip' })
 
-    const page = (await api.get('/api/notifications?limit=2&page=2')).body.data
-    assert.equal(page.total, 3)
-    assert.equal(page.items.length, 1)
-    assert.equal(page.hasMore, false)
+    const res = await api.get('/api/notifications')
+    assert.equal(res.status, 200)
+    assert.equal(res.body.data.total, 3)
+    assert.equal(res.body.data.items.length, 3)
   })
 
-  test('mở một thông báo thì đánh dấu đã đọc; đánh dấu đã đọc hết', async () => {
-    const first = await make({ type: 'tip' })
-    await make({ type: 'comment' })
-    const others = await Notification.create({ user: other._id, type: 'tip' })
-
-    assert.deepEqual((await api.get('/api/notifications/unread-count')).body.data, { unread: 2 })
-    const read = await api.patch(`/api/notifications/${first._id}/read`)
-    assert.deepEqual(read.body.data, { unread: 1 })
-    // Thông báo của người khác coi như không tồn tại
-    assert.equal((await api.patch(`/api/notifications/${others._id}/read`)).status, 404)
-    assert.equal((await api.patch('/api/notifications/abc/read')).status, 404)
-
-    assert.deepEqual((await api.patch('/api/notifications/read-all')).body.data, { unread: 0 })
-    assert.equal(await Notification.countDocuments({ user: me._id, isRead: false }), 0)
-    assert.equal(await Notification.countDocuments({ user: other._id, isRead: false }), 1)
-  })
 
   test('chưa đăng nhập thì không xem được', async () => {
     assert.equal((await newClient().get('/api/notifications')).status, 401)

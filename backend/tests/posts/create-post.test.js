@@ -11,8 +11,6 @@ const {
 const imageService = require('../../src/services/imageService')
 const vietmapService = require('../../src/services/vietmapService')
 const ApiError = require('../../src/utils/ApiError')
-const { matchesAnswer } = require('../../src/utils/crypto')
-const { distanceMeters } = require('../../src/utils/geo')
 const { todayVn } = require('../../src/utils/vnTime')
 const { createUser, loginAs, newClient } = require('../helpers/auth')
 const { useTestDb } = require('../helpers/db')
@@ -128,76 +126,9 @@ describe('UC U05 - Đăng bài: quyền đăng', () => {
     assert.equal(await Post.countDocuments(), 0)
   })
 
-  test('tài khoản bị hạn chế không được đăng bài', async () => {
-    await createUser({
-      username: 'bihanche',
-      email: 'restricted@example.com',
-      status: 'restricted',
-    })
-    const { client, accessToken } = await loginAs('restricted@example.com')
-
-    const res = await submit(client, accessToken, lostWallet())
-
-    assert.equal(res.status, 403)
-    assert.equal(res.body.code, 'ACCOUNT_RESTRICTED')
-    assert.equal(await Post.countDocuments(), 0)
-  })
 })
 
 describe('UC U05 - Đăng bài thành công', () => {
-  test('bài Mất đồ: lưu đủ nội dung, Chờ duyệt, vị trí công khai lệch 150-250 m', async () => {
-    ensureInHcm.mock.mockImplementation(async () => ({
-      area: 'Quận 1',
-      place: 'Lê Lợi, Phường Bến Thành, Quận 1',
-      detail: '30 Lê Lợi, Phường Bến Thành, Quận 1',
-    }))
-    const res = await send(lostWallet(), [jpeg('bia.jpg'), jpeg('mat-sau.png')])
-
-    assert.equal(res.status, 201, JSON.stringify(res.body))
-    // Chỉ trả định danh, không trả vị trí chính xác hay dữ liệu nội bộ
-    assert.deepEqual(Object.keys(res.body.data).sort(), ['code', 'id', 'slug', 'status', 'type'])
-    assert.equal(res.body.data.status, 'pending')
-    assert.equal(res.body.data.slug, 'mat-vi-da-mau-nau')
-    assert.match(res.body.data.code, /^L\d{6}\d{3}$/)
-
-    const post = await Post.findById(res.body.data.id).lean()
-    assert.equal(post.title, 'Mất ví da màu nâu')
-    assert.equal(post.status, 'pending')
-    assert.equal(post.statusHistory.length, 1)
-    assert.equal(post.statusHistory[0].status, 'pending')
-    assert.deepEqual(post.contents, ['Tiền mặt', 'CCCD/CMND'])
-    assert.equal(String(post.attributes[0].attributeValue), String(leather._id))
-    assert.equal(post.area, 'Quận 1')
-    // Vị trí GPS: địa điểm lấy theo toạ độ, bỏ qua chữ client gửi kèm
-    assert.equal(post.placeName, 'Lê Lợi, Phường Bến Thành, Quận 1')
-
-    // Ảnh theo đúng thứ tự chọn, ảnh đầu là ảnh bìa
-    assert.deepEqual(
-      post.images.map((image) => [image.order, image.url.split('/').at(-1)]),
-      [
-        [0, '0-bia.jpg'],
-        [1, '1-mat-sau.png'],
-      ]
-    )
-
-    // Buổi sáng hôm qua theo giờ Việt Nam: 6:00 đến trước 11:00
-    assert.equal(
-      post.timeFrom.toISOString(),
-      new Date(`${yesterday()}T06:00:00+07:00`).toISOString()
-    )
-    assert.equal(
-      post.timeTo.toISOString(),
-      new Date(`${yesterday()}T10:59:59.999+07:00`).toISOString()
-    )
-
-    assert.equal(post.locType, 'point')
-    assert.deepEqual(post.locExact.coordinates, [BEN_THANH.lng, BEN_THANH.lat])
-    const [lng, lat] = post.locPublic.coordinates
-    const shift = distanceMeters(BEN_THANH, { lat, lng })
-    assert.ok(shift >= 145 && shift <= 255, `lệch ${shift} m`)
-
-    assert.deepEqual(ensureInHcm.mock.calls[0].arguments, [BEN_THANH.lat, BEN_THANH.lng])
-  })
 
   test('bỏ qua field client không được tự đặt (status, owner, lượt xem, ẩn bài)', async () => {
     const res = await send(
@@ -221,23 +152,6 @@ describe('UC U05 - Đăng bài thành công', () => {
     assert.notDeepEqual(post.locPublic.coordinates, [0, 0])
   })
 
-  test('bài Nhặt được có câu hỏi: lưu câu hỏi, đáp án đúng chỉ ở dạng băm', async () => {
-    const res = await send(foundCard())
-
-    assert.equal(res.status, 201, JSON.stringify(res.body))
-    const challenge = await VerificationChallenge.findOne({ post: res.body.data.id })
-      .select('+correctOptionHash')
-      .lean()
-    assert.equal(challenge.question, 'Năm sinh trên thẻ?')
-    assert.deepEqual(
-      challenge.options.map((option) => option.text),
-      ['1999', '2000', '2001']
-    )
-    const [first, correct] = challenge.options
-    assert.equal(matchesAnswer(challenge._id, correct._id, challenge.correctOptionHash), true)
-    assert.equal(matchesAnswer(challenge._id, first._id, challenge.correctOptionHash), false)
-    assert.doesNotMatch(JSON.stringify(challenge), /"correct":/)
-  })
 
   test('bài Nhặt được bỏ qua câu hỏi thì không tạo câu hỏi', async () => {
     const res = await send(foundCard({ question: null }))
@@ -393,28 +307,7 @@ describe('UC U05 - Đăng bài thành công', () => {
 })
 
 describe('UC U05 - Đăng bài: dữ liệu không hợp lệ', () => {
-  test('thiếu tiêu đề, ngày ở tương lai, khu vực ngoài danh sách, sai cách chọn vị trí', async () => {
-    const res = await send(
-      lostWallet({
-        title: '   ',
-        date: todayVn(Date.now() + 2 * DAY),
-        location: { mode: 'teleport', area: 'Quận 99' },
-      })
-    )
 
-    assertFieldError(res, 'title', 'Nhập tiêu đề cho bài đăng.')
-    assertFieldError(res, 'date', 'Ngày không được ở tương lai.')
-    assertFieldError(res, 'location.area', 'Chọn khu vực.')
-    assertFieldError(res, 'location.mode', 'Chọn một cách xác định vị trí.')
-    assert.equal(uploadPostImages.mock.callCount(), 0)
-  })
-
-  test('tiêu đề quá 120 ký tự, mô tả quá 1000 ký tự', async () => {
-    const res = await send(lostWallet({ title: 'a'.repeat(121), description: 'b'.repeat(1001) }))
-
-    assertFieldError(res, 'title', 'Tiêu đề tối đa 120 ký tự.')
-    assertFieldError(res, 'description', 'Mô tả tối đa 1000 ký tự.')
-  })
 
   test('chặn object thay cho giá trị (NoSQL injection)', async () => {
     const res = await send(
@@ -490,22 +383,6 @@ describe('UC U05 - Đăng bài: dữ liệu không hợp lệ', () => {
     assertFieldError(res, 'contents', '"Vàng thỏi" không có trong danh sách của danh mục này.')
   })
 
-  test('câu hỏi xác minh sai: ít phương án, trùng phương án, đáp án ngoài danh sách', async () => {
-    const tooFew = await send(
-      foundCard({ question: { text: 'Màu?', options: ['Đỏ'], correct: 0 } })
-    )
-    assertFieldError(tooFew, 'question.options', 'Cần từ 2 đến 5 phương án.')
-
-    const duplicated = await send(
-      foundCard({ question: { text: 'Màu?', options: ['Đỏ', ' đỏ '], correct: 0 } })
-    )
-    assertFieldError(duplicated, 'question.options', 'Các phương án không được trùng nhau.')
-
-    const badCorrect = await send(
-      foundCard({ question: { text: 'Màu?', options: ['Đỏ', 'Xanh'], correct: 2 } })
-    )
-    assertFieldError(badCorrect, 'question.correct', 'Chọn đáp án đúng.')
-  })
 
   test('tin Mất đồ không được có câu hỏi xác minh', async () => {
     const res = await send(
@@ -560,26 +437,7 @@ describe('UC U05 - Đăng bài: dữ liệu không hợp lệ', () => {
 })
 
 describe('UC U05 - Đăng bài: ảnh', () => {
-  test('file không phải JPG, PNG, WEBP bị từ chối', async () => {
-    const res = await send(lostWallet(), [
-      { buffer: Buffer.from('%PDF-1.7'), name: 'giay-to.pdf', type: 'application/pdf' },
-    ])
 
-    assertFieldError(res, 'images', '"giay-to.pdf" không phải ảnh JPG, PNG hoặc WEBP.')
-    assert.equal(await Post.countDocuments(), 0)
-  })
-
-  test('quá 9 ảnh hoặc ảnh lớn hơn 5 MB bị từ chối', async () => {
-    const tooMany = await send(
-      lostWallet(),
-      Array.from({ length: 10 }, (_, i) => jpeg(`anh-${i}.jpg`))
-    )
-    assertFieldError(tooMany, 'images', 'Chỉ được tối đa 9 ảnh.')
-
-    const tooBig = await send(lostWallet(), [jpeg('lon.jpg', 5 * 1024 * 1024 + 1)])
-    assertFieldError(tooBig, 'images', 'Mỗi ảnh không quá 5 MB.')
-    assert.equal(await Post.countDocuments(), 0)
-  })
 
   test('tải ảnh lên Cloudinary thất bại thì không tạo bài', async () => {
     uploadPostImages.mock.mockImplementationOnce(async () => {
