@@ -295,12 +295,17 @@ test.describe('Tin nhắn của Admin và Moderator', () => {
       'true'
     )
     await page.getByRole('button', { name: 'Đánh dấu chưa đọc' }).click()
-    expect(
-      requests.some(({ path, method }) => path.endsWith('/priority') && method === 'PATCH')
-    ).toBe(true)
-    expect(
-      requests.some(({ path, method }) => path.endsWith('/unread') && method === 'PATCH')
-    ).toBe(true)
+    // Giao diện đổi trước khi request gửi xong nên chờ request tới nơi
+    await expect
+      .poll(() =>
+        requests.some(({ path, method }) => path.endsWith('/priority') && method === 'PATCH')
+      )
+      .toBe(true)
+    await expect
+      .poll(() =>
+        requests.some(({ path, method }) => path.endsWith('/unread') && method === 'PATCH')
+      )
+      .toBe(true)
   })
 
   test('gửi và xem ảnh đính kèm trong hội thoại', async ({ page }) => {

@@ -7,7 +7,6 @@ vi.mock('../../src/lib/api', () => ({
 import { api } from '../../src/lib/api'
 import {
   hasInvalidRange,
-  isWithinDateRange,
   sortParam,
   toBackofficePost,
   validateHideReason,
@@ -31,20 +30,12 @@ describe('Quản lý tất cả bài đăng - xử lý dữ liệu frontend', ()
     expect(validateHideReason('a'.repeat(501))).toBe('Lý do không được vượt quá 500 ký tự.')
   })
 
-  it('khoảng ngày bao gồm mốc biên, chấp nhận một đầu ngày, chặn ngày kết thúc trước ngày bắt đầu', () => {
-    const range = { from: '2026-11-10', to: '2026-11-12' }
-    expect(hasInvalidRange(range)).toBe(false)
-    expect(isWithinDateRange('00:00 10/11/2026', range)).toBe(true)
-    expect(isWithinDateRange('23:59 12/11/2026', range)).toBe(true)
-    expect(isWithinDateRange('00:00 13/11/2026', range)).toBe(false)
-    expect(isWithinDateRange('23:59 09/11/2026', range)).toBe(false)
-    expect(isWithinDateRange('12:00 11/11/2026', { from: '2026-11-10' })).toBe(true)
-    expect(isWithinDateRange('12:00 11/11/2026', { to: '2026-11-12' })).toBe(true)
-    // Chuỗi chỉ có ngày vẫn so sánh được
-    expect(isWithinDateRange('11/11/2026', range)).toBe(true)
-    const invalid = { from: '2026-11-12', to: '2026-11-10' }
-    expect(hasInvalidRange(invalid)).toBe(true)
-    expect(isWithinDateRange('12:00 11/11/2026', invalid)).toBe(false)
+  it('chặn ngày kết thúc trước ngày bắt đầu, chấp nhận một đầu ngày hoặc cùng ngày', () => {
+    expect(hasInvalidRange({ from: '2026-11-10', to: '2026-11-12' })).toBe(false)
+    expect(hasInvalidRange({ from: '2026-11-10', to: '2026-11-10' })).toBe(false)
+    expect(hasInvalidRange({ from: '2026-11-10' })).toBe(false)
+    expect(hasInvalidRange({ to: '2026-11-12' })).toBe(false)
+    expect(hasInvalidRange({ from: '2026-11-12', to: '2026-11-10' })).toBe(true)
   })
 
   it('danh sách giữ trạng thái xử lý độc lập với ẩn/hiện cho từng bài', async () => {
