@@ -57,10 +57,7 @@ test.describe('UC04 - Xem chi tiết bài đăng', () => {
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   })
 
-  test('chủ bài không thể báo cáo bài của mình và xem được manh mối', async ({
-    page,
-    api,
-  }) => {
+  test('chủ bài không thể báo cáo bài của mình và xem được manh mối', async ({ page, api }) => {
     const { owner, post, title } = await createOwnPost(api)
 
     await page.goto('/login')

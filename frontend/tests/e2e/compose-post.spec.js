@@ -3,7 +3,6 @@ import { createAccount, expect, loginThroughUi, test } from '../helpers/auth.js'
 const next = (page) => page.getByRole('button', { name: 'Tiếp tục' }).click()
 
 test.describe('UC U05 - Đăng bài', () => {
-
   test('đổi qua lại giữa ngày và buổi trong ngày không làm mất lựa chọn trước', async ({
     page,
     api,
@@ -43,7 +42,6 @@ test.describe('UC U05 - Đăng bài', () => {
       presets.getByRole('button', { name: 'Chiều hôm qua', exact: true })
     ).toHaveAttribute('aria-pressed', 'true')
   })
-
 })
 
 test.describe('UC U05 - Đăng bài: không chọn được thời điểm chưa tới', () => {

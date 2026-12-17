@@ -24,6 +24,10 @@
     "db:sync-indexes": "node src/scripts/syncIndexes.js",
     "lint": "oxlint --deny-warnings",
     "test": "node --test --test-global-setup=tests/setup/globalSetup.js --require ./tests/setup/env.js --test-timeout=60000 \"tests/**/*.test.js\"",
+    "test:unit": "node --test --require ./tests/setup/env.js --test-timeout=60000 \"tests/unit/**/*.test.js\"",
+    "test:api": "node --test --test-global-setup=tests/setup/globalSetup.js --require ./tests/setup/env.js --test-timeout=60000 \"tests/api/**/*.test.js\"",
+    "test:integration": "node --test --test-global-setup=tests/setup/globalSetup.js --require ./tests/setup/env.js --test-timeout=60000 \"tests/integration/**/*.test.js\"",
+    "test:non-functional": "node --test --test-global-setup=tests/setup/globalSetup.js --require ./tests/setup/env.js --test-timeout=60000 \"tests/non-functional/**/*.test.js\"",
     "test:coverage": "node --test --test-global-setup=tests/setup/globalSetup.js --require ./tests/setup/env.js --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/seeds/**\" --test-coverage-exclude=\"src/scripts/**\" \"tests/**/*.test.js\""
   },
   "keywords": [],

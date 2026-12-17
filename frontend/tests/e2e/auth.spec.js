@@ -1,10 +1,4 @@
-import {
-  createAccount,
-  expect,
-  latestMail,
-  loginThroughUi,
-  test,
-} from '../helpers/auth.js'
+import { createAccount, expect, latestMail, loginThroughUi, test } from '../helpers/auth.js'
 
 const accountMenu = (page) => page.getByRole('button', { name: 'Menu tài khoản' })
 

@@ -142,8 +142,7 @@ test.describe('UC28, UC29, UC30 - Bình luận', () => {
   })
 })
 
-test.describe('UC47 - Trung tâm thông báo', () => {
-})
+test.describe('UC47 - Trung tâm thông báo', () => {})
 
 test.describe('U09 - Thiết lập thông báo và cảnh báo khu vực', () => {
   async function signIn(page, api) {
@@ -178,13 +177,13 @@ test.describe('U09 - Thiết lập thông báo và cảnh báo khu vực', () =>
     expect((await groupSaved).status()).toBe(200)
     await expect(post).toHaveAttribute('aria-checked', 'false')
     const saved = await api.get('notifications/settings', { headers: bearer(token) })
-    expect((await saved.json()).data).toMatchObject({
+    expect((await saved.json()).data).toEqual({
       email: false,
-      groups: { post: false, trade: true },
+      push: true,
+      groups: { post: false, trade: true, system: true },
     })
     await page.reload()
     await expect(email).toHaveAttribute('aria-checked', 'false')
     await expect(post).toHaveAttribute('aria-checked', 'false')
   })
-
 })

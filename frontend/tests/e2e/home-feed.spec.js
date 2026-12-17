@@ -51,7 +51,6 @@ test.describe('UC01 - Xem danh sách tin mới', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
     expect(feedRequests).toBe(0)
   })
-
 })
 
 test.describe('UC02 - Lọc và tìm kiếm bài đăng', () => {
@@ -85,5 +84,3 @@ test.describe('UC02 - Lọc và tìm kiếm bài đăng', () => {
     await expect(panel.getByRole('button', { name: /^Bỏ lọc/ })).toHaveCount(0)
   })
 })
-
-\n
