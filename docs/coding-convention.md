@@ -162,6 +162,43 @@ routes → middleware (auth, rate limit, validation) → controller → service 
 
 - Backend tests use `node:test`, `node:assert/strict` and Supertest. Frontend unit tests
   use Vitest in the Node environment; E2E tests use Playwright.
+
+### Test layers and locations
+
+| Layer          | Folder                                      | Scope                                                                                                                  |
+| -------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Unit           | `backend/tests/unit`, `frontend/tests/unit` | Test a function or small module in isolation.                                                                          |
+| API            | `backend/tests/api`                         | Test HTTP endpoints, request/response behavior, authentication and authorization.                                      |
+| Integration    | `backend/tests/integration`                 | Test services, models, seeds and database working together; HTTP may be used to set up or observe an integration flow. |
+| E2E/UI         | `frontend/tests/e2e`                        | Test user flows through the browser interface.                                                                         |
+| Non-functional | `backend/tests/non-functional`              | Test focused properties such as input security and access limits.                                                      |
+
+API and Integration are separate layers: API tests verify endpoint behavior over HTTP; Integration
+tests verify collaboration among backend components. Place HTTP tests in Non-functional when their
+primary goal is to verify a non-functional property such as security. Frontend has no separate API
+or Integration suite; browser flows belong in E2E/UI. The `tests/helpers` and `tests/setup`
+directories contain shared utilities and configuration, not test cases.
+
+Do not duplicate the same test case across layers. Assign each scenario to the layer that owns the
+behavior being verified; tests in other layers must cover distinct behavior at their own level.
+
+Run individual backend groups from `backend/`:
+
+```text
+npm run test:unit
+npm run test:api
+npm run test:integration
+npm run test:non-functional
+npm test
+```
+
+`npm test` runs all backend tests. Run frontend groups from `frontend/`:
+
+```text
+npm run test:unit
+npm run test:e2e
+```
+
 - Group related tests with `describe` (`test.describe` in Playwright). Test names state
   the condition and expected behavior; descriptions may be written in Vietnamese.
 - Changes to business logic include tests for relevant success, invalid input, boundary

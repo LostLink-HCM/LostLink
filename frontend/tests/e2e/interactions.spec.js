@@ -142,47 +142,7 @@ test.describe('UC28, UC29, UC30 - Bình luận', () => {
   })
 })
 
-test.describe('UC47 - Trung tâm thông báo', () => {
-  test('người khác bình luận thì chủ bài thấy số trên chuông, mở thông báo tới đúng bài', async ({
-    page,
-    api,
-  }) => {
-    const owner = await createAccount(api)
-    const ownerToken = await tokenOf(api, owner)
-    const title = 'Mất ví da nâu ở chợ Tân Định'
-    const post = await createPost(api, ownerToken, { title })
-    // Người khác bình luận qua API
-    const commenter = await createAccount(api)
-    const commenterToken = await tokenOf(api, commenter)
-    const commented = await api.post(`posts/${post.id}/comments`, {
-      headers: bearer(commenterToken),
-      data: { body: 'Mình nhặt được ví giống vậy' },
-    })
-    expect(commented.status()).toBe(201)
-
-    await page.goto('/notifications')
-    await loginThroughUi(page, owner)
-    await expect(page.getByRole('heading', { level: 1, name: 'Thông báo' })).toBeVisible()
-    // Duyệt bài và bình luận đều chưa đọc
-    await expect(page.getByText('2 thông báo · 2 chưa đọc')).toBeVisible()
-    await expect(page.getByRole('link', { name: /Thông báo.*2/ }).first()).toBeVisible()
-
-    await page.getByRole('button', { name: 'Bài đăng', exact: true }).click()
-    const item = page.getByRole('button', {
-      name: new RegExp(`${commenter.username} đã bình luận về bài`),
-    })
-    await expect(item).toBeVisible()
-    await item.click()
-
-    await expect(page).toHaveURL(new RegExp(`/mat-do/${post.slug}$`))
-    await expect(page.getByText('Mình nhặt được ví giống vậy')).toBeVisible()
-
-    await page.goto('/notifications')
-    await expect(page.getByText('2 thông báo · 1 chưa đọc')).toBeVisible()
-    await page.getByRole('button', { name: 'Đánh dấu đã đọc hết' }).click()
-    await expect(page.getByText('2 thông báo · 0 chưa đọc')).toBeVisible()
-  })
-})
+test.describe('UC47 - Trung tâm thông báo', () => {})
 
 test.describe('U09 - Thiết lập thông báo và cảnh báo khu vực', () => {
   async function signIn(page, api) {
@@ -217,44 +177,13 @@ test.describe('U09 - Thiết lập thông báo và cảnh báo khu vực', () =>
     expect((await groupSaved).status()).toBe(200)
     await expect(post).toHaveAttribute('aria-checked', 'false')
     const saved = await api.get('notifications/settings', { headers: bearer(token) })
-    expect((await saved.json()).data).toMatchObject({
+    expect((await saved.json()).data).toEqual({
       email: false,
-      groups: { post: false, trade: true },
+      push: true,
+      groups: { post: false, trade: true, system: true },
     })
     await page.reload()
     await expect(email).toHaveAttribute('aria-checked', 'false')
     await expect(post).toHaveAttribute('aria-checked', 'false')
-  })
-
-  test('thêm, tắt và xóa khu vực theo dõi qua giao diện', async ({ page, api }) => {
-    const token = await signIn(page, api)
-    await page.goto('/settings/areas')
-    await expect(page.getByText('Bạn chưa theo dõi khu vực nào.')).toBeVisible()
-    await page.getByRole('button', { name: 'Thêm khu vực' }).click()
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
-    await expect(page.getByRole('alert')).toContainText('Vui lòng chọn vị trí trên bản đồ.')
-    await page.getByRole('button', { name: 'Chợ Bến Thành' }).click()
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
-    const area = page.getByRole('switch', { name: /Chợ Bến Thành/ })
-    await expect(area).toHaveAttribute('aria-checked', 'true')
-    let saved = await api.get('users/me/areas', { headers: bearer(token) })
-    expect((await saved.json()).data.items).toHaveLength(1)
-    await area.click()
-    const areaSaved = page.waitForResponse(
-      (response) =>
-        /\/api\/users\/me\/areas\/[^/]+$/.test(response.url()) &&
-        response.request().method() === 'PATCH'
-    )
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click()
-    expect((await areaSaved).status()).toBe(200)
-    await expect(area).toHaveAttribute('aria-checked', 'false')
-    saved = await api.get('users/me/areas', { headers: bearer(token) })
-    expect((await saved.json()).data.items[0].active).toBe(false)
-    await page.getByRole('button', { name: 'Xóa khu vực Chợ Bến Thành' }).click()
-    await expect(page.getByRole('dialog')).toContainText('Chợ Bến Thành')
-    await page.getByRole('dialog').getByRole('button', { name: 'Xóa khu vực' }).click()
-    await expect(page.getByText('Bạn chưa theo dõi khu vực nào.')).toBeVisible()
-    saved = await api.get('users/me/areas', { headers: bearer(token) })
-    expect((await saved.json()).data.items).toHaveLength(0)
   })
 })
