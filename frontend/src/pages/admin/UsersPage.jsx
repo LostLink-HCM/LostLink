@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import Icon from '../../components/common/Icon'
 import Button from '../../components/backoffice/Button'
 import DataTable from '../../components/backoffice/DataTable'
 import Dialog from '../../components/backoffice/Dialog'
+import { FilterSearch, FilterSelect } from '../../components/backoffice/InlineFilterControls'
 import Pagination from '../../components/backoffice/Pagination'
 import useStickyToolbar, {
   activeFilterLabels,
@@ -244,48 +245,6 @@ function RowActions({ account, actor, onAction }) {
       </span>
     )
   })
-}
-
-// Tên bộ lọc nằm trong ô ("Vai trò: Tất cả")
-function FilterSelect({ label, value, onChange, children }) {
-  const prefixRef = useRef(null)
-  const [prefixWidth, setPrefixWidth] = useState(0)
-
-  useLayoutEffect(() => {
-    const element = prefixRef.current
-    if (!element) return undefined
-    const measure = () => setPrefixWidth(element.offsetWidth)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return (
-    <span className="relative block min-w-0">
-      <span
-        ref={prefixRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 whitespace-nowrap text-small text-ink-muted"
-      >
-        {label}:
-      </span>
-      <select
-        value={value}
-        onChange={onChange}
-        aria-label={label}
-        style={{ paddingLeft: `calc(0.75rem + ${prefixWidth}px + 0.3rem)` }}
-        className="ui-select ui-select-own-icon h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-line-strong bg-surface pr-9 text-small font-semibold text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
-      >
-        {children}
-      </select>
-      <Icon
-        name="next"
-        size={14}
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rotate-90 text-ink-muted"
-      />
-    </span>
-  )
 }
 
 function UserProfileContent({ account, actor, onPreviewAvatar }) {
@@ -904,78 +863,68 @@ export default function Users() {
         onClear={resetFiltersAndNotice}
       />
       <div ref={toolbarRef} className={toolbarClassName}>
-        <section
-          className="grid grid-cols-[minmax(220px,1.6fr)_minmax(150px,1fr)_minmax(170px,1fr)_minmax(200px,1.1fr)_auto] items-center gap-x-3 gap-y-2.5 max-xl:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-x-2.5"
-          aria-label="Bộ lọc người dùng"
-        >
-          <div className="min-w-0 max-xl:col-span-2 max-sm:col-span-2">
-            <span className="relative block">
-              <Icon
-                name="search"
-                size={18}
-                className="pointer-events-none absolute left-3 top-2.5 text-ink-subtle"
-              />
-              <input
-                type="search"
-                maxLength={100}
-                value={filters.query}
-                onChange={(event) => changeFilter('query', event.target.value)}
-                placeholder="Tìm username hoặc email"
-                aria-label="Tìm kiếm"
-                className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-[38px] pr-3 text-small font-normal text-ink outline-none placeholder:text-ink-subtle focus:border-focus focus:ring-2 focus:ring-focus/20"
-              />
-            </span>
-          </div>
-          <FilterSelect
-            label="Vai trò"
-            value={filters.role}
-            onChange={(event) => changeFilter('role', event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {Object.entries(USER_ROLES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect
-            label="Trạng thái"
-            value={filters.status}
-            onChange={(event) => changeFilter('status', event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {Object.entries(USER_STATUSES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect
-            label="Sắp xếp"
-            value={filters.sort}
-            onChange={(event) => changeFilter('sort', event.target.value)}
-          >
-            <option value="newest">Tham gia gần nhất</option>
-            <option value="reputation-desc">Uy tín cao nhất</option>
-            <option value="reputation-asc">Uy tín thấp nhất</option>
-            <option value="name">Tên A – Z</option>
-          </FilterSelect>
-          <div className="flex items-center gap-2 max-xl:col-span-3 max-xl:justify-end max-sm:col-span-2">
-            <ResetFiltersButton
-              label="Đặt lại bộ lọc người dùng"
-              count={activeFilters.length + (filters.sort !== USER_FILTERS.sort ? 1 : 0)}
-              onClick={resetFiltersAndNotice}
+        <section aria-label="Bộ lọc người dùng" className="@container flex flex-col gap-y-2.5">
+          <div className="grid grid-cols-1 gap-x-2 gap-y-2.5 @md:grid-cols-2 @2xl:grid-cols-3 @5xl:flex @5xl:flex-wrap">
+            <FilterSearch
+              value={filters.query}
+              onChange={(event) => changeFilter('query', event.target.value)}
+              placeholder="Tìm username hoặc email"
+              fluid
             />
-            <Button onClick={exportUsers} disabled={loading || csvExporting || !filtered.length}>
-              {csvExporting ? (
-                'Đang xuất…'
-              ) : (
-                <>
-                  <Icon name="download" size={16} />
-                  Xuất CSV
-                </>
-              )}
-            </Button>
+            <FilterSelect
+              label="Vai trò"
+              fluid
+              value={filters.role}
+              onChange={(event) => changeFilter('role', event.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(USER_ROLES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Trạng thái"
+              fluid
+              value={filters.status}
+              onChange={(event) => changeFilter('status', event.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {Object.entries(USER_STATUSES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Sắp xếp"
+              fluid
+              value={filters.sort}
+              onChange={(event) => changeFilter('sort', event.target.value)}
+            >
+              <option value="newest">Tham gia gần nhất</option>
+              <option value="reputation-desc">Uy tín cao nhất</option>
+              <option value="reputation-asc">Uy tín thấp nhất</option>
+              <option value="name">Tên A – Z</option>
+            </FilterSelect>
+            <div className="flex items-center justify-end gap-2 @md:col-span-2 @2xl:col-span-1 @5xl:ml-auto @5xl:col-span-auto">
+              <ResetFiltersButton
+                label="Đặt lại bộ lọc người dùng"
+                count={activeFilters.length + (filters.sort !== USER_FILTERS.sort ? 1 : 0)}
+                onClick={resetFiltersAndNotice}
+              />
+              <Button onClick={exportUsers} disabled={loading || csvExporting || !filtered.length}>
+                {csvExporting ? (
+                  'Đang xuất…'
+                ) : (
+                  <>
+                    <Icon name="download" size={16} />
+                    Xuất CSV
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </section>
 

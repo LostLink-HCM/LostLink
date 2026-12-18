@@ -652,8 +652,13 @@ export default function AttributesTab({
         }
       >
         {category.attributes.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left">
+          <div
+            role="region"
+            aria-label="Bảng thuộc tính, cuộn ngang để xem đầy đủ nội dung"
+            tabIndex={0}
+            className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin]"
+          >
+            <table className="w-full min-w-[900px] border-collapse text-left">
               <thead>
                 <tr>
                   {[
@@ -670,7 +675,7 @@ export default function AttributesTab({
                       {heading}
                     </th>
                   ))}
-                  <th className="w-28 border-b-2 border-tone/20 bg-tone/4 px-1 py-3">
+                  <th className="w-32 min-w-32 border-b-2 border-tone/20 bg-tone/4 px-1 py-3">
                     <span className="sr-only">Thao tác</span>
                   </th>
                 </tr>
@@ -698,7 +703,7 @@ export default function AttributesTab({
                     <td className="w-[9%] px-3.5 py-3.5 align-top text-small text-ink-secondary">
                       {attribute.isRequired ? 'Có' : 'Không'}
                     </td>
-                    <td className="px-1 py-3 align-top">
+                    <td className="w-32 min-w-32 px-1 py-3 align-top">
                       <div className="flex justify-end gap-1.5">
                         <IconButton
                           label={`Xem ${attribute.name}`}
