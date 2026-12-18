@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
 import { saveSystemSettings } from '../../api/systemSettings'
 import useSystemSettings from '../../hooks/useSystemSettings'
 import Button from '../../components/backoffice/Button'
-import { cx, linkedHighlight } from '../../components/backoffice/classes'
+import { cx, focusRing, linkedHighlight } from '../../components/backoffice/classes'
 import useLinkedHighlight from '../../hooks/useLinkedHighlight'
 import Dialog from '../../components/backoffice/Dialog'
 import IconButton from '../../components/backoffice/IconButton'
+import { useHeaderSlot } from '../../components/backoffice/headerSlot'
 import Icon from '../../components/common/Icon'
 import { formatNumber, formatPercent } from '../../lib/admin/matching'
 import { formatDateTime } from '../../lib/dateTime'
@@ -24,59 +26,24 @@ import {
   validateQuickReplies,
 } from '../../lib/backoffice/quickReplies'
 
-const cardTones = {
-  blue: {
-    tint: 'bg-[#edf3fa]',
-    icon: 'border border-[#d5e0ec] bg-white text-[#3976bd]',
-  },
-  amber: {
-    tint: 'bg-[#fcf6e9]',
-    icon: 'border border-[#e4d5b8] bg-white text-[#a67a2d]',
-  },
-}
-
 const SETTINGS_TABS = [
-  { key: 'matching', label: 'Ghép cặp' },
-  { key: 'timeThresholds', label: 'Thời hạn' },
-  { key: 'quickReplies', label: 'Mẫu trả lời nhanh' },
-  { key: 'pagination', label: 'Phân trang' },
+  { key: 'matching', label: 'Ghép cặp', icon: 'link', shade: '#13285a' },
+  { key: 'timeThresholds', label: 'Thời hạn', icon: 'flag', shade: '#13285a' },
+  { key: 'quickReplies', label: 'Mẫu trả lời nhanh', icon: 'reply', shade: '#13285a' },
+  { key: 'pagination', label: 'Phân trang', icon: 'list', shade: '#13285a' },
 ]
 const pickSettings = (values, keys) => Object.fromEntries(keys.map((key) => [key, values[key]]))
 const EMPTY_REPLY_EDITOR = { activeGroup: 'user', newText: '', editingId: null, editingText: '' }
 const UNSAVED_HIGHLIGHT_MS = 3000
 
-function SettingsCard({ id, icon, title, description, children, tone = 'blue', className }) {
-  const colors = cardTones[tone]
-
+function SettingsCard({ id, title, children, className }) {
   return (
     <section
-      className={cx(
-        'min-w-0 overflow-hidden rounded-xl border border-[#8fa7c2] bg-white shadow-[0_4px_14px_#16233a12]',
-        className
-      )}
-      aria-labelledby={id}
+      id={id}
+      className={cx('min-w-0 px-6 py-[22px] max-sm:px-[17px] max-sm:py-[18px]', className)}
+      aria-label={title}
     >
-      <header
-        className={cx(
-          'flex items-center gap-3 border-b border-[#c4d2e2] px-6 py-5 max-sm:gap-2.5 max-sm:px-[17px] max-sm:py-[17px]',
-          colors.tint
-        )}
-      >
-        <span
-          className={cx('grid size-[43px] shrink-0 place-items-center rounded-lg', colors.icon)}
-        >
-          <Icon name={icon} size={21} />
-        </span>
-        <div className="min-w-0">
-          <h2 id={id} className="mb-1 text-title font-[650] text-[#24476b] max-sm:text-lead">
-            {title}
-          </h2>
-          <p className="text-body leading-relaxed text-[#526a83]">{description}</p>
-        </div>
-      </header>
-      <div className="flex flex-1 flex-col gap-0 px-6 py-[22px] max-sm:px-[17px] max-sm:py-[18px]">
-        {children}
-      </div>
+      {children}
     </section>
   )
 }
@@ -520,6 +487,7 @@ function QuickReplyManager({
 function SettingsEditor({ initialSettings, onSaved, registerNavigationGuard, readOnly = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
+  const headerSlot = useHeaderSlot()
   const [saved, setSaved] = useState(initialSettings)
   const [draft, setDraft] = useState(() => ({ ...saved.values }))
   const [savedQuickReplies, setSavedQuickReplies] = useState(() =>
@@ -850,227 +818,247 @@ function SettingsEditor({ initialSettings, onSaved, registerNavigationGuard, rea
 
   return (
     <div className="mx-auto max-w-[1640px] px-8 pb-1 pt-7 max-[1200px]:px-[22px] max-sm:px-4 max-sm:py-5">
+      {headerSlot &&
+        createPortal(
+          <p
+            role="status"
+            className="m-0 ml-auto hidden items-center gap-1.5 border-r border-line pr-3 text-caption text-ink-muted md:flex"
+          >
+            <Icon name="history" size={15} className="shrink-0" />
+            <span className="whitespace-nowrap">
+              {saved.updatedAt ? (
+                <>
+                  Cập nhật lần cuối{' '}
+                  <time dateTime={saved.updatedAt}>{formatDateTime(saved.updatedAt)}</time>
+                </>
+              ) : (
+                'Chưa có cập nhật'
+              )}
+            </span>
+          </p>,
+          headerSlot
+        )}
       <div className="flex flex-col gap-5">
         <SettingsNotice notice={notice} />
 
-        <div className="mb-[2px] flex items-center gap-[18px] max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
-          <div className="flex w-fit min-w-0 items-center gap-2.5 rounded-lg border border-[#d2dfeb] bg-[#f7fafd] px-3.5 py-[11px] text-caption text-[#71839a]">
-            <Icon name="history" size={18} />
-            <span>
-              Cập nhật lần cuối
-              <strong className="ml-1.5 inline text-small font-semibold text-[#465f7b]">
-                {formatDateTime(saved.updatedAt) || 'Chưa có lần lưu'}
-              </strong>
-            </span>
-          </div>
-        </div>
-
         <form id="admin-settings-form" ref={formRef} noValidate onSubmit={submit}>
-          <div
-            className="mb-5 flex gap-1 overflow-x-auto border-b border-line"
-            role="tablist"
-            aria-label="Nhóm cấu hình hệ thống"
-          >
-            {SETTINGS_TABS.map((tab) => {
-              const selected = activeTab === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  id={`settings-tab-${tab.key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls="settings-tab-panel"
-                  className={cx(
-                    'min-h-[45px] shrink-0 border-b-2 px-4 text-small font-semibold transition-colors',
-                    selected
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-ink-muted hover:text-primary'
-                  )}
-                  onClick={() => changeTab(tab.key)}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </div>
-          <fieldset
-            disabled={saving || readOnly}
-            className="m-0 min-w-0 border-0 p-0"
-            aria-busy={saving}
-          >
+          <div className="min-w-0 rounded-2xl border border-tone bg-surface shadow-md">
             <div
-              id="settings-tab-panel"
-              role="tabpanel"
-              aria-labelledby={`settings-tab-${activeTab}`}
-              tabIndex={0}
-              className="flex flex-col gap-4"
+              className="flex flex-wrap items-end gap-1 rounded-t-2xl border-b border-line px-6 pt-2 max-sm:px-[17px]"
+              role="tablist"
+              aria-label="Nhóm cấu hình hệ thống"
             >
-              {activeTab === 'matching' && (
-                <SettingsCard
-                  id="settings-match-params"
-                  icon="settings"
-                  title="Ghép cặp"
-                  description="Độ tin cậy và ngưỡng gợi ý dùng chung cho mọi danh mục."
-                >
-                  <h3 className="mb-3 text-body font-semibold text-ink">Độ tin cậy (m)</h3>
-                  <div className="grid gap-x-[18px] min-[601px]:grid-cols-2">
-                    {RELIABILITY_FIELDS.map(({ key, label }) => (
-                      <Fragment key={key}>
-                        {field(key, label, '', '', { min: 0.01, max: 0.99, step: 0.01 })}
-                      </Fragment>
-                    ))}
-                  </div>
-
-                  <h3 className="mt-5 mb-3 border-t border-primary-muted pt-5 text-body font-semibold text-ink">
-                    Ngưỡng gợi ý
-                  </h3>
-                  <div className="grid gap-x-[18px] min-[601px]:grid-cols-2">
-                    {field('strongThreshold', 'Gợi ý mạnh', bitsHint('strongThreshold'), '%', {
-                      min: 1,
-                      max: 99,
-                    })}
-                    {field('weakThreshold', 'Gợi ý yếu', bitsHint('weakThreshold'), '%', {
-                      min: 1,
-                      max: 99,
-                    })}
-                  </div>
-
-                  <details
-                    open={advancedOpen}
-                    onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
-                    className="rounded-lg border border-line bg-surface-muted"
-                  >
-                    <summary className="cursor-pointer rounded-lg px-4 py-3 text-small font-semibold text-primary outline-none hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-focus/30">
-                      Nâng cao
-                    </summary>
-                    <div className="border-t border-line px-4 pt-4">
-                      {field('priorOdds', 'Xác suất tiên nghiệm p₀ = 1 / N', priorHint(), 'N', {
-                        min: 2,
-                        max: 100000,
-                      })}
-                      <div className="grid gap-x-[18px] min-[601px]:grid-cols-2">
-                        {field('timeTolerance', 'Dung sai thời gian ε', '', 'ngày', {
-                          min: 0,
-                          max: 30,
-                        })}
-                        {field('sMin', 'Điểm tối thiểu Sₘᵢₙ', '', '', {
-                          min: 0.01,
-                          max: 0.5,
-                          step: 0.01,
-                        })}
-                      </div>
-                      {field(
-                        'uFloor',
-                        'Mức sàn độ hiếm u',
-                        'Áp dụng cho độ hiếm của danh mục và giá trị thuộc tính.',
-                        '',
-                        { min: 0.001, max: 0.1, step: 0.001 }
-                      )}
-                    </div>
-                  </details>
-                </SettingsCard>
-              )}
-
-              {activeTab === 'timeThresholds' && (
-                <SettingsCard
-                  id="settings-time-thresholds"
-                  icon="flag"
-                  title="Thời hạn"
-                  description="Thiết lập thời hạn xử lý báo cáo và lịch gửi email nhắc cho các hội thoại đang mở."
-                >
-                  {field(
-                    'reportDays',
-                    'Thời hạn xử lý báo cáo',
-                    'Tính từ khi tiếp nhận báo cáo chưa được xử lý.',
-                    'ngày',
-                    { min: 1, max: 365, step: 1 }
-                  )}
-                  <div className="grid gap-x-[18px] border-t border-primary-muted pt-5 min-[601px]:grid-cols-2">
-                    {field(
-                      'contactHours',
-                      'Thời gian chờ nhắc liên hệ',
-                      'Tính từ lúc có người trả lời đúng câu hỏi xác minh; gửi email nếu người đăng chưa truy cập lại.',
-                      'giờ',
-                      { min: 1, max: 72, step: 1 }
+              {SETTINGS_TABS.map((tab) => {
+                const selected = activeTab === tab.key
+                return (
+                  <button
+                    key={tab.key}
+                    id={`settings-tab-${tab.key}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls="settings-tab-panel"
+                    style={{ '--tab': tab.shade }}
+                    className={cx(
+                      'flex min-w-0 shrink-0 cursor-pointer items-center gap-2.5 border-b-2 px-4 py-3 text-left text-lead font-semibold transition-colors',
+                      selected
+                        ? 'border-primary text-tone'
+                        : 'border-transparent text-ink-muted hover:text-tone',
+                      focusRing
                     )}
+                    onClick={() => changeTab(tab.key)}
+                  >
+                    <span
+                      className={cx(
+                        'grid size-7 shrink-0 place-items-center rounded-full border transition-colors',
+                        selected
+                          ? 'border-(--tab) bg-(--tab) text-white'
+                          : 'border-(--tab)/25 bg-(--tab)/6 text-(--tab)/60'
+                      )}
+                    >
+                      <Icon name={tab.icon} size={14} />
+                    </span>
+                    <span className="min-w-0 leading-snug">{tab.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <fieldset
+              disabled={saving || readOnly}
+              className="m-0 min-w-0 border-0 p-0"
+              aria-busy={saving}
+            >
+              <div
+                id="settings-tab-panel"
+                role="tabpanel"
+                aria-labelledby={`settings-tab-${activeTab}`}
+                tabIndex={0}
+                className="flex flex-col"
+              >
+                {activeTab === 'matching' && (
+                  <SettingsCard
+                    id="settings-match-params"
+                    title="Ghép cặp"
+                    description="Độ tin cậy và ngưỡng gợi ý dùng chung cho mọi danh mục."
+                  >
+                    <h3 className="mb-3 text-body font-semibold text-ink">Độ tin cậy (m)</h3>
+                    <div className="grid gap-x-[18px] min-[601px]:grid-cols-2">
+                      {RELIABILITY_FIELDS.map(({ key, label }) => (
+                        <Fragment key={key}>
+                          {field(key, label, '', '', { min: 0.01, max: 0.99, step: 0.01 })}
+                        </Fragment>
+                      ))}
+                    </div>
+
+                    <h3 className="mt-5 mb-3 border-t border-primary-muted pt-5 text-body font-semibold text-ink">
+                      Ngưỡng gợi ý
+                    </h3>
+                    <div className="grid gap-x-[18px] min-[601px]:grid-cols-2">
+                      {field('strongThreshold', 'Gợi ý mạnh', bitsHint('strongThreshold'), '%', {
+                        min: 1,
+                        max: 99,
+                      })}
+                      {field('weakThreshold', 'Gợi ý yếu', bitsHint('weakThreshold'), '%', {
+                        min: 1,
+                        max: 99,
+                      })}
+                    </div>
+
+                    <details
+                      open={advancedOpen}
+                      onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+                      className="rounded-lg border border-line bg-surface-muted"
+                    >
+                      <summary className="cursor-pointer rounded-lg px-4 py-3 text-small font-semibold text-primary outline-none hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-focus/30">
+                        Nâng cao
+                      </summary>
+                      <div className="border-t border-line px-4 pt-4">
+                        {field('priorOdds', 'Xác suất tiên nghiệm p₀ = 1 / N', priorHint(), 'N', {
+                          min: 2,
+                          max: 100000,
+                        })}
+                        <div className="grid gap-x-[18px] min-[601px]:grid-cols-2">
+                          {field('timeTolerance', 'Dung sai thời gian ε', '', 'ngày', {
+                            min: 0,
+                            max: 30,
+                          })}
+                          {field('sMin', 'Điểm tối thiểu Sₘᵢₙ', '', '', {
+                            min: 0.01,
+                            max: 0.5,
+                            step: 0.01,
+                          })}
+                        </div>
+                        {field(
+                          'uFloor',
+                          'Mức sàn độ hiếm u',
+                          'Áp dụng cho độ hiếm của danh mục và giá trị thuộc tính.',
+                          '',
+                          { min: 0.001, max: 0.1, step: 0.001 }
+                        )}
+                      </div>
+                    </details>
+                  </SettingsCard>
+                )}
+
+                {activeTab === 'timeThresholds' && (
+                  <SettingsCard
+                    id="settings-time-thresholds"
+                    title="Thời hạn"
+                    description="Thiết lập thời hạn xử lý báo cáo và lịch gửi email nhắc cho các hội thoại đang mở."
+                  >
                     {field(
-                      'returnReminderDays',
-                      'Nhắc nếu hội thoại vẫn mở sau',
-                      'Chỉ nhắc khi hội thoại chưa được đánh dấu “Đã trao trả” hoặc “Đã đóng”.',
+                      'reportDays',
+                      'Thời hạn xử lý báo cáo',
+                      'Tính từ khi tiếp nhận báo cáo chưa được xử lý.',
                       'ngày',
                       { min: 1, max: 365, step: 1 }
                     )}
-                  </div>
-                </SettingsCard>
-              )}
+                    <div className="grid gap-x-[18px] border-t border-primary-muted pt-5 min-[601px]:grid-cols-2">
+                      {field(
+                        'contactHours',
+                        'Thời gian chờ nhắc liên hệ',
+                        'Tính từ lúc có người trả lời đúng câu hỏi xác minh; gửi email nếu người đăng chưa truy cập lại.',
+                        'giờ',
+                        { min: 1, max: 72, step: 1 }
+                      )}
+                      {field(
+                        'returnReminderDays',
+                        'Nhắc nếu hội thoại vẫn mở sau',
+                        'Chỉ nhắc khi hội thoại chưa được đánh dấu “Đã trao trả” hoặc “Đã đóng”.',
+                        'ngày',
+                        { min: 1, max: 365, step: 1 }
+                      )}
+                    </div>
+                  </SettingsCard>
+                )}
 
-              {activeTab === 'quickReplies' && (
-                <SettingsCard
-                  id="settings-quick-replies"
-                  icon="reply"
-                  title="Mẫu trả lời nhanh"
-                  description="Quản lý các nội dung được sử dụng khi trả lời hội thoại."
-                >
-                  <QuickReplyManager
-                    value={quickReplyDraft}
-                    savedValue={savedQuickReplies}
-                    highlightChanges={Boolean(highlightedChanges)}
-                    linkedTargets={linkedReplyTargets}
-                    linkedActive={linkedTargetActive}
-                    linkedRef={linkedTargetRef}
-                    onChange={changeQuickReplies}
-                    editor={replyEditor}
-                    setEditor={setReplyEditor}
-                    error={
-                      Object.keys(quickReplyErrors).length
-                        ? 'Có mẫu trả lời chưa hợp lệ.'
-                        : Object.entries(serverErrors)
-                            .filter(([key]) => key.startsWith('user') || key.startsWith('internal'))
-                            .map(([, message]) => message)
-                            .join(' ') || null
-                    }
-                  />
-                </SettingsCard>
-              )}
+                {activeTab === 'quickReplies' && (
+                  <SettingsCard
+                    id="settings-quick-replies"
+                    title="Mẫu trả lời nhanh"
+                    description="Quản lý các nội dung được sử dụng khi trả lời hội thoại."
+                  >
+                    <QuickReplyManager
+                      value={quickReplyDraft}
+                      savedValue={savedQuickReplies}
+                      highlightChanges={Boolean(highlightedChanges)}
+                      linkedTargets={linkedReplyTargets}
+                      linkedActive={linkedTargetActive}
+                      linkedRef={linkedTargetRef}
+                      onChange={changeQuickReplies}
+                      editor={replyEditor}
+                      setEditor={setReplyEditor}
+                      error={
+                        Object.keys(quickReplyErrors).length
+                          ? 'Có mẫu trả lời chưa hợp lệ.'
+                          : Object.entries(serverErrors)
+                              .filter(
+                                ([key]) => key.startsWith('user') || key.startsWith('internal')
+                              )
+                              .map(([, message]) => message)
+                              .join(' ') || null
+                      }
+                    />
+                  </SettingsCard>
+                )}
 
-              {activeTab === 'pagination' && (
-                <SettingsCard
-                  id="settings-pagination"
-                  icon="list"
-                  title="Phân trang"
-                  description="Số mục hiển thị trên mỗi trang trong các danh sách admin và moderator."
-                >
-                  {field('paginationPageSize', 'Số mục trên mỗi trang', '', 'mục', {
-                    min: 1,
-                    max: 100,
-                    step: 1,
-                  })}
-                </SettingsCard>
-              )}
+                {activeTab === 'pagination' && (
+                  <SettingsCard
+                    id="settings-pagination"
+                    title="Phân trang"
+                    description="Số mục hiển thị trên mỗi trang trong các danh sách admin và moderator."
+                  >
+                    {field('paginationPageSize', 'Số mục trên mỗi trang', '', 'mục', {
+                      min: 1,
+                      max: 100,
+                      step: 1,
+                    })}
+                  </SettingsCard>
+                )}
 
-              <div className="flex justify-end gap-2.5 max-sm:[&>button]:flex-1">
-                <Button
-                  type="button"
-                  className="h-auto min-h-[43px] px-[17px] text-small max-sm:px-2.5"
-                  disabled={!activeSectionDirty}
-                  icon="reset"
-                  onClick={requestDiscard}
-                >
-                  Hủy thay đổi
-                </Button>
-                <Button
-                  className="h-auto min-h-[43px] px-[17px] text-small max-sm:px-2.5"
-                  type="submit"
-                  variant="primary"
-                  disabled={saveDisabled}
-                  icon="save"
-                >
-                  {saving ? 'Đang lưu…' : 'Lưu cấu hình'}
-                </Button>
+                <div className="flex justify-end gap-2.5 border-t border-line px-6 py-4 max-sm:px-[17px] max-sm:[&>button]:flex-1">
+                  <Button
+                    type="button"
+                    className="h-auto min-h-[43px] px-[17px] text-small max-sm:px-2.5"
+                    disabled={!activeSectionDirty}
+                    icon="reset"
+                    onClick={requestDiscard}
+                  >
+                    Hủy thay đổi
+                  </Button>
+                  <Button
+                    className="h-auto min-h-[43px] px-[17px] text-small max-sm:px-2.5"
+                    type="submit"
+                    variant="primary"
+                    disabled={saveDisabled}
+                    icon="save"
+                  >
+                    {saving ? 'Đang lưu…' : 'Lưu cấu hình'}
+                  </Button>
+                </div>
               </div>
-            </div>
-          </fieldset>
+            </fieldset>
+          </div>
         </form>
 
         {pendingNavigation && (

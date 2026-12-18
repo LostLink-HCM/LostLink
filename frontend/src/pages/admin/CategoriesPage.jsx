@@ -72,7 +72,7 @@ export default function Categories() {
     }
   }, [])
   // Màn hình rộng: danh sách danh mục thành cột trái; hẹp hơn thì dùng dropdown phía trên
-  const wide = useMediaQuery('(min-width: 64rem)')
+  const wide = useMediaQuery('(min-width: 80rem)')
   const headerSlot = useHeaderSlot()
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedId = searchParams.get('category')
@@ -268,7 +268,7 @@ export default function Categories() {
   })
 
   return (
-    <div className="mx-auto max-w-[1640px] px-8 pt-7 pb-10 text-ink max-[1200px]:px-[22px] max-sm:px-4 max-sm:pt-[22px]">
+    <div className="w-full px-4 pt-7 pb-10 text-ink max-sm:pt-[22px]">
       {categoryState.error && (
         <div
           role="alert"
@@ -323,7 +323,7 @@ export default function Categories() {
           {missing ? 'Đối tượng không còn tồn tại.' : 'Không tìm thấy danh mục trên trang quản lý.'}
         </p>
       )}
-      <div className="lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <div className="xl:grid xl:grid-cols-[252px_minmax(0,1fr)] xl:items-start xl:gap-5">
         {wide ? (
           <CategorySidebar
             categories={sortedCategories}
@@ -356,7 +356,7 @@ export default function Categories() {
         <div className="min-w-0">
           {selected && (
             <section
-              className="min-w-0 overflow-clip rounded-2xl border border-line bg-white shadow-[0_4px_14px_#16233a0d]"
+              className="min-w-0 overflow-clip rounded-2xl border border-transparent bg-white shadow-[0_4px_14px_#16233a0d]"
               aria-label={`Chi tiết danh mục ${selected.name}`}
             >
               <header className="border-b border-line bg-surface-muted px-6 pt-5 max-[1100px]:px-4.5 max-[1100px]:pt-4 max-sm:px-4 max-sm:pt-4">

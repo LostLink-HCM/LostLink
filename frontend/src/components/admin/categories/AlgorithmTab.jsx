@@ -52,7 +52,7 @@ function Preview({ form, valid, frequency, sMin }) {
     >
       <h3 className="m-0 flex items-center gap-2 text-body font-semibold text-tone">
         <Icon name="eye" size={16} />
-        Xem trước (chỉ đọc)
+        Xem trước
       </h3>
       <dl className="mt-3.5 grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
         <Stat

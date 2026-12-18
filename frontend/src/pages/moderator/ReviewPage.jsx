@@ -450,29 +450,30 @@ export default function Review() {
               </option>
             ))}
           </FilterSelect>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <ResetFiltersButton
-              label="Đặt lại bộ lọc và tải lại danh sách"
-              count={activeFilters.length}
-              onClick={resetAllFilters}
-              className="shadow-md"
-            />
-            <Button
-              className="shadow-md"
-              onClick={exportCsv}
-              disabled={csvExporting || !filtered.length}
-            >
-              {csvExporting ? (
-                'Đang xuất…'
-              ) : (
-                <>
-                  <Icon name="download" />
-                  Xuất CSV
-                </>
-              )}
-            </Button>
-          </div>
-          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline />
+          <DateRange from={filters.from} to={filters.to} onChange={changeFilter} inline>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <ResetFiltersButton
+                label="Đặt lại bộ lọc và tải lại danh sách"
+                count={activeFilters.length}
+                onClick={resetAllFilters}
+                className="shadow-md"
+              />
+              <Button
+                className="shadow-md"
+                onClick={exportCsv}
+                disabled={csvExporting || !filtered.length}
+              >
+                {csvExporting ? (
+                  'Đang xuất…'
+                ) : (
+                  <>
+                    <Icon name="download" />
+                    Xuất CSV
+                  </>
+                )}
+              </Button>
+            </div>
+          </DateRange>
         </section>
 
         {/* Tổng số và phân trang chung một hàng phía trên bảng */}

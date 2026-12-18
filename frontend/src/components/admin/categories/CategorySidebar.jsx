@@ -52,11 +52,14 @@ export default function CategorySidebar({
   return (
     <aside
       aria-label="Danh sách danh mục"
-      className="sticky top-[calc(var(--sticky-offset,0px)+1.25rem)] flex max-h-[calc(100dvh-var(--sticky-offset,0px)-2.5rem)] min-w-0 flex-col rounded-2xl border border-line bg-white shadow-[0_4px_14px_#16233a0d]"
+      className="sticky top-[calc(var(--sticky-offset,0px)+1.25rem)] flex max-h-[calc(100dvh-var(--sticky-offset,0px)-2.5rem)] min-w-0 flex-col rounded-2xl border border-transparent bg-white shadow-[0_4px_14px_#16233a0d]"
     >
       <div className="border-b border-line p-3">
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <label htmlFor={inputId} className="text-small font-semibold text-ink-secondary">
+          <label
+            htmlFor={inputId}
+            className="shrink-0 text-small font-semibold whitespace-nowrap text-ink-secondary"
+          >
             Danh mục: {total}
           </label>
           <button
