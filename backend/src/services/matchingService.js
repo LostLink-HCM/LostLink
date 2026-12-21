@@ -173,6 +173,7 @@ const attributeFeatures = (lost, found, ctx) => {
     const m = meta.mProb
     const u = ctx.valueU(attributeValue, attribute)
     if (!Number.isFinite(m) || m <= 0 || m > 0.95 || !hasInformativeEvidence(m, u)) continue
+    // Post creation/edit resolves aliases to canonical AttributeValue IDs before saving.
     const same = other === String(attributeValue)
     if (!same && meta.matchRole === 'exclude') return null
     features.push(
