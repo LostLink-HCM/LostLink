@@ -31,7 +31,6 @@ const RANGE_HOURS = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 }
 const HOT_WINDOW_MS = 7 * 24 * HOUR
 // Bài đã trao trả vẫn hiện thêm 7 ngày rồi tự ẩn
 const RETURNED_LISTED_MS = 7 * 24 * HOUR
-const EXCERPT_MAX = 160
 const MAX_KEYWORDS = 8
 const DETAIL_COMMENTS_MAX = 50
 // Một người mở lại cùng bài trong 24 giờ chỉ tính một lượt xem
@@ -276,9 +275,6 @@ const findCategoryId = async (slug) => {
   return category._id
 }
 
-const excerpt = (text) =>
-  text.length > EXCERPT_MAX ? `${text.slice(0, EXCERPT_MAX).trimEnd()}…` : text
-
 // Người đăng/người bình luận: chỉ tên và ảnh đại diện. Chưa có ảnh thì null, không bỏ field
 const toAuthor = (user) =>
   user ? { username: user.username, avatarUrl: user.avatarUrl || null } : null
@@ -294,7 +290,8 @@ const toPostCard = (post) => ({
     ? { slug: post.category.slug, name: post.category.name, icon: post.category.icon }
     : null,
   title: post.title,
-  excerpt: excerpt(post.description),
+  // Trả đủ mô tả, card tự cắt 2 dòng và mở bằng nút Xem thêm
+  description: post.description,
   coverImage: post.images?.[0]?.url ?? null,
   imageCount: post.images?.length ?? 0,
   area: post.area,
