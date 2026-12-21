@@ -1,64 +1,64 @@
-# Coding Convention – LostLink
+# Quy ước viết mã – LostLink
 
-## 1. Required tools
+## 1. Công cụ bắt buộc
 
-| Tool         | Scope                         | Config                           | Command                                   | CI                                        |
-| ------------ | ----------------------------- | -------------------------------- | ----------------------------------------- | ----------------------------------------- |
-| Prettier     | Whole repo (JS, JSX, MD)      | `.prettierrc`, `.prettierignore` | `npm run format` / `npm run format:check` | Job `Format (prettier)`                   |
-| EditorConfig | Whole repo                    | `.editorconfig`                  | Applied by the editor                     | –                                         |
-| oxlint       | `backend/`, `frontend/`       | `.oxlintrc.json` in each folder  | `npm run lint` in each folder             | Job `Backend (lint)`, `Frontend (lint …)` |
-| jscpd        | `backend/src`, `frontend/src` | `.jscpd.json`                    | `npm run duplication:check`               | Job `Duplication (jscpd)`                 |
-| gitleaks     | Git history                   | Default                          | –                                         | Job `Secret scan (gitleaks)`              |
+| Công cụ      | Phạm vi                       | Cấu hình                            | Lệnh                                      | CI                                        |
+| ------------ | ----------------------------- | ----------------------------------- | ----------------------------------------- | ----------------------------------------- |
+| Prettier     | Toàn repo (JS, JSX, MD)       | `.prettierrc`, `.prettierignore`    | `npm run format` / `npm run format:check` | Job `Format (prettier)`                   |
+| EditorConfig | Toàn repo                     | `.editorconfig`                     | Trình soạn thảo tự áp dụng                | –                                         |
+| oxlint       | `backend/`, `frontend/`       | `.oxlintrc.json` trong từng thư mục | `npm run lint` trong từng thư mục         | Job `Backend (lint)`, `Frontend (lint …)` |
+| jscpd        | `backend/src`, `frontend/src` | `.jscpd.json`                       | `npm run duplication:check`               | Job `Duplication (jscpd)`                 |
+| gitleaks     | Lịch sử Git                   | Mặc định                            | –                                         | Job `Secret scan (gitleaks)`              |
 
-Run the CI checks locally with `npm run ci` (at the repo root): format, duplication, lint, backend
-tests, frontend unit tests, build, E2E and audit. Only the Docker image scan and the secret scan run
-on GitHub alone.
+Chạy các bước kiểm tra của CI trên máy bằng `npm run ci` (ở thư mục gốc): định dạng, mã trùng lặp,
+lint, test backend, unit test frontend, build, E2E và audit. Chỉ có bước quét Docker image và quét
+secret là chạy riêng trên GitHub.
 
-**Duplication target: at most 3%** of the lines in `backend/src` and `frontend/src` (tests are not
-counted). `jscpd` exits with an error above the threshold, so CI blocks the PR; the HTML report is
-uploaded as the `jscpd-report` artifact.
+**Mục tiêu mã trùng lặp: tối đa 3%** số dòng trong `backend/src` và `frontend/src` (không tính
+test). `jscpd` báo lỗi khi vượt ngưỡng nên CI chặn PR; báo cáo HTML được tải lên thành artifact
+`jscpd-report`.
 
-**Lint target: 0 errors, 0 warnings.** The `lint` script runs `oxlint --deny-warnings`, so a single
-warning fails the command and CI blocks the PR. Backend-specific rules (`backend/.oxlintrc.json`):
+**Mục tiêu lint: 0 lỗi, 0 cảnh báo.** Script `lint` chạy `oxlint --deny-warnings`, nên chỉ một cảnh
+báo cũng làm lệnh thất bại và CI chặn PR. Các quy tắc riêng của backend (`backend/.oxlintrc.json`):
 
-- `no-unused-vars`: unused variables or parameters are errors; prefix the name with `_` to keep one.
-- `eqeqeq`: always use `===`/`!==`; only `== null` is allowed, to check `null` and `undefined` at once.
-- `no-var`, `prefer-const`: no `var`; declare variables that are never reassigned with `const`.
+- `no-unused-vars`: biến hoặc tham số không dùng là lỗi; muốn giữ lại thì đặt tên bắt đầu bằng `_`.
+- `eqeqeq`: luôn dùng `===`/`!==`; chỉ cho phép `== null` để kiểm tra cùng lúc `null` và `undefined`.
+- `no-var`, `prefer-const`: không dùng `var`; biến không bị gán lại thì khai báo bằng `const`.
 
-Do not disable a rule with an `oxlint-disable` comment without stating the reason.
+Không tắt quy tắc bằng comment `oxlint-disable` mà không ghi lý do.
 
-## 2. Formatting
+## 2. Định dạng
 
-Decided by Prettier and EditorConfig, so **formatting is not discussed in review**:
+Do Prettier và EditorConfig quyết định, nên **không bàn về định dạng khi review**:
 
-- 2-space indentation, LF line endings, UTF-8, final newline.
-- No semicolons; single quotes `'...'`.
-- Maximum line length of 100 characters.
-- ES5 trailing commas (multi-line arrays and objects).
-- Arrow functions always wrap parameters in parentheses: `(x) => x * 2`.
+- Thụt lề 2 dấu cách, xuống dòng kiểu LF, mã hóa UTF-8, có dòng trống cuối tệp.
+- Không dùng dấu chấm phẩy; dùng nháy đơn `'...'`.
+- Mỗi dòng dài tối đa 100 ký tự.
+- Dấu phẩy cuối theo kiểu ES5 (mảng và object viết trên nhiều dòng).
+- Arrow function luôn đặt tham số trong ngoặc: `(x) => x * 2`.
 
-## 3. Naming
+## 3. Đặt tên
 
-### 3.1. Identifiers
+### 3.1. Định danh
 
-| Kind                                     | Style              | Example                              |
-| ---------------------------------------- | ------------------ | ------------------------------------ |
-| Variables, functions, parameters         | camelCase          | `listPosts`, `accessToken`           |
-| React components, models, classes        | PascalCase         | `PostCard`, `PostLike`, `ApiError`   |
-| Module-level constants                   | UPPER_SNAKE_CASE   | `COMMENT_MAX`, `HCM_CITY_ID`         |
-| React hooks                              | `use` + PascalCase | `usePostFeed`, `useInfiniteScroll`   |
-| Booleans                                 | `is/has/can…`      | `isForm`, `hasMore`                  |
-| Required but unused parameters/variables | `_` prefix         | `errorHandler(err, req, res, _next)` |
+| Loại                                   | Kiểu               | Ví dụ                                |
+| -------------------------------------- | ------------------ | ------------------------------------ |
+| Biến, hàm, tham số                     | camelCase          | `listPosts`, `accessToken`           |
+| Component React, model, class          | PascalCase         | `PostCard`, `PostLike`, `ApiError`   |
+| Hằng số cấp module                     | UPPER_SNAKE_CASE   | `COMMENT_MAX`, `HCM_CITY_ID`         |
+| React hook                             | `use` + PascalCase | `usePostFeed`, `useInfiniteScroll`   |
+| Giá trị boolean                        | `is/has/can…`      | `isForm`, `hasMore`                  |
+| Tham số/biến bắt buộc nhưng không dùng | Tiền tố `_`        | `errorHandler(err, req, res, _next)` |
 
-Identifiers (variables, functions, files) are written in **English**.
+Định danh (biến, hàm, tên tệp) được viết bằng **tiếng Anh**.
 
-### 3.2. File names
+### 3.2. Tên tệp
 
 **Backend** (`backend/src/`):
 
-| Folder                   | Convention                    | Example                               |
+| Thư mục                  | Quy ước                       | Ví dụ                                 |
 | ------------------------ | ----------------------------- | ------------------------------------- |
-| `models/`                | PascalCase, singular noun     | `Post.js`, `PostLike.js`              |
+| `models/`                | PascalCase, danh từ số ít     | `Post.js`, `PostLike.js`              |
 | `controllers/`           | `<resource>Controller.js`     | `postController.js`                   |
 | `services/`              | `<resource>Service.js`        | `postService.js`, `emailService.js`   |
 | `routes/`                | `<resource>Routes.js`         | `postRoutes.js`                       |
@@ -69,120 +69,122 @@ Identifiers (variables, functions, files) are written in **English**.
 
 **Frontend** (`frontend/src/`):
 
-| Folder          | Convention                     | Example                            |
-| --------------- | ------------------------------ | ---------------------------------- |
-| `pages/`        | PascalCase + `Page.jsx` suffix | `HomePage.jsx`, `EditPostPage.jsx` |
-| `components/`   | PascalCase `.jsx`              | `PostCard.jsx`, `FeedFilters.jsx`  |
-| `hooks/`        | `useXxx.js`                    | `usePostFeed.js`                   |
-| `api/`          | camelCase, plural, by resource | `posts.js`, `notifications.js`     |
-| `lib/`, `data/` | camelCase                      | `passwordRules.js`, `homeFeed.js`  |
-| `tests/unit/`   | camelCase + `.test.js`         | `passwordRules.test.js`            |
-| `tests/e2e/`    | kebab-case + `.spec.js`        | `compose-post.spec.js`             |
+| Thư mục         | Quy ước                            | Ví dụ                              |
+| --------------- | ---------------------------------- | ---------------------------------- |
+| `pages/`        | PascalCase + hậu tố `Page.jsx`     | `HomePage.jsx`, `EditPostPage.jsx` |
+| `components/`   | PascalCase `.jsx`                  | `PostCard.jsx`, `FeedFilters.jsx`  |
+| `hooks/`        | `useXxx.js`                        | `usePostFeed.js`                   |
+| `api/`          | camelCase, số nhiều, theo resource | `posts.js`, `notifications.js`     |
+| `lib/`, `data/` | camelCase                          | `passwordRules.js`, `homeFeed.js`  |
+| `tests/unit/`   | camelCase + `.test.js`             | `passwordRules.test.js`            |
+| `tests/e2e/`    | kebab-case + `.spec.js`            | `compose-post.spec.js`             |
 
-Files containing JSX use `.jsx`; plain logic files use `.js`.
+Tệp có JSX dùng đuôi `.jsx`; tệp chỉ chứa logic dùng đuôi `.js`.
 
 ## 4. Backend
 
-### 4.1. Layers
+### 4.1. Phân tầng
 
-A request passes through the layers in order, and **each layer does only its own job**:
+Một request đi qua các tầng theo thứ tự, và **mỗi tầng chỉ làm đúng việc của mình**:
 
 ```
 routes → middleware (auth, rate limit, validation) → controller → service → model
 ```
 
-| Layer          | Does                                                        | Does not                                 |
-| -------------- | ----------------------------------------------------------- | ---------------------------------------- |
-| `routes/`      | Declares paths, wires middleware and controllers            | Contain logic                            |
-| `middleware/`  | Authentication, authorization, rate limiting, validation    | Run business queries                     |
-| `controllers/` | Reads input from `req`, calls a service, sends the response | `require` models, contain business logic |
-| `services/`    | Business logic, model queries, throws `ApiError`            | Touch `req`/`res`                        |
-| `models/`      | Mongoose schemas, indexes, data constraints                 | Call services                            |
+| Tầng           | Làm                                                           | Không làm                             |
+| -------------- | ------------------------------------------------------------- | ------------------------------------- |
+| `routes/`      | Khai báo đường dẫn, nối middleware với controller             | Chứa logic                            |
+| `middleware/`  | Xác thực, phân quyền, giới hạn tần suất, kiểm tra dữ liệu vào | Chạy truy vấn nghiệp vụ               |
+| `controllers/` | Đọc dữ liệu từ `req`, gọi service, gửi response               | `require` model, chứa logic nghiệp vụ |
+| `services/`    | Logic nghiệp vụ, truy vấn model, ném `ApiError`               | Đụng tới `req`/`res`                  |
+| `models/`      | Schema Mongoose, chỉ mục, ràng buộc dữ liệu                   | Gọi service                           |
 
-### 4.2. Modules
+### 4.2. Module
 
-- The backend uses **CommonJS** (`require` / `module.exports`). Do not mix in `import`/`export`.
-- `require` order: external packages first, a blank line, then internal modules.
-- Each file exports an object of named functions: `module.exports = { listPosts, getPost }`.
+- Backend dùng **CommonJS** (`require` / `module.exports`). Không trộn `import`/`export`.
+- Thứ tự `require`: thư viện bên ngoài trước, một dòng trống, rồi tới module nội bộ.
+- Mỗi tệp export một object gồm các hàm có tên: `module.exports = { listPosts, getPost }`.
 
-### 4.3. Input validation
+### 4.3. Kiểm tra dữ liệu vào
 
-- Use `express-validator`. Rule sets live in `middleware/validation/<resource>Validation.js` and their
-  names end with `Rules` (`createPostRules`, `commentBodyRules`).
-- Always follow a rule set with the `validate` middleware, which returns 422 with per-field `details`.
-- Length and value limits are named constants (`COMMENT_MAX`), never literal numbers inside rules.
+- Dùng `express-validator`. Bộ quy tắc nằm trong `middleware/validation/<resource>Validation.js` và
+  tên kết thúc bằng `Rules` (`createPostRules`, `commentBodyRules`).
+- Luôn đặt middleware `validate` ngay sau bộ quy tắc; middleware này trả về 422 kèm `details` theo
+  từng trường.
+- Giới hạn độ dài và giá trị là hằng số có tên (`COMMENT_MAX`), không viết số trực tiếp trong quy tắc.
 
-### 4.4. Error handling and response format
+### 4.4. Xử lý lỗi và định dạng response
 
-- Wrap controllers in `asyncHandler`; **do not** write `try/catch` just to forward errors.
-- Throw business errors with `ApiError` (`ApiError.notFound(...)`, `ApiError.forbidden(msg, code)`…).
-  Services never call `res.status(4xx).json(...)` themselves.
-- All errors end up in `errorMiddleware`: only 5xx errors are logged and sent to Sentry; in production
-  the response never includes `stack` or the name of a duplicated field.
-- Success response: `{ success: true, data }`.
-- Error response: `{ success: false, message, code?, details? }`.
+- Bọc controller bằng `asyncHandler`; **không** viết `try/catch` chỉ để chuyển lỗi đi tiếp.
+- Ném lỗi nghiệp vụ bằng `ApiError` (`ApiError.notFound(...)`, `ApiError.forbidden(msg, code)`…).
+  Service không tự gọi `res.status(4xx).json(...)`.
+- Mọi lỗi đều đi tới `errorMiddleware`: chỉ lỗi 5xx được ghi log và gửi lên Sentry; ở production,
+  response không bao giờ chứa `stack` hay tên trường bị trùng.
+- Response thành công: `{ success: true, data }`.
+- Response lỗi: `{ success: false, message, code?, details? }`.
 
 ## 5. Frontend
 
-- The frontend uses **ES modules** (`import`/`export`).
-- Components are functions, `export default function ComponentName()`, one main component per file.
-- Follow the Rules of Hooks (oxlint enforces it as an `error`). Logic shared across pages goes into a
-  hook in `hooks/`.
-- **Call the API only through `src/api/*`**, which uses the shared client `src/lib/api.js` (attaches the
-  token, refreshes it, normalizes errors into `ApiError`). Never call `fetch` directly in a component.
-- Show field errors under their inputs using `error.fieldErrors`.
-- Folders are split by user role: `user/`, `moderator/`, `admin/`; shared parts go in `common/` or
-  `backoffice/`.
-- Styling uses Tailwind CSS; combine conditional classes with the `cx` helper.
+- Frontend dùng **ES module** (`import`/`export`).
+- Component viết dạng hàm, `export default function ComponentName()`, mỗi tệp một component chính.
+- Tuân theo Rules of Hooks (oxlint bắt buộc ở mức `error`). Logic dùng chung cho nhiều trang đưa vào
+  một hook trong `hooks/`.
+- **Chỉ gọi API qua `src/api/*`**, các hàm này dùng client chung `src/lib/api.js` (gắn token, làm
+  mới token, chuẩn hóa lỗi thành `ApiError`). Không gọi `fetch` trực tiếp trong component.
+- Hiển thị lỗi của từng trường ngay dưới ô nhập bằng `error.fieldErrors`.
+- Thư mục chia theo vai trò người dùng: `user/`, `moderator/`, `admin/`; phần dùng chung đặt trong
+  `common/` hoặc `backoffice/`.
+- Giao diện dùng Tailwind CSS; ghép class có điều kiện bằng hàm `cx`.
 
-## 6. Configuration and secrets
+## 6. Cấu hình và secret
 
-- In the backend, environment variables (`.env`) are read only in `src/config/env.js`; other files get
-  values from the `env` object it exports instead of reading `process.env` directly.
-- The frontend only uses `VITE_`-prefixed variables through `import.meta.env`.
-- Never commit `.env`. When adding a variable, update `.env.example` and the README.
-- Never hard-code API keys, passwords or tokens in code or tests.
+- Ở backend, biến môi trường (`.env`) chỉ được đọc trong `src/config/env.js`; các tệp khác lấy giá
+  trị từ object `env` mà tệp này export, không đọc trực tiếp `process.env`.
+- Frontend chỉ dùng biến có tiền tố `VITE_` qua `import.meta.env`.
+- Không bao giờ commit `.env`. Khi thêm biến mới, cập nhật `.env.example` và README.
+- Không bao giờ ghi cứng khóa API, mật khẩu hay token trong mã nguồn hoặc test.
 
-## 7. Git and pull requests
+## 7. Git và Pull Request
 
-- **Branches:** `<type>/<short-description>`, e.g. `feat/post-draft`, `fix/login-redirect`,
-  `ci/e2e-cache`. Never commit directly to `main`.
-- **Commits:** follow [Conventional Commits](https://www.conventionalcommits.org/), in English, imperative
-  mood: `<type>(<scope>): <description>`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `style`,
-  `chore`, `ci`.
+- **Nhánh:** `<type>/<mô-tả-ngắn>`, ví dụ `feat/post-draft`, `fix/login-redirect`, `ci/e2e-cache`.
+  Không bao giờ commit thẳng vào `main`.
+- **Commit:** theo [Conventional Commits](https://www.conventionalcommits.org/), viết bằng tiếng Anh,
+  dạng mệnh lệnh: `<type>(<scope>): <description>`. Các type: `feat`, `fix`, `refactor`, `test`,
+  `docs`, `style`, `chore`, `ci`.
 
   ```
   feat(posts): edit, delete and close own posts
   test(e2e): make home feed scroll test independent of seed size
   ```
 
-- **Pull requests:** fill in `.github/pull_request_template.md` and get at least one approving review.
+- **Pull Request:** điền theo `.github/pull_request_template.md` và cần ít nhất một lượt review
+  approve.
 
-## 8. Testing
+## 8. Kiểm thử
 
-- Backend tests use `node:test`, `node:assert/strict` and Supertest. Frontend unit tests
-  use Vitest in the Node environment; E2E tests use Playwright.
+- Test backend dùng `node:test`, `node:assert/strict` và Supertest. Unit test frontend dùng Vitest
+  trong môi trường Node; test E2E dùng Playwright.
 
-### Test layers and locations
+### Các tầng kiểm thử và vị trí
 
-| Layer          | Folder                                      | Scope                                                                                                                  |
-| -------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Unit           | `backend/tests/unit`, `frontend/tests/unit` | Test a function or small module in isolation.                                                                          |
-| API            | `backend/tests/api`                         | Test HTTP endpoints, request/response behavior, authentication and authorization.                                      |
-| Integration    | `backend/tests/integration`                 | Test services, models, seeds and database working together; HTTP may be used to set up or observe an integration flow. |
-| E2E/UI         | `frontend/tests/e2e`                        | Test user flows through the browser interface.                                                                         |
-| Non-functional | `backend/tests/non-functional`              | Test focused properties such as input security and access limits.                                                      |
+| Tầng          | Thư mục                                     | Phạm vi                                                                                                                          |
+| ------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Unit          | `backend/tests/unit`, `frontend/tests/unit` | Kiểm thử riêng một hàm hoặc module nhỏ.                                                                                          |
+| API           | `backend/tests/api`                         | Kiểm thử endpoint HTTP, hành vi request/response, xác thực và phân quyền.                                                        |
+| Integration   | `backend/tests/integration`                 | Kiểm thử service, model, seed và cơ sở dữ liệu phối hợp với nhau; có thể dùng HTTP để chuẩn bị hoặc quan sát một luồng tích hợp. |
+| E2E/UI        | `frontend/tests/e2e`                        | Kiểm thử luồng người dùng qua giao diện trình duyệt.                                                                             |
+| Phi chức năng | `backend/tests/non-functional`              | Kiểm thử các thuộc tính riêng như bảo mật dữ liệu vào và giới hạn truy cập.                                                      |
 
-API and Integration are separate layers: API tests verify endpoint behavior over HTTP; Integration
-tests verify collaboration among backend components. Place HTTP tests in Non-functional when their
-primary goal is to verify a non-functional property such as security. Frontend has no separate API
-or Integration suite; browser flows belong in E2E/UI. The `tests/helpers` and `tests/setup`
-directories contain shared utilities and configuration, not test cases.
+API và Integration là hai tầng riêng: test API kiểm tra hành vi của endpoint qua HTTP; test
+Integration kiểm tra sự phối hợp giữa các thành phần backend. Test HTTP được đặt vào tầng Phi chức
+năng khi mục tiêu chính là kiểm tra một thuộc tính phi chức năng như bảo mật. Frontend không có bộ
+test API hay Integration riêng; các luồng trên trình duyệt thuộc tầng E2E/UI. Thư mục `tests/helpers`
+và `tests/setup` chứa tiện ích và cấu hình dùng chung, không chứa test case.
 
-Do not duplicate the same test case across layers. Assign each scenario to the layer that owns the
-behavior being verified; tests in other layers must cover distinct behavior at their own level.
+Không lặp cùng một test case ở nhiều tầng. Mỗi kịch bản thuộc về tầng sở hữu hành vi đang được kiểm
+tra; test ở các tầng khác phải kiểm tra hành vi khác ở đúng mức của tầng đó.
 
-Run individual backend groups from `backend/`:
+Chạy từng nhóm test backend trong thư mục `backend/`:
 
 ```text
 npm run test:unit
@@ -192,23 +194,24 @@ npm run test:non-functional
 npm test
 ```
 
-`npm test` runs all backend tests. Run frontend groups from `frontend/`:
+`npm test` chạy toàn bộ test backend. Chạy từng nhóm test frontend trong thư mục `frontend/`:
 
 ```text
 npm run test:unit
 npm run test:e2e
 ```
 
-- Group related tests with `describe` (`test.describe` in Playwright). Test names state
-  the condition and expected behavior; descriptions may be written in Vietnamese.
-- Changes to business logic include tests for relevant success, invalid input, boundary
-  and permission cases. Business logic bug fixes include a new or updated regression test.
-- Tests run independently and reuse existing fixtures/helpers. Shared seed data may be
-  read, but tests must isolate their changes. Backend `node:test` tests needing a database
-  use `useTestDb()`; E2E uses its own database setup.
-- Mock dependencies outside the behavior being tested. Reset mock calls and changed
-  implementations between tests; restore fake timers after use.
-- E2E tests use the shared fixtures from `tests/helpers/auth.js`. Prefer `getByRole`,
-  `getByLabel` and assertions that wait and retry over fixed delays.
-- Run relevant tests before opening a pull request. Do not skip tests or weaken
-  assertions just to make CI pass.
+- Gom các test liên quan bằng `describe` (`test.describe` trong Playwright). Tên test nêu điều kiện
+  và hành vi mong đợi; phần mô tả có thể viết bằng tiếng Việt.
+- Thay đổi logic nghiệp vụ phải kèm test cho các trường hợp thành công, dữ liệu không hợp lệ, giá trị
+  biên và phân quyền liên quan. Sửa lỗi logic nghiệp vụ phải kèm một regression test mới hoặc được
+  cập nhật.
+- Các test chạy độc lập và dùng lại fixture/helper có sẵn. Có thể đọc dữ liệu seed dùng chung, nhưng
+  test phải cô lập các thay đổi của mình. Test backend `node:test` cần cơ sở dữ liệu thì dùng
+  `useTestDb()`; E2E có phần thiết lập cơ sở dữ liệu riêng.
+- Mock các phụ thuộc nằm ngoài hành vi đang kiểm thử. Reset các lần gọi mock và phần cài đặt đã thay
+  đổi giữa các test; khôi phục fake timer sau khi dùng.
+- Test E2E dùng fixture chung trong `tests/helpers/auth.js`. Ưu tiên `getByRole`, `getByLabel` và các
+  assertion tự chờ và thử lại thay vì chờ cố định.
+- Chạy các test liên quan trước khi mở Pull Request. Không bỏ qua test hay nới lỏng assertion chỉ để
+  CI qua.
