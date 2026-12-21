@@ -102,7 +102,9 @@ const createPostRules = [
   body('category')
     .isString()
     .bail()
-    .matches(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    .trim()
+    .notEmpty()
+    .isLength({ max: 100 })
     .withMessage('Chọn danh mục cho món đồ.'),
 
   body('attributes')
@@ -110,7 +112,13 @@ const createPostRules = [
     .isArray({ max: MAX_ATTRIBUTES })
     .withMessage('Thuộc tính không hợp lệ.'),
   body('attributes.*.attribute').isMongoId().withMessage('Thuộc tính không hợp lệ.'),
-  body('attributes.*.value').isMongoId().withMessage('Giá trị thuộc tính không hợp lệ.'),
+  body('attributes.*.value')
+    .isString()
+    .bail()
+    .trim()
+    .notEmpty()
+    .isLength({ max: 100 })
+    .withMessage('Giá trị thuộc tính không hợp lệ.'),
   body('contents')
     .optional()
     .isArray({ max: MAX_CONTENTS })

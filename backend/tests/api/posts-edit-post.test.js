@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const { afterEach, beforeEach, describe, mock, test } = require('node:test')
 
 const {
+  Alias,
   Category,
   CategoryMatchRelation,
   CategoryMatchRelationMember,
@@ -154,6 +155,32 @@ describe('UC25 - Sửa bài: nạp dữ liệu hiện tại', () => {
 })
 
 describe('UC25 - Sửa bài thành công', () => {
+  test('sửa bài bằng alias vẫn lưu ID danh mục và giá trị thuộc tính chuẩn', async () => {
+    const post = await makePost(owner, wallet.category)
+    await Alias.create([
+      { category: wallet.category._id, term: 'Bóp' },
+      {
+        category: wallet.category._id,
+        term: 'Da bò',
+        attributeValue: wallet.leather._id,
+      },
+    ])
+
+    const form = await editForm(post)
+    const res = await edit(
+      post,
+      toPayload(form, {
+        category: 'bóp',
+        attributes: [{ attribute: String(wallet.material._id), value: 'da bò' }],
+      })
+    )
+
+    assert.equal(res.status, 200, JSON.stringify(res.body))
+    const saved = await Post.findById(post._id).lean()
+    assert.equal(String(saved.category), String(wallet.category._id))
+    assert.equal(String(saved.attributes[0].attributeValue), String(wallet.leather._id))
+  })
+
   test('đổi danh mục lưu trữ: chờ duyệt lại, ẩn gợi ý rồi khôi phục cặp còn phù hợp', async () => {
     const active = await Category.create({
       name: 'Ví đang hoạt động',

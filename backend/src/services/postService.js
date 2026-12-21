@@ -1,5 +1,6 @@
 const { logError } = require('../utils/safeErrorLog')
 const {
+  Alias,
   AttributeValue,
   Category,
   CategoryAttribute,
@@ -21,7 +22,7 @@ const vietmapService = require('./vietmapService')
 const ApiError = require('../utils/ApiError')
 const { hashAnswer } = require('../utils/crypto')
 const { blurPoint, distanceMeters, toGeoLine, toGeoPoint } = require('../utils/geo')
-const { escapeRegex, hasDiacritics, lowercaseText } = require('../utils/text')
+const { escapeRegex, hasDiacritics, lowercaseText, normalizeText } = require('../utils/text')
 const { endOfVnDay, startOfVnDay, vnTimeRange } = require('../utils/vnTime')
 const { notifyPendingPost } = require('./backofficeNotificationEvents')
 
@@ -97,6 +98,146 @@ const keywordCondition = (q) => {
   })
 }
 
+const wordsInTerm = (term) => String(term).match(/[\p{L}\p{N}]+/gu) ?? []
+
+const searchWordCondition = (word, queryWord = word) => {
+  const field = hasDiacritics(queryWord) ? 'searchTextVi' : 'searchText'
+  const value = field === 'searchTextVi' ? lowercaseText(word) : normalizeText(word)
+  return { [field]: { $regex: `(^| )${escapeRegex(value)}` } }
+}
+
+const searchTermCondition = (term, query) => {
+  const words = [...new Set(wordsInTerm(term).slice(0, MAX_KEYWORDS))]
+  return words.length ? { $and: words.map((word) => searchWordCondition(word, query)) } : null
+}
+
+const aliasAwareTextCondition = async (q) => {
+  const queryWords = lowercaseText(q).split(' ').filter(Boolean).slice(0, MAX_KEYWORDS)
+  const queryTerms = [...new Set([lowercaseText(q), ...queryWords].filter(Boolean))]
+  const collation = { locale: 'vi', strength: 1 }
+  const [aliasMatches, canonicalCategories, canonicalValues] = await Promise.all([
+    Alias.find({ term: { $in: queryTerms } })
+      .collation(collation)
+      .select('term category attributeValue')
+      .lean(),
+    Category.find({
+      isActive: { $ne: false },
+      $or: [{ name: { $in: queryTerms } }, { slug: { $in: queryTerms } }],
+    })
+      .collation(collation)
+      .select('_id name')
+      .lean(),
+    AttributeValue.find({ value: { $in: queryTerms } })
+      .collation(collation)
+      .select('_id value')
+      .lean(),
+  ])
+
+  const targetsByTerm = new Map()
+  const addTarget = (term, type, id) => {
+    const key = normalizeText(term)
+    const targets = targetsByTerm.get(key) ?? new Set()
+    targets.add(`${type}:${id}`)
+    targetsByTerm.set(key, targets)
+  }
+  for (const alias of aliasMatches) {
+    if (alias.attributeValue) addTarget(alias.term, 'value', alias.attributeValue)
+    else if (!alias.attribute) addTarget(alias.term, 'category', alias.category)
+  }
+  for (const category of canonicalCategories) addTarget(category.name, 'category', category._id)
+  for (const value of canonicalValues) addTarget(value.value, 'value', value._id)
+
+  if (!targetsByTerm.size) return { $and: keywordCondition(q) }
+
+  const categoryIds = [
+    ...new Set(
+      [...targetsByTerm.values()]
+        .flatMap((targets) => [...targets])
+        .filter((target) => target.startsWith('category:'))
+        .map((target) => target.slice('category:'.length))
+    ),
+  ]
+  const valueIds = [
+    ...new Set(
+      [...targetsByTerm.values()]
+        .flatMap((targets) => [...targets])
+        .filter((target) => target.startsWith('value:'))
+        .map((target) => target.slice('value:'.length))
+    ),
+  ]
+  const [categories, categoryAliases, values, valueAliases] = await Promise.all([
+    categoryIds.length
+      ? Category.find({ _id: { $in: categoryIds }, isActive: { $ne: false } })
+          .select('_id name')
+          .lean()
+      : [],
+    categoryIds.length
+      ? Alias.find({
+          category: { $in: categoryIds },
+          attribute: null,
+          attributeValue: null,
+        })
+          .select('term category')
+          .lean()
+      : [],
+    valueIds.length
+      ? AttributeValue.find({ _id: { $in: valueIds } })
+          .select('_id value')
+          .lean()
+      : [],
+    valueIds.length
+      ? Alias.find({ attributeValue: { $in: valueIds } })
+          .select('term attributeValue')
+          .lean()
+      : [],
+  ])
+  const termsByTarget = new Map()
+  const aliasTargets = new Set()
+  const addTerm = (type, id, term) => {
+    const key = `${type}:${id}`
+    const terms = termsByTarget.get(key) ?? new Map()
+    terms.set(normalizeText(term), term)
+    termsByTarget.set(key, terms)
+  }
+  for (const category of categories) addTerm('category', category._id, category.name)
+  for (const alias of categoryAliases) {
+    addTerm('category', alias.category, alias.term)
+    aliasTargets.add(`category:${alias.category}`)
+  }
+  for (const value of values) addTerm('value', value._id, value.value)
+  for (const alias of valueAliases) {
+    addTerm('value', alias.attributeValue, alias.term)
+    aliasTargets.add(`value:${alias.attributeValue}`)
+  }
+  if (!aliasTargets.size) return { $and: keywordCondition(q) }
+
+  const alternativesFor = (term) => {
+    const alternatives = new Map([[`word:${normalizeText(term)}`, searchWordCondition(term, term)]])
+    for (const target of targetsByTerm.get(normalizeText(term)) ?? []) {
+      if (!aliasTargets.has(target)) continue
+      for (const equivalent of termsByTarget.get(target)?.values() ?? []) {
+        const condition = searchTermCondition(equivalent, term)
+        if (condition) alternatives.set(`term:${normalizeText(equivalent)}`, condition)
+      }
+    }
+    return [...alternatives.values()]
+  }
+  const expandedWords = queryWords.map((word) => ({ $or: alternativesFor(word) }))
+  const fullTermConditions = [...(targetsByTerm.get(normalizeText(q)) ?? [])]
+    .filter((target) => aliasTargets.has(target))
+    .flatMap((target) => [...(termsByTarget.get(target)?.values() ?? [])])
+    .map((term) => searchTermCondition(term, q))
+    .filter(Boolean)
+
+  return {
+    $or: [
+      { $and: keywordCondition(q) },
+      ...(expandedWords.length ? [{ $and: expandedWords }] : []),
+      ...fullTermConditions,
+    ],
+  }
+}
+
 const PARTIAL_USERNAME = /^[a-zA-Z0-9._]{1,30}$/
 const USERNAME_MIN = 3
 const OWNER_MATCH_MAX = 50
@@ -105,17 +246,19 @@ const searchCondition = async (q) => {
   const trimmed = q.trim()
   const byName = trimmed.startsWith('@')
   const name = byName ? trimmed.slice(1) : trimmed
-  const byText = { $and: keywordCondition(q) }
-
   const isName = PARTIAL_USERNAME.test(name) && (byName || name.length >= USERNAME_MIN)
-  if (!isName) return byName ? { _id: null } : byText
+  if (byName && !isName) return { _id: null }
+  if (!isName) return aliasAwareTextCondition(q)
 
   const owners = await User.find({ username: { $regex: `^${escapeRegex(name)}`, $options: 'i' } })
     .select('_id')
     .limit(OWNER_MATCH_MAX)
     .lean()
   const byOwner = { owner: { $in: owners.map((user) => user._id) } }
-  return byName ? byOwner : { $or: [byText, byOwner] }
+  if (byName) return byOwner
+
+  const byText = await aliasAwareTextCondition(q)
+  return { $or: [byText, byOwner] }
 }
 
 const findCategoryId = async (slug) => {
@@ -451,12 +594,43 @@ const ROAD_MAX_M = 5000
 const invalidField = (field, message, code) =>
   new ApiError(422, message, [{ field, message }], code)
 
+const aliasKey = (value) =>
+  String(value ?? '')
+    .normalize('NFC')
+    .toLocaleLowerCase('vi-VN')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const isObjectId = (value) => /^[a-f\d]{24}$/i.test(String(value))
+
 // Danh mục còn tồn tại, mỗi thuộc tính thuộc đúng danh mục và chỉ chọn một giá trị của chính nó,
 // đủ thuộc tính bắt buộc, đồ bên trong nằm trong checklist của danh mục
 const resolveClassification = async ({ category: slug, attributes = [], contents = [] }) => {
-  const category = await Category.findOne({ slug, isActive: { $ne: false } })
+  let category = await Category.findOne({ slug, isActive: { $ne: false } })
     .select('_id contentItems')
     .lean()
+  if (!category) {
+    const key = aliasKey(slug)
+    const aliases = await Alias.find({ attribute: null, attributeValue: null })
+      .select('category term')
+      .lean()
+    const categoryIds = [
+      ...new Set(
+        aliases
+          .filter((alias) => aliasKey(alias.term) === key)
+          .map((alias) => String(alias.category))
+      ),
+    ]
+    const matches = categoryIds.length
+      ? await Category.find({ _id: { $in: categoryIds }, isActive: { $ne: false } })
+          .select('_id contentItems')
+          .lean()
+      : []
+    if (matches.length > 1) {
+      throw invalidField('category', 'Alias danh mục khớp với nhiều danh mục.')
+    }
+    category = matches[0] ?? null
+  }
   if (!category) {
     throw invalidField('category', 'Danh mục này không còn tồn tại.', 'CATEGORY_NOT_FOUND')
   }
@@ -475,17 +649,59 @@ const resolveClassification = async ({ category: slug, attributes = [], contents
     chosen.add(attributeId)
   }
 
-  const values = attributes.length
-    ? await AttributeValue.find({ _id: { $in: attributes.map((item) => item.value) } })
+  const aliasTerms = [
+    ...new Set(
+      attributes
+        .filter((item) => !isObjectId(item.value))
+        .map((item) => aliasKey(item.value))
+        .filter(Boolean)
+    ),
+  ]
+  const aliasTermSet = new Set(aliasTerms)
+  const valueAliases = aliasTerms.length
+    ? await Alias.find({ category: category._id, attributeValue: { $ne: null } })
+        .select('term attributeValue')
+        .lean()
+    : []
+  const valueIdsByAlias = new Map()
+  for (const alias of valueAliases) {
+    const key = aliasKey(alias.term)
+    if (!aliasTermSet.has(key)) continue
+    const valuesForAlias = valueIdsByAlias.get(key) ?? []
+    valuesForAlias.push(String(alias.attributeValue))
+    valueIdsByAlias.set(key, valuesForAlias)
+  }
+
+  const requestedValueIds = attributes.flatMap((item) => {
+    if (isObjectId(item.value)) return [String(item.value).toLowerCase()]
+    return valueIdsByAlias.get(aliasKey(item.value)) ?? []
+  })
+  const values = requestedValueIds.length
+    ? await AttributeValue.find({ _id: { $in: requestedValueIds } })
         .select('_id attribute')
         .lean()
     : []
   const valueById = new Map(values.map((item) => [String(item._id), item]))
-  for (const { attribute: attributeId, value: valueId } of attributes) {
-    if (String(valueById.get(valueId)?.attribute) !== attributeId) {
+  const resolvedValues = []
+  for (const { attribute: attributeId, value } of attributes) {
+    const candidates = isObjectId(value)
+      ? [String(value).toLowerCase()]
+      : [...new Set(valueIdsByAlias.get(aliasKey(value)) ?? [])].filter(
+          (valueId) => String(valueById.get(valueId)?.attribute) === attributeId
+        )
+    if (candidates.length > 1) {
+      const { name } = attributeById.get(attributeId)
+      throw invalidField(
+        'attributes',
+        `Alias "${value}" khớp với nhiều giá trị của thuộc tính "${name}".`
+      )
+    }
+    const valueId = candidates[0]
+    if (!valueId || String(valueById.get(valueId)?.attribute) !== attributeId) {
       const { name } = attributeById.get(attributeId)
       throw invalidField('attributes', `Giá trị của thuộc tính "${name}" không hợp lệ.`)
     }
+    resolvedValues.push(valueId)
   }
 
   const missing = categoryAttributes.find(
@@ -501,9 +717,9 @@ const resolveClassification = async ({ category: slug, attributes = [], contents
 
   return {
     categoryId: category._id,
-    attributes: attributes.map((item) => ({
+    attributes: attributes.map((item, index) => ({
       attribute: item.attribute,
-      attributeValue: item.value,
+      attributeValue: resolvedValues[index],
     })),
     contents: uniqueContents,
   }

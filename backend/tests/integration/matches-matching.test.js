@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const { beforeEach, describe, test } = require('node:test')
 
 const {
+  Alias,
   AttributeValue,
   Category,
   CategoryAttribute,
@@ -13,6 +14,7 @@ const {
   UserBlock,
 } = require('../../src/models')
 const { runMatching } = require('../../src/services/matchingService')
+const { resolveClassification } = require('../../src/services/postService')
 const { createUser } = require('../helpers/auth')
 const { useTestDb } = require('../helpers/db')
 const { BEN_THANH, DAY, createWalletCategory, makePost } = require('../helpers/posts')
@@ -62,6 +64,31 @@ beforeEach(async () => {
 })
 
 describe('UC36 - Chạy thuật toán ghép cặp khi bài được duyệt', () => {
+  test('bài đăng dùng alias được ghép theo ID giá trị chuẩn', async () => {
+    await Alias.create([
+      { category: wallet.category._id, term: 'bóp' },
+      { category: wallet.category._id, term: 'da bò', attributeValue: wallet.leather._id },
+    ])
+    const classification = await resolveClassification({
+      category: 'bóp',
+      attributes: [{ attribute: String(wallet.material._id), value: 'da bò' }],
+      contents: ['Tiền mặt', 'CCCD/CMND'],
+    })
+    const lost = await makePost(loser, classification.categoryId, {
+      attributes: classification.attributes,
+      contents: classification.contents,
+    })
+    const found = await foundWallet()
+
+    await runMatching(lost._id)
+
+    const match = await MatchSuggestion.findOne({ postLost: lost._id, postFound: found._id })
+    assert.ok(match)
+    const attribute = match.evidence.find((item) => item.key === 'attribute')
+    assert.equal(attribute.s, 1)
+    assert.equal(attribute.detail.value, 'Da')
+  })
+
   test('gợi ý yếu được lưu nhưng không đẩy thông báo', async () => {
     await Category.updateOne({ _id: wallet.category._id }, { frequency: null })
     const lost = await lostWallet()

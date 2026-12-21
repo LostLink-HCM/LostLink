@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const { afterEach, beforeEach, describe, mock, test } = require('node:test')
 
 const {
+  Alias,
   AttributeValue,
   Category,
   CategoryAttribute,
@@ -128,6 +129,25 @@ describe('UC U05 - Đăng bài: quyền đăng', () => {
 })
 
 describe('UC U05 - Đăng bài thành công', () => {
+  test('chuyển alias danh mục và giá trị thuộc tính thành ID chuẩn trước khi lưu', async () => {
+    await Alias.create([
+      { category: wallet._id, term: 'Bóp' },
+      { category: wallet._id, term: 'Da bò', attributeValue: leather._id },
+    ])
+
+    const res = await send(
+      lostWallet({
+        category: '  bóp  ',
+        attributes: [{ attribute: String(material._id), value: ' DA   BÒ ' }],
+      })
+    )
+
+    assert.equal(res.status, 201, JSON.stringify(res.body))
+    const post = await Post.findById(res.body.data.id).lean()
+    assert.equal(String(post.category), String(wallet._id))
+    assert.equal(String(post.attributes[0].attributeValue), String(leather._id))
+  })
+
   test('bỏ qua field client không được tự đặt (status, owner, lượt xem, ẩn bài)', async () => {
     const res = await send(
       lostWallet({
