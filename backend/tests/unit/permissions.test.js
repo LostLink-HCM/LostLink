@@ -11,7 +11,7 @@ const runCan = (permission, user) => {
   return error
 }
 
-describe('NF04 - Phân quyền theo vai trò và quyền sở hữu', () => {
+describe('NFR-04 - Phân quyền theo vai trò và quyền sở hữu', () => {
   test('người dùng thường hoặc vai trò lạ không có quyền của Moderator/Admin', () => {
     assert.equal(hasPermission('user', 'post:create'), true)
     assert.equal(hasPermission('user', 'report:review'), false)

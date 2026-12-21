@@ -15,7 +15,7 @@ const me = (client, accessToken) =>
 const cookieValue = (setCookie) => setCookie.split(';')[0].split('=')[1]
 const CLEARED = /Expires=Thu, 01 Jan 1970/
 
-describe('NF03 - Làm mới phiên đăng nhập', () => {
+describe('NFR-03 - Làm mới phiên đăng nhập', () => {
   test('mỗi lần làm mới cấp access token và refresh token mới', async () => {
     await createUser()
     const { client, res: loginRes } = await loginAs()
@@ -114,7 +114,7 @@ describe('UC12 - Đăng xuất', () => {
   })
 })
 
-describe('NF04 - Bảo vệ API cần đăng nhập', () => {
+describe('NFR-04 - Bảo vệ API cần đăng nhập', () => {
   test('không có token thì yêu cầu đăng nhập', async () => {
     const res = await newClient().get('/api/auth/me')
 

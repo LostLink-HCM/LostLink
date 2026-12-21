@@ -767,7 +767,7 @@ const resolveLocation = async ({ mode, area, placeName = '', point, road }) => {
   }
 }
 
-// Đáp án đúng chỉ lưu dạng HMAC của _id phương án (NF02)
+// Đáp án đúng chỉ lưu dạng HMAC của _id phương án (NFR-02)
 const buildChallenge = (postId, { text, options, correct }) => {
   const challenge = new VerificationChallenge({
     post: postId,
