@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useLocation, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import Icon from '../../components/common/Icon'
 import Button from '../../components/user/Button'
@@ -23,6 +23,11 @@ import {
   isDefaultView,
   validateFilters,
 } from '../../lib/user/homeFeed'
+
+const scrollToTop = () => {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+}
 
 // Dùng chung cho Trang chủ và Tin hot gần đây (hot), cùng bộ lọc, chỉ khác cách sắp xếp
 export default function HomePage({ hot = false }) {
@@ -66,9 +71,19 @@ export default function HomePage({ hot = false }) {
     const query = JSON.stringify([applied, keyword])
     if (query === lastQuery.current) return
     lastQuery.current = query
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+    scrollToTop()
   }, [applied, keyword])
+
+  // Bấm logo hoặc tab của chính trang này thì về đầu trang và tải lại danh sách
+  const { key: locationKey } = useLocation()
+  const lastLocationKey = useRef(locationKey)
+  const { reload } = feed
+  useEffect(() => {
+    if (locationKey === lastLocationKey.current) return
+    lastLocationKey.current = locationKey
+    reload()
+    scrollToTop()
+  }, [locationKey, reload])
 
   // Danh mục đang lọc không còn tồn tại: bỏ riêng bộ lọc danh mục, giữ các tiêu chí khác
   const showAllCategories = () => {

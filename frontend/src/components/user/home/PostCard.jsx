@@ -1,3 +1,4 @@
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { formatCount, placeLines, postPath, timeAgo } from '../../../lib/user/homeFeed'
 import { profilePath } from '../../../lib/user/profiles'
@@ -26,6 +27,54 @@ function RankBadge({ rank }) {
     >
       #{rank}
     </span>
+  )
+}
+
+// Mô tả cắt 2 dòng, chỉ hiện nút Xem thêm khi bị cắt thật. Mở rộng không tính lượt xem
+function PostDesc({ text, className }) {
+  const id = useId()
+  const ref = useRef(null)
+  const [expanded, setExpanded] = useState(false)
+  const [clamped, setClamped] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element || expanded) return undefined
+    const measure = () => setClamped(element.scrollHeight > element.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [text, expanded])
+
+  return (
+    <div className={cx('mb-3', className)}>
+      <p
+        id={id}
+        ref={ref}
+        className={cx(
+          'm-0 text-small leading-relaxed text-ink-muted',
+          expanded ? 'whitespace-pre-line [overflow-wrap:anywhere]' : 'line-clamp-2'
+        )}
+      >
+        {text}
+      </p>
+      {clamped && (
+        // Nằm trên lớp link phủ cả thẻ để bấm không mở trang chi tiết
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded((value) => !value)}
+          className={cx(
+            'relative z-10 mt-0.5 cursor-pointer rounded border-0 bg-transparent p-0 text-tiny font-semibold text-primary hover:underline',
+            focusRing
+          )}
+        >
+          {expanded ? 'Thu gọn' : 'Xem thêm'}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -155,9 +204,7 @@ export default function PostCard({
             {post.title}
           </Link>
         </h3>
-        <p className={cx('m-0 mb-3 line-clamp-2 text-small leading-relaxed text-ink-muted', dim)}>
-          {post.desc}
-        </p>
+        <PostDesc text={post.desc} className={dim} />
 
         <div
           className={cx(

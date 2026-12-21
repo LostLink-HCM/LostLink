@@ -144,7 +144,7 @@ test.describe('UC28, UC29, UC30 - Bình luận', () => {
 
 test.describe('UC47 - Trung tâm thông báo', () => {})
 
-test.describe('U09 - Thiết lập thông báo và cảnh báo khu vực', () => {
+test.describe('UC46, UC48 - Thiết lập thông báo và cảnh báo khu vực', () => {
   async function signIn(page, api) {
     const account = await createAccount(api)
     const token = await tokenOf(api, account)

@@ -10,7 +10,7 @@ const {
   matchesHash,
 } = require('../../src/utils/crypto')
 
-describe('NF02 - Sinh và băm mã bí mật', () => {
+describe('NFR-02 - Sinh và băm mã bí mật', () => {
   test('OTP luôn đủ 6 chữ số; token đặt lại dài 64 ký tự hex và không lặp lại', () => {
     for (let i = 0; i < 200; i += 1) assert.match(generateOtp(), /^\d{6}$/)
 

@@ -84,7 +84,7 @@ describe('Mã bài đăng', () => {
   })
 })
 
-describe('UC U05 - Khoảng thời gian mất/nhặt theo giờ Việt Nam', () => {
+describe('UC23 - Khoảng thời gian mất/nhặt theo giờ Việt Nam', () => {
   const iso = (value) => new Date(value).toISOString()
 
   test('không chọn buổi thì là cả ngày', () => {

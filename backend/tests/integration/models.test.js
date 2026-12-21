@@ -138,7 +138,7 @@ describe('UC23 - Ràng buộc bài đăng', () => {
   })
 })
 
-describe('NF02 - Lưu đáp án câu hỏi xác minh', () => {
+describe('NFR-02 - Lưu đáp án câu hỏi xác minh', () => {
   test('không trả mã băm khi đọc câu hỏi; có bản sao CSDL cũng không thử ra đáp án', async () => {
     const challenge = new VerificationChallenge({
       post: id(),
