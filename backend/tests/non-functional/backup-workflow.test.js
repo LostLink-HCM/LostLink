@@ -17,10 +17,10 @@ describe('NFR-06 - sao lưu MongoDB tự động', () => {
   test('dùng mongodump sao lưu cơ sở dữ liệu LostLink và mã hóa file', () => {
     assert.match(
       workflow,
-      /mongodump --uri=\"\$MONGODB_BACKUP_URI\" --db=LostLink --archive --gzip --quiet/
+      /mongodump --uri="\$MONGODB_BACKUP_URI" --db=LostLink --archive --gzip --quiet/
     )
     assert.match(workflow, /gpg --batch[\s\S]*--symmetric --cipher-algo AES256/)
-    assert.match(workflow, /test -s \"\$RUNNER_TEMP\/LostLink\.archive\.gz\.gpg\"/)
+    assert.match(workflow, /test -s "\$RUNNER_TEMP\/LostLink\.archive\.gz\.gpg"/)
   })
 
   test('lưu artifact backup 90 ngày và báo lỗi nếu không có file', () => {

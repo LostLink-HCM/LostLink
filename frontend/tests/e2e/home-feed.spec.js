@@ -51,6 +51,23 @@ test.describe('UC01 - Xem danh sách tin mới', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
     expect(feedRequests).toBe(0)
   })
+
+  test('đang cuộn giữa danh sách bấm logo thì về đầu trang và tải lại danh sách', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(cards(page)).toHaveCount(PAGE_SIZE)
+    // Cuộn tới bài thứ năm, chưa chạm cuối danh sách để không tự tải trang sau
+    await cards(page).nth(4).scrollIntoViewIfNeeded()
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+    const reloaded = page.waitForRequest(/\/api\/posts\?/)
+    await page.getByRole('link', { name: 'LostLink - Trang chủ' }).click()
+    await reloaded
+
+    await expect(cards(page)).toHaveCount(PAGE_SIZE)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
 })
 
 test.describe('UC02 - Lọc và tìm kiếm bài đăng', () => {

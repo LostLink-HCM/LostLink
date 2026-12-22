@@ -42,7 +42,7 @@ beforeEach(async () => {
   })
 })
 
-describe('HT05 - Nhắc hội thoại vẫn mở', () => {
+describe('BR-10 - Nhắc hội thoại vẫn mở', () => {
   test('chưa tới số ngày Admin cấu hình thì chưa nhắc', async () => {
     await SystemConfig.create({ key: 'returnReminderDays', value: '10' })
     await openTrade(8)

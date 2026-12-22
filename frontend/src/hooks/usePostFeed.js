@@ -151,10 +151,10 @@ export default function usePostFeed({ filters, keyword, hot, viewerId }) {
   // Bấm "Thử lại" sau khi tải thêm bị lỗi
   const retryMore = () => setFeed((prev) => ({ ...prev, error: '', errorCode: '' }))
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setFeed((prev) => ({ ...prev, key: null }))
     setRetry((count) => count + 1)
-  }
+  }, [])
 
   let status = 'ready'
   if (feed.key !== key) status = 'loading'

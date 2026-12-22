@@ -45,7 +45,7 @@ describe('Bảo mật đầu vào - chống chèn toán tử MongoDB (NoSQL inje
   })
 })
 
-describe('NF07 - Xử lý lỗi', () => {
+describe('NFR-07 - Xử lý lỗi', () => {
   test('JSON sai cú pháp hoặc quá 100kb trả thông báo rõ ràng, không lộ stack', async () => {
     const broken = await newClient()
       .post('/api/auth/login')
@@ -81,7 +81,7 @@ describe('NF07 - Xử lý lỗi', () => {
   })
 })
 
-describe('NF05 - Giới hạn tần suất', () => {
+describe('NFR-05 - Giới hạn tần suất', () => {
   test('API xác thực tối đa 20 yêu cầu/15 phút/IP, IP khác không bị ảnh hưởng', async () => {
     const client = newClient()
     for (let i = 0; i < 20; i += 1) {

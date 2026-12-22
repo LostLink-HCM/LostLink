@@ -119,7 +119,7 @@ const assertFieldError = (res, field, message) => {
   if (message) assert.equal(detail.message, message)
 }
 
-describe('UC U05 - Đăng bài: quyền đăng', () => {
+describe('UC23 - Đăng bài: quyền đăng', () => {
   test('Guest không đăng được bài', async () => {
     const res = await submit(newClient(), null, lostWallet())
 
@@ -128,7 +128,7 @@ describe('UC U05 - Đăng bài: quyền đăng', () => {
   })
 })
 
-describe('UC U05 - Đăng bài thành công', () => {
+describe('UC23 - Đăng bài thành công', () => {
   test('chuyển alias danh mục và giá trị thuộc tính thành ID chuẩn trước khi lưu', async () => {
     await Alias.create([
       { category: wallet._id, term: 'Bóp' },
@@ -323,7 +323,7 @@ describe('UC U05 - Đăng bài thành công', () => {
   })
 })
 
-describe('UC U05 - Đăng bài: dữ liệu không hợp lệ', () => {
+describe('UC23 - Đăng bài: dữ liệu không hợp lệ', () => {
   test('chặn object thay cho giá trị (NoSQL injection)', async () => {
     const res = await send(
       lostWallet({
@@ -450,7 +450,7 @@ describe('UC U05 - Đăng bài: dữ liệu không hợp lệ', () => {
   })
 })
 
-describe('UC U05 - Đăng bài: ảnh', () => {
+describe('UC23 - Đăng bài: ảnh', () => {
   test('chấp nhận đúng 9 ảnh và lưu đủ ảnh của bài đăng', async () => {
     const images = Array.from({ length: 9 }, (_, index) => jpeg(`anh-${index + 1}.jpg`))
 

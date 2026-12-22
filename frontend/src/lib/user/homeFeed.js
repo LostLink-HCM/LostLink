@@ -151,7 +151,7 @@ export const toFeedPost = (card, now = Date.now()) => ({
   category: card.category?.name ?? 'Khác',
   categorySlug: card.category?.slug ?? 'khac',
   title: card.title,
-  desc: card.excerpt,
+  desc: card.description ?? '',
   area: card.area,
   address: card.placeName,
   addressTo: card.placeNameTo ?? '',
