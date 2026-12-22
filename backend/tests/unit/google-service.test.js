@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const { describe, mock, test } = require('node:test')
 const { OAuth2Client } = require('google-auth-library')
 
+const env = require('../../src/config/env')
 const { verifyGoogleIdToken } = require('../../src/services/googleService')
 
 // Giả lập kết quả Google trả về khi kiểm tra ID token
@@ -39,5 +40,23 @@ describe('UC09 - Xác minh ID token Google', () => {
       statusCode: 401,
       message: 'Phiên đăng nhập Google không hợp lệ, vui lòng thử lại.',
     })
+  })
+
+  test('thiếu Google Client ID thì báo cấu hình thiếu mà không gọi Google', async (t) => {
+    const originalClientId = env.google.clientId
+    env.google.clientId = ''
+    const verifyIdToken = mock.method(OAuth2Client.prototype, 'verifyIdToken', async () => {
+      throw new Error('Không được gọi Google khi thiếu client ID')
+    })
+    t.after(() => {
+      env.google.clientId = originalClientId
+      verifyIdToken.mock.restore()
+    })
+
+    await assert.rejects(verifyGoogleIdToken('token'), {
+      statusCode: 503,
+      message: 'Đăng nhập Google chưa được cấu hình.',
+    })
+    assert.equal(verifyIdToken.mock.callCount(), 0)
   })
 })

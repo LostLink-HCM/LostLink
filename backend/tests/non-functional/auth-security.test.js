@@ -3,6 +3,7 @@ const { describe, test } = require('node:test')
 const request = require('supertest')
 
 const { User } = require('../../src/models')
+const env = require('../../src/config/env')
 const { errorHandler } = require('../../src/middleware/errorMiddleware')
 const { PASSWORD, app, createUser, newClient } = require('../helpers/auth')
 const { useTestDb } = require('../helpers/db')
@@ -112,5 +113,57 @@ describe('Bảo mật đầu vào - header HTTP', () => {
 
     assert.equal(res.headers['x-powered-by'], undefined)
     assert.equal(res.headers['x-content-type-options'], 'nosniff')
+  })
+})
+
+describe('NF07 - định dạng phản hồi lỗi', () => {
+  test('các lỗi API dùng chung trường success=false và message', async () => {
+    const responses = await Promise.all([
+      newClient().get('/api/auth/me'),
+      newClient().get('/api/nonexistent-route'),
+      newClient().post('/api/auth/login').send({}),
+    ])
+
+    assert.deepEqual(
+      responses.map((res) => res.status),
+      [401, 404, 422]
+    )
+    for (const response of responses) {
+      assert.equal(response.body.success, false)
+      assert.equal(typeof response.body.message, 'string')
+      assert.ok(response.body.message.length > 0)
+    }
+  })
+
+  test('lỗi 5xx trong production không trả chi tiết nội bộ hoặc stack', (t) => {
+    const previousNodeEnv = env.nodeEnv
+    let statusCode
+    let responseBody
+    env.nodeEnv = 'production'
+    t.mock.method(console, 'error', () => {})
+
+    try {
+      errorHandler(
+        new Error('MongoDB connection mongodb://internal-user:secret@db.internal'),
+        {},
+        {
+          status(code) {
+            statusCode = code
+            return this
+          },
+          json(body) {
+            responseBody = body
+            return this
+          },
+        },
+        () => {}
+      )
+    } finally {
+      env.nodeEnv = previousNodeEnv
+    }
+
+    assert.equal(statusCode, 500)
+    assert.deepEqual(responseBody, { success: false, message: 'Internal server error' })
+    assert.doesNotMatch(JSON.stringify(responseBody), /internal-user|secret|db\.internal/)
   })
 })

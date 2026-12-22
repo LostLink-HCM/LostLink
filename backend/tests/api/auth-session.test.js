@@ -16,6 +16,30 @@ const cookieValue = (setCookie) => setCookie.split(';')[0].split('=')[1]
 const CLEARED = /Expires=Thu, 01 Jan 1970/
 
 describe('NFR-03 - Làm mới phiên đăng nhập', () => {
+  test('access token có hạn 15 phút, refresh token và phiên có hạn 7 ngày', async () => {
+    await createUser()
+    const { client, accessToken, res: loginRes } = await loginAs()
+    const accessPayload = jwt.decode(accessToken)
+    const refreshPayload = jwt.decode(cookieValue(refreshCookieOf(loginRes)))
+
+    assert.equal(accessPayload.exp - accessPayload.iat, 15 * 60)
+    assert.equal(refreshPayload.exp - refreshPayload.iat, 7 * 24 * 60 * 60)
+    assert.equal(
+      (await Session.findById(refreshPayload.sid)).expiresAt.getTime(),
+      refreshPayload.exp * 1000
+    )
+
+    const refreshed = await client.post('/api/auth/refresh').expect(200)
+    const rotatedAccessPayload = jwt.decode(refreshed.body.data.accessToken)
+    const rotatedRefreshPayload = jwt.decode(cookieValue(refreshCookieOf(refreshed)))
+    assert.equal(rotatedAccessPayload.exp - rotatedAccessPayload.iat, 15 * 60)
+    assert.equal(rotatedRefreshPayload.exp - rotatedRefreshPayload.iat, 7 * 24 * 60 * 60)
+    assert.equal(
+      (await Session.findById(rotatedRefreshPayload.sid)).expiresAt.getTime(),
+      rotatedRefreshPayload.exp * 1000
+    )
+  })
+
   test('mỗi lần làm mới cấp access token và refresh token mới', async () => {
     await createUser()
     const { client, res: loginRes } = await loginAs()

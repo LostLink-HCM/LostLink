@@ -15,7 +15,7 @@ const {
   UserFollow,
   VerificationChallenge,
 } = require('../../src/models')
-const { hashAnswer } = require('../../src/utils/crypto')
+const { hashAnswer, matchesAnswer } = require('../../src/utils/crypto')
 const { useTestDb } = require('../helpers/db')
 
 useTestDb()
@@ -154,6 +154,9 @@ describe('NFR-02 - Lưu đáp án câu hỏi xác minh', () => {
 
     // Kẻ có bản sao CSDL thử băm từng phương án bằng SHA-256 thường: không khớp
     const stored = await VerificationChallenge.findById(challenge._id).select('+correctOptionHash')
+    assert.equal(stored.correctOptionHash, hashAnswer(stored._id, stored.options[1]._id))
+    assert.equal(matchesAnswer(stored._id, stored.options[1]._id, stored.correctOptionHash), true)
+    assert.equal(matchesAnswer(stored._id, stored.options[0]._id, stored.correctOptionHash), false)
     const guesses = stored.options.map((option) =>
       crypto.createHash('sha256').update(`${stored._id}:${option._id}`).digest('hex')
     )

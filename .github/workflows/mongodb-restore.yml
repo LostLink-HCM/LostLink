@@ -1,0 +1,115 @@
+name: Restore MongoDB backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: ID of the successful Daily MongoDB backup run
+        required: true
+        type: string
+      backup_run_attempt:
+        description: Attempt number of that backup run
+        required: true
+        default: '1'
+        type: string
+      confirmation:
+        description: Type RESTORE_LOSTLINK to replace data in the target database
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: mongodb-restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Validate restore request
+        env:
+          BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+          BACKUP_RUN_ATTEMPT: ${{ inputs.backup_run_attempt }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$BACKUP_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "backup_run_id must be a positive integer" >&2
+            exit 1
+          fi
+          if [[ ! "$BACKUP_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]; then
+            echo "backup_run_attempt must be a positive integer" >&2
+            exit 1
+          fi
+          if [[ "$CONFIRMATION" != "RESTORE_LOSTLINK" ]]; then
+            echo "Type RESTORE_LOSTLINK to confirm this restore" >&2
+            exit 1
+          fi
+
+          backup_workflow_id="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/mongodb-backup.yml" \
+            | jq -er '.id')"
+          backup_run="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$BACKUP_RUN_ID")"
+          jq --exit-status \
+            --argjson workflow_id "$backup_workflow_id" \
+            --argjson run_attempt "$BACKUP_RUN_ATTEMPT" \
+            '.workflow_id == $workflow_id
+              and .head_branch == "main"
+              and .status == "completed"
+              and .conclusion == "success"
+              and .run_attempt == $run_attempt' \
+            <<< "$backup_run" > /dev/null
+
+      - name: Download selected encrypted backup
+        uses: actions/download-artifact@v8
+        with:
+          name: LostLink-backup-${{ inputs.backup_run_id }}-${{ inputs.backup_run_attempt }}
+          path: ${{ runner.temp }}/backup
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.backup_run_id }}
+
+      - name: Prepare restore tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gnupg
+          docker pull --quiet mongo:8.0 > /dev/null
+
+      - name: Decrypt and restore LostLink
+        env:
+          MONGODB_RESTORE_URI: ${{ secrets.MONGODB_RESTORE_URI }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$MONGODB_RESTORE_URI"
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE"
+
+          encrypted_archive="$RUNNER_TEMP/backup/LostLink.archive.gz.gpg"
+          restore_dir="$RUNNER_TEMP/restore"
+          archive="$restore_dir/LostLink.archive.gz"
+          test -s "$encrypted_archive"
+          mkdir -p "$restore_dir"
+
+          pass_file="$(mktemp)"
+          trap 'rm -f "$pass_file" "$archive"' EXIT
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$pass_file"
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-file "$pass_file" --decrypt "$encrypted_archive" \
+            --output "$archive"
+          test -s "$archive"
+
+          docker run --rm --env MONGODB_RESTORE_URI \
+            --volume "$restore_dir:/restore:ro" mongo:8.0 \
+            sh -c 'exec mongorestore --uri="$MONGODB_RESTORE_URI" --archive=/restore/LostLink.archive.gz --gzip --drop --nsInclude="LostLink.*"'
