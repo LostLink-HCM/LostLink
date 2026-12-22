@@ -451,6 +451,41 @@ describe('UC U05 - Đăng bài: dữ liệu không hợp lệ', () => {
 })
 
 describe('UC U05 - Đăng bài: ảnh', () => {
+  test('chấp nhận đúng 9 ảnh và lưu đủ ảnh của bài đăng', async () => {
+    const images = Array.from({ length: 9 }, (_, index) => jpeg(`anh-${index + 1}.jpg`))
+
+    const res = await send(lostWallet(), images)
+
+    assert.equal(res.status, 201, JSON.stringify(res.body))
+    assert.equal(uploadPostImages.mock.calls[0].arguments[0].length, 9)
+    assert.equal((await Post.findById(res.body.data.id).lean()).images.length, 9)
+  })
+
+  test('từ chối ảnh thứ 10 trước khi gọi Cloudinary', async () => {
+    const res = await send(
+      lostWallet(),
+      Array.from({ length: 10 }, (_, index) => jpeg(`anh-${index + 1}.jpg`))
+    )
+
+    assert.equal(res.status, 422)
+    assert.equal(res.body.details[0].field, 'images')
+    assert.equal(uploadPostImages.mock.callCount(), 0)
+    assert.equal(await Post.countDocuments(), 0)
+  })
+
+  test('chấp nhận ảnh đúng 5 MB và từ chối ảnh lớn hơn giới hạn', async () => {
+    const accepted = await send(lostWallet(), [jpeg('toi-da.jpg', 5 * 1024 * 1024)])
+    assert.equal(accepted.status, 201, JSON.stringify(accepted.body))
+    assert.equal(uploadPostImages.mock.calls[0].arguments[0][0].size, 5 * 1024 * 1024)
+
+    uploadPostImages.mock.resetCalls()
+    const rejected = await send(lostWallet(), [jpeg('qua-gioi-han.jpg', 5 * 1024 * 1024 + 1)])
+    assert.equal(rejected.status, 422)
+    assert.equal(rejected.body.details[0].field, 'images')
+    assert.equal(uploadPostImages.mock.callCount(), 0)
+    assert.equal(await Post.countDocuments(), 1)
+  })
+
   test('tải ảnh lên Cloudinary thất bại thì không tạo bài', async () => {
     uploadPostImages.mock.mockImplementationOnce(async () => {
       throw new ApiError(

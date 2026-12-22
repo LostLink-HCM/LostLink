@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const { describe, test } = require('node:test')
 
 const { EmailToken } = require('../../src/models')
+const { hashToken } = require('../../src/utils/crypto')
 const { lastOtp, newClient, registerPayload, sendVerificationCode } = require('../helpers/auth')
 const { useTestDb } = require('../helpers/db')
 
@@ -22,6 +23,14 @@ const registerAndGetOtp = async () => {
 const wrongCode = (code) => String((Number(code) + 1) % 1_000_000).padStart(6, '0')
 
 describe('UC07 - Xác thực email', () => {
+  test('NFR-02 - OTP xác minh email chỉ được lưu dưới dạng hash', async () => {
+    const { code } = await registerAndGetOtp()
+    const record = await EmailToken.findOne({ purpose: 'verify' })
+
+    assert.notEqual(record.codeHash, code)
+    assert.equal(record.codeHash, hashToken(code))
+  })
+
   test('gửi đồng thời nhiều mã sai cũng chỉ có tối đa 5 lượt được so mã', async () => {
     const { code } = await registerAndGetOtp()
 

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { describe, test } = require('node:test')
+const bcrypt = require('bcryptjs')
 
 const { User } = require('../../src/models')
 const { newClient, registerPayload } = require('../helpers/auth')
@@ -17,6 +18,17 @@ describe('UC06 - Đăng ký tài khoản', () => {
 
     const user = await User.findOne({ email: payload.email })
     assert.equal(user.emailOptIn, true)
+  })
+
+  test('NFR-02 - mật khẩu đăng ký được lưu bằng bcrypt', async () => {
+    const payload = registerPayload({ email: 'password-hash@example.com' })
+    await register(payload).expect(201)
+
+    const user = await User.findOne({ email: payload.email }).select('+passwordHash')
+
+    assert.notEqual(user.passwordHash, payload.password)
+    assert.match(user.passwordHash, /^\$2[aby]\$/)
+    assert.equal(await bcrypt.compare(payload.password, user.passwordHash), true)
   })
 
   test('hai request cùng username gửi cùng lúc thì chỉ một request thành công', async () => {

@@ -39,4 +39,41 @@ test.describe('UC10, UC11 - Quên và đặt lại mật khẩu', () => {
     await loginThroughUi(page, { email: account.email, password: newPassword })
     await expect(accountMenu(page)).toBeVisible()
   })
+
+  test('tự làm mới access token sau 401 rồi gửi lại request ban đầu', async ({ page, api }) => {
+    const account = await createAccount(api)
+    let unreadAttempts = 0
+    let successfulRefreshes = 0
+    const unreadStatuses = []
+
+    await page.route('**/api/notifications/unread-count', async (route) => {
+      unreadAttempts += 1
+      if (unreadAttempts === 1) {
+        await route.fulfill({
+          status: 401,
+          contentType: 'application/json',
+          body: JSON.stringify({ success: false, message: 'Vui lòng đăng nhập.' }),
+        })
+        return
+      }
+      await route.continue()
+    })
+    page.on('response', (response) => {
+      const url = new URL(response.url())
+      if (url.pathname.endsWith('/api/auth/refresh') && response.status() === 200) {
+        successfulRefreshes += 1
+      }
+      if (url.pathname.endsWith('/api/notifications/unread-count')) {
+        unreadStatuses.push(response.status())
+      }
+    })
+
+    await page.goto('/login')
+    await loginThroughUi(page, { email: account.email, password: account.password })
+    await expect(accountMenu(page)).toBeVisible()
+    await expect.poll(() => unreadAttempts).toBeGreaterThanOrEqual(2)
+    await expect.poll(() => successfulRefreshes).toBe(1)
+    await expect.poll(() => unreadStatuses).toContain(401)
+    await expect.poll(() => unreadStatuses).toContain(200)
+  })
 })

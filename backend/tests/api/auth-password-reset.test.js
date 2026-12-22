@@ -1,7 +1,9 @@
 const assert = require('node:assert/strict')
 const { describe, test } = require('node:test')
+const bcrypt = require('bcryptjs')
 
 const { EmailToken, Session, User } = require('../../src/models')
+const { hashToken } = require('../../src/utils/crypto')
 const {
   PASSWORD,
   createUser,
@@ -35,6 +37,7 @@ describe('UC10 - Quên mật khẩu', () => {
     assert.match(token, /^[a-f0-9]{64}$/)
     const record = await EmailToken.findOne({ user: user._id, purpose: 'reset' })
     assert.notEqual(record.codeHash, token)
+    assert.equal(record.codeHash, hashToken(token))
   })
 
   test('email chưa đăng ký vẫn trả cùng thông báo nhưng không gửi email', async () => {
@@ -80,6 +83,8 @@ describe('UC11 - Đặt lại mật khẩu', () => {
     assert.equal(res.status, 200)
     assert.equal(await Session.countDocuments({ user: user._id }), 0)
     assert.equal(await EmailToken.countDocuments({ user: user._id }), 0)
+    const updatedUser = await User.findById(user._id).select('+passwordHash')
+    assert.equal(await bcrypt.compare(NEW_PASSWORD, updatedUser.passwordHash), true)
     // Access token và refresh token cũ không còn dùng được
     await phone.client
       .get('/api/auth/me')

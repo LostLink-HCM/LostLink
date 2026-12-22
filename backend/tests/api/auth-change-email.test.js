@@ -3,6 +3,7 @@ const { afterEach, beforeEach, describe, mock, test } = require('node:test')
 
 const { EmailToken, User } = require('../../src/models')
 const emailService = require('../../src/services/emailService')
+const { hashToken } = require('../../src/utils/crypto')
 const { PASSWORD, createUser, loginAs, newClient } = require('../helpers/auth')
 const { useTestDb } = require('../helpers/db')
 
@@ -43,6 +44,16 @@ const fieldError = (res, field, message) => {
 }
 
 describe('UC17 - Đổi email', () => {
+  test('NFR-02 - OTP đổi email chỉ được lưu dưới dạng hash', async () => {
+    await requestCode()
+
+    const code = lastCode()
+    const record = await EmailToken.findOne({ user: me._id, purpose: 'change_email' })
+
+    assert.notEqual(record.codeHash, code)
+    assert.equal(record.codeHash, hashToken(code))
+  })
+
   test('gửi mã 6 chữ số tới email mới, chưa đổi email cho tới khi xác thực', async () => {
     const res = await requestCode('  Moi@Example.com ')
 
